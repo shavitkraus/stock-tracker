@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { openDb, type DbClient } from './db/client';
 import { takeOverInstance, tryAcquireInstance, type InstanceHandle } from './db/instanceGuard';
 import type { DbInfo } from './db/protocol';
+import { GithubPanel } from './ui/GithubPanel';
 
 // M0 diagnostics page. Temporary: its content moves into Settings (§9.12) in M2,
 // where the strings go through i18n.
@@ -134,6 +135,8 @@ export function App() {
           </dd>
         </dl>
       )}
+
+      {state.kind === 'ready' && dbRef.current && <GithubPanel db={dbRef.current} />}
     </main>
   );
 }
