@@ -1,0 +1,73 @@
+# Spec addendum — owner decisions of 2026-11-15
+
+Supplements `STOCK_TRACKER_SPEC.md` v1.1. Where the two differ, this file wins.
+
+## A. Approvals
+
+- Dependency list of §3.2 approved, plus `date-fns-tz` (time-zone conversion) and `@dnd-kit/core` (column drag in report b). Exact versions are still to be approved before the first install.
+- Project folder: `C:\Users\shavitk\stock-tracker`.
+- Assumptions A1–A3 stand unless the owner says otherwise.
+
+## B. Securities import (replaces §12.1 and §20.17)
+
+The mandatory format is the existing system's CSV export `stocks_2026-11-15.csv` (fixture: `/fixtures/stocks_2026-11-15.csv`), not the xlsx workbook with linked data types. The xlsx reader of §12.1 rule 8(a) is dropped.
+
+- Columns (matched by trimmed header text): `שם` name, `טיקר` ticker, `מספר בורסה` reference_no, `סוג` type, `בורסה` exchange, `מטבע` currency, `תחום` industry, `מחיר נוכחי` current_price.
+- 216 data rows. Only these securities are loaded; the master list (§6.5) is used only to validate and correct, never to add securities.
+- Type mapping: `מניה` → STOCK, `ETF` → ETF, `קרן נאמנות` → FUND, `אחר` → OTHER, `אופציה` → **row is not loaded** (see D).
+  - Exception: `QUBT` is marked `אופציה` in the file but is a stock; load it as STOCK.
+- Exchange mapping: `תל אביב` → TASE, `NASDAQ`, `NYSE`. The value `USD` (12 rows) is invalid; resolve the exchange from the master list.
+- Exchanges are corrected to the real listing according to the master list (e.g. MSFT → NASDAQ, SPY → NYSE_ARCA). Every correction is shown in the preview.
+- Ticker corrections: `OMDS` → `ONDS`, `POMY` → `PONY`, `NOV` → `NVO`, `TESM` → `TSEM`. A corrected row that collides with an existing (ticker, exchange) is merged into it.
+- Duplicates are merged into one row: `HPQ` (keep the later row, price 30.91), `IWM` (one row, NYSE_ARCA).
+- TASE prices in the file are in **ILS**, not agorot; store with currency ILS. Automatic quotes arriving in ILA are normalised per §6.4.
+- TASE ETFs and mutual funds whose ticker is an internal name with no Yahoo symbol are loaded as TASE with `quote_symbol = NULL` and manual price (`price_source = 'MANUAL'`); they are never sent to the quotes workflow.
+- `CSPX.LN` and `HAM:IUSQ` (non-TASE, non-US listings) are loaded as manually priced custom securities.
+- `reference_no` is stored as trimmed text even when it is not numeric.
+
+## C. Transactions import (amends §12.2 and §20.21)
+
+- Fixture file: `transactions_2026-11-15.csv` (identical to `transactions_2026-11-15 (1).csv`).
+- Rows whose ticker is an option pseudo-security (`YOS`, `CC`, `CSP`, `ALAB.O`) are **not imported at all**. The preview lists them as excluded. §20.21 expectations must be re-derived from the fixture accordingly.
+
+## D. Options (new §9.13, new milestone after M4)
+
+Options replace the "custom securities for option strategies" idea of §1 and §19.12. The option rows of the securities file (`CSP`, `CC`, `LSF`, `LEAPS`, `ALAB.O`, `YOS`) are not loaded as securities.
+
+### D.1 Option record
+
+Required: account, option type (PUT / CALL), side (BUY / SELL), underlying (picked from `securities` by name or ticker, §7.7), expiry date, strike, delta, IV, quantity (contracts), price.
+Optional: strategy, commission (open and close), notes.
+
+- Display name, generated: `<TICKER> <MonDD>'<YY> <strike> <C|P>`, e.g. `HPE Nov06'26 76 C`. No "Taker" word.
+- **Contract multiplier is 100.**
+- Quantity is signed: negative for SELL (e.g. −1), positive for BUY. The minus sign is displayed to the left of the number.
+- Total (`סה"כ`) = quantity × price × 100, therefore negative for a sold option. Shown in the list and in the add/edit form.
+- Money is always **USD**. Cash effect on the account's USD balance = −total − commission (selling adds, buying subtracts).
+
+### D.2 Closing
+
+- A "Close" button performs the opposite action (closing a bought option sells it, and vice versa) for the **whole quantity**, with the opposite cash effect. Partial close is done by splitting the record manually.
+- Open and close are stored on the same option record; realised P/L is shown on it: green when positive, red with a minus when negative.
+  - Bought at 100, closed at 120 → +20. Sold at 100, closed at 90 → +10. Sold at 100, closed at 120 → −20. (Per-contract figures are then × quantity × 100, minus commissions.)
+- **Expiry:** an option whose expiry date has passed and that was not closed is closed at price 0; the whole premium becomes the profit or loss. The close price can be edited afterwards and the P/L is recomputed.
+
+### D.3 Screen
+
+- Behaves like the securities/portfolio screens: global account filter, sorting, paging, Excel export, edit (pencil icon), delete with confirmation.
+- Filters: expiry date, underlying, type (PUT/CALL), side (BUY/SELL), state (all / expired / not expired; default **not expired**).
+- If the option belongs to a strategy, the strategy name is shown and links to the strategy.
+- **My Portfolio** shows open options in a separate section below the securities, with total premium. Options are not included in holdings market value or "% of portfolio" (no automatic option prices).
+
+### D.4 Strategy
+
+A simple entity for now: name and notes, with a screen listing its options and their total P/L. Linking a strategy to one or more options in a richer way comes later.
+
+## E. Open questions carried over from §19
+
+Items 7 (Trailing Stop Loss definition), 8 (transfers of securities between accounts) and 16 (2,365.6 in the partial-sale note) still await the owner's answer. None blocks M0.
+
+## F. Proposed, not yet confirmed
+
+- CSP: add `style-src 'self' 'unsafe-inline'` (needed by Radix and Recharts inline styles); scripts stay `'self'`.
+- The GitHub token is stripped from the "Download database" `.sqlite` file as well as from backups.
