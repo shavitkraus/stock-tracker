@@ -1,0 +1,59 @@
+{
+  "title": "Stop Loss",
+  "add": "Add order",
+  "searchPlaceholder": "Search by name or ticker",
+  "includeInactive": "Include executed, cancelled and expired",
+  "resetFilters": "Reset filters",
+  "security": "Security",
+  "col": {
+    "expiry": "Expiry date",
+    "account": "Account",
+    "security": "Security",
+    "ticker": "Ticker",
+    "type": "Type",
+    "manual": "Manual",
+    "quantity": "Quantity",
+    "buyPrice": "Buy price",
+    "currentPrice": "Current price",
+    "stopPrice": "Stop price",
+    "pctBuyCurrent": "% buy → current",
+    "pctBuyStop": "% buy → stop",
+    "pctCurrentStop": "% current → stop",
+    "tsl": "TSL reference / step",
+    "notes": "Notes",
+    "status": "Status",
+    "currency": "Currency"
+  },
+  "type": {
+    "STOP_LOSS": "SL",
+    "TRAILING_STOP_LOSS": "TSL"
+  },
+  "manual": "Manual order (watched by hand)",
+  "manualShort": "Manual",
+  "automatic": "Automatic",
+  "noExpiry": "No expiry",
+  "triggered": "Triggered",
+  "triggeredHint": "The current price is at or below the stop price",
+  "expiringHint": "Expires within 5 days or has expired",
+  "action": {
+    "execute": "Execute",
+    "edit": "Edit",
+    "delete": "Delete"
+  },
+  "execute": {
+    "title": "Confirm",
+    "intro": "A sale will be recorded at the stop price and the order will be marked executed.",
+    "account": "Account",
+    "security": "Security",
+    "quantity": "Quantity to sell",
+    "price": "Sale price (stop price)",
+    "date": "Sale date",
+    "dateRequired": "Enter the sale date",
+    "confirm": "Execute",
+    "done": "The order was executed: a sale of {{quantity}} {{ticker}} was recorded.",
+    "commission": "Commission",
+    "commissionInvalid": "Invalid commission"
+  },
+  "deleteFailed": "Deleting failed",
+  "executeFailed": "Executing failed"
+}

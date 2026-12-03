@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { nowInJerusalem } from '../../../domain/dates';
 import { roundMoney, zeroPair, type CurrencyPair } from '../../../domain/money';
+import { isTaskDue, watchAlertReached } from '../../../domain/reminders';
 import type { AccountRow } from '../../../services/appData';
 import { useAppData } from '../../app/env';
 import { usePortfolio } from '../../app/portfolio';
@@ -88,6 +89,20 @@ export function DashboardScreen() {
     () => (data && view ? ordersNeedingAttention(data.transactions, data.securityMap, view.scope, today) : []),
     [data, view, today],
   );
+
+  // Tasks due (today or earlier) of the accounts in scope; tasks without an account always show.
+  const dueTasks = useMemo(
+    () => (data && view ? data.tasks.filter((k) => isTaskDue(k, today) && (k.accountId === null || view.scope.has(k.accountId))) : []),
+    [data, view, today],
+  );
+
+  const reachedAlerts = useMemo(() => {
+    if (!data) return [];
+    return data.watchlist.flatMap((item) => {
+      const security = data.securityMap.get(item.securityId);
+      return security && watchAlertReached(item, security.currentPrice) ? [{ item, security }] : [];
+    });
+  }, [data]);
 
   const cashColumns = useMemo<Column<CashRow>[]>(
     () => [
@@ -313,13 +328,57 @@ export function DashboardScreen() {
         </Card>
 
         <Card>
-          <SectionTitle>{t('tasks.title')}</SectionTitle>
-          <p className="text-sm text-slate-500">{t('comingInM4')}</p>
+          <SectionTitle to="/tasks" linkLabel={t('tasks.open')}>
+            {t('tasks.title')}
+          </SectionTitle>
+          {dueTasks.length === 0 ? (
+            <p className="text-sm text-slate-500">{t('tasks.empty')}</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-slate-100" data-testid="dashboard-tasks">
+              {dueTasks.map((task) => (
+                <li key={task.id}>
+                  <Link
+                    to={`/tasks/${task.id}`}
+                    className={cx('flex flex-wrap items-center gap-x-3 gap-y-1 rounded px-1 py-2 text-sm hover:bg-slate-50', task.dueDate < today && 'text-red-700')}
+                  >
+                    <span className="font-semibold">
+                      <Ltr>{data.securityMap.get(task.securityId)?.ticker ?? '?'}</Ltr>
+                    </span>
+                    <Ltr className="text-xs">{formatDate(task.dueDate)}</Ltr>
+                    {task.accountId !== null && <AccountChip account={data.accountMap.get(task.accountId)} />}
+                    <span className="basis-full truncate text-slate-700">{task.description}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
 
         <Card>
-          <SectionTitle>{t('watchlist.title')}</SectionTitle>
-          <p className="text-sm text-slate-500">{t('comingInM4')}</p>
+          <SectionTitle to="/watchlist" linkLabel={t('watchlist.open')}>
+            {t('watchlist.title')}
+          </SectionTitle>
+          {reachedAlerts.length === 0 ? (
+            <p className="text-sm text-slate-500">{t('watchlist.empty')}</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-slate-100" data-testid="dashboard-watchlist">
+              {reachedAlerts.map(({ item, security }) => (
+                <li key={item.id}>
+                  <Link to={`/watchlist/${item.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded px-1 py-2 text-sm hover:bg-slate-50">
+                    <span className="font-semibold">
+                      <Ltr>{security.ticker}</Ltr>
+                    </span>
+                    <span>
+                      {t(`watchlist.direction.${item.alertDirection ?? 'ABOVE'}`)} <PriceDisplay price={item.alertPrice} unit={security.currency} />
+                    </span>
+                    <span className="text-slate-600">
+                      {t('watchlist.current')}: <PriceDisplay price={security.currentPrice} unit={security.currency} />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
       </div>
     </div>

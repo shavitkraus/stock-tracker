@@ -1,0 +1,57 @@
+{
+  "title": "Watchlist",
+  "add": "Add to watchlist",
+  "newTitle": "Add to watchlist",
+  "editTitle": "Edit watchlist item",
+  "col": {
+    "addedDate": "Date added",
+    "name": "Security",
+    "ticker": "Ticker",
+    "alertPrice": "Alert price",
+    "currentPrice": "Current price",
+    "direction": "Direction",
+    "pct": "% to alert",
+    "notes": "Notes",
+    "currency": "Currency"
+  },
+  "direction": {
+    "ABOVE": "↑ Above",
+    "BELOW": "↓ Below",
+    "auto": "Automatic",
+    "autoIs": "Automatic ({{direction}})"
+  },
+  "filter": {
+    "search": "Security name or ticker",
+    "notes": "Text in notes",
+    "reachedOnly": "Alert reached only"
+  },
+  "reached": "The alert price has been reached",
+  "currentPrice": "Current price",
+  "action": {
+    "edit": "Edit",
+    "addTask": "Add task",
+    "delete": "Delete"
+  },
+  "delete": {
+    "message": "Remove {{name}} from the watchlist? This cannot be undone."
+  },
+  "fields": {
+    "addedDate": "Date added",
+    "securityId": "Security",
+    "alertPrice": "Alert price",
+    "alertPriceIn": "Alert price ({{unit}})",
+    "alertDirection": "Alert direction",
+    "notes": "Notes"
+  },
+  "unit": {
+    "USD": "dollars",
+    "ILS": "shekels",
+    "ILA": "agorot"
+  },
+  "hint": {
+    "alertOptional": "May be left empty — watch without an alert."
+  },
+  "error": {
+    "number": "Enter a number"
+  }
+}

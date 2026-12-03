@@ -193,5 +193,33 @@
     "watchlist": "watchlist items",
     "tasks": "tasks",
     "options": "options"
+  },
+  "reminders": {
+    "title": "Reminders",
+    "open_one": "Reminders: one",
+    "open_other": "Reminders: {{count}}",
+    "none": "No reminders right now.",
+    "badge_one": "One reminder",
+    "badge_other": "{{count}} reminders",
+    "kind": {
+      "TASK_DUE": "Task due",
+      "ORDER_EXPIRING": "Stop Loss expiring",
+      "ORDER_TRIGGERED": "Stop Loss triggered",
+      "WATCH_REACHED": "Alert price reached"
+    },
+    "direction": {
+      "ABOVE": "Above",
+      "BELOW": "Below"
+    },
+    "stopPrice": "Stop",
+    "current": "Now",
+    "taskDue": "{{ticker}}: task due {{date}} — {{description}}",
+    "orderExpiring": "{{ticker}}: Stop Loss expires {{date}}",
+    "orderExpiringNoDate": "{{ticker}}: Stop Loss expiring",
+    "orderTriggered": "{{ticker}}: price reached the Stop Loss",
+    "watchReached": "{{ticker}}: watchlist alert price reached",
+    "enableBrowser": "Enable browser notifications",
+    "browserDenied": "Browser notifications are blocked in the browser settings.",
+    "whileOpen": "Reminders appear only while the app is open."
   }
 }

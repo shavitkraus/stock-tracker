@@ -251,7 +251,6 @@ function TxFormBody({
     const res = buildDraft(s, {
       unitOf: (sid) => data.securityMap.get(sid)?.currency,
       available,
-      cancelTasksOnClose: prefill.cancelTasksOnClose,
     });
     const local: Record<string, string> = {};
     for (const [path, e] of Object.entries(res.errors)) local[path] = errText(e.code, e.params);
@@ -656,8 +655,6 @@ function TxFormBody({
           <Field label={t('fields.notes')} error={fieldError('notes')}>
             {(p) => <Textarea {...p} value={s.notes} onChange={(e) => set({ notes: e.target.value })} data-testid="tx-notes" />}
           </Field>
-
-          {prefill.cancelTasksOnClose && s.type === 'SELL' && <Alert kind="info">{t('form.cancelTasksNote')}</Alert>}
 
           <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-3">
             <Button onClick={goBack} disabled={busy} data-testid="tx-cancel">

@@ -60,7 +60,9 @@
   "action": {
     "edit": "Edit",
     "delete": "Delete",
-    "updateNow": "Update price now"
+    "updateNow": "Update price now",
+    "addTask": "Add task",
+    "addWatch": "Add to watchlist"
   },
   "delete": {
     "message": "Delete \"{{name}}\"? This cannot be undone."

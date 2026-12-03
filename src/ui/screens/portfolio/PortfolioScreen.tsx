@@ -261,7 +261,7 @@ export function PortfolioScreen() {
 
   const tot = view.totals;
   const sellUrl = (r: HoldingRow) =>
-    `/transactions/new?type=SELL&account=${r.accountId}&security=${r.securityId}&quantity=${r.quantity.toString()}&cancelTasksOnClose=1`;
+    `/transactions/new?type=SELL&account=${r.accountId}&security=${r.securityId}&quantity=${r.quantity.toString()}`;
 
   return (
     <div className="flex flex-col gap-3">
@@ -323,7 +323,7 @@ export function PortfolioScreen() {
             >
               <ShieldAlert className="size-4" />
             </IconButton>
-            <IconButton label={t('action.task')} disabled title={t('action.taskLater')}>
+            <IconButton label={t('action.task')} onClick={() => navigate(`/tasks/new?security=${r.securityId}&account=${r.accountId}`)} data-testid={`portfolio-task-${r.securityId}`}>
               <ClipboardList className="size-4" />
             </IconButton>
             <IconButton label={t('action.openSecurity')} onClick={() => navigate(`/securities/${r.securityId}`)}>

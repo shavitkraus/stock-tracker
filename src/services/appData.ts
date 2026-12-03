@@ -5,13 +5,15 @@ import { computeCash } from '../domain/cash';
 import { computeHoldings, type Holding } from '../domain/holdings';
 import type { CurrencyPair } from '../domain/money';
 import type { EffectiveRate } from '../domain/fx';
-import type { OptionPosition, Security } from '../domain/types';
+import type { OptionPosition, Security, Task, WatchItem } from '../domain/types';
 import type { SqlRunner } from '../db/client';
 import type { Row } from '../db/protocol';
 import { loadOptions, loadTransactions } from '../db/repositories/read';
 import { securityFromRow, type TxRecord } from '../db/repositories/rows';
 import type { ServiceEnv } from './core';
 import { getEffectiveRate } from './fx';
+import { loadTasks } from './tasks';
+import { loadWatchlist } from './watchlist';
 
 export interface AccountRow {
   id: number;
@@ -45,6 +47,10 @@ export interface AppData {
   /** Chronological (date, time, id). */
   transactions: TxRecord[];
   options: OptionPosition[];
+  /** Every task (open, done, cancelled), by due date. */
+  tasks: Task[];
+  /** Newest first. */
+  watchlist: WatchItem[];
   /** Current holdings (quantity > 0) of every account. */
   holdings: Holding[];
   /** Cash per account. */
@@ -89,11 +95,13 @@ export async function loadSecurityRows(r: SqlRunner): Promise<SecurityRow[]> {
 }
 
 export async function loadAppData(env: ServiceEnv): Promise<AppData> {
-  const { accounts, securities, transactions, options } = await env.db.transaction(async (tx) => ({
+  const { accounts, securities, transactions, options, tasks, watchlist } = await env.db.transaction(async (tx) => ({
     accounts: await loadAccountRows(tx),
     securities: await loadSecurityRows(tx),
     transactions: await loadTransactions(tx),
     options: await loadOptions(tx),
+    tasks: await loadTasks(tx),
+    watchlist: await loadWatchlist(tx),
   }));
   const securityMap = new Map(securities.map((s) => [s.id, s]));
   const rate = await getEffectiveRate(env);
@@ -104,6 +112,8 @@ export async function loadAppData(env: ServiceEnv): Promise<AppData> {
     securityMap,
     transactions,
     options,
+    tasks,
+    watchlist,
     holdings: [...computeHoldings(transactions).values()],
     cash: computeCash(transactions, options, securityMap),
     rate,

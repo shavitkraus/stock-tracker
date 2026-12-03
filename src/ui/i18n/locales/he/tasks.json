@@ -1,0 +1,57 @@
+{
+  "title": "משימות",
+  "add": "הוספת משימה",
+  "newTitle": "משימה חדשה",
+  "editTitle": "עריכת משימה",
+  "completed": "משימות שהושלמו",
+  "completedTitle": "משימות שהושלמו",
+  "col": {
+    "dueDate": "תאריך יעד",
+    "name": "שם נייר",
+    "ticker": "סימול",
+    "account": "חשבון",
+    "description": "תיאור",
+    "doneAt": "תאריך סגירה",
+    "status": "סטטוס",
+    "doneNote": "מה בוצע"
+  },
+  "due": {
+    "today": "היום",
+    "overdue": "באיחור"
+  },
+  "status": {
+    "OPEN": "פתוחה",
+    "DONE": "בוצעה",
+    "CANCELLED": "בוטלה"
+  },
+  "filter": {
+    "search": "שם נייר או סימול",
+    "account": "חשבון",
+    "description": "טקסט בתיאור"
+  },
+  "action": {
+    "edit": "עריכה",
+    "done": "סימון כבוצעה",
+    "delete": "מחיקה",
+    "reopen": "פתיחה מחדש"
+  },
+  "delete": {
+    "message": "למחוק את המשימה \"{{description}}\"? לא ניתן לבטל פעולה זו."
+  },
+  "doneDialog": {
+    "title": "סימון משימה כבוצעה",
+    "question": "מה בוצע?",
+    "confirm": "בוצעה"
+  },
+  "fields": {
+    "securityId": "נייר ערך",
+    "accountId": "חשבון",
+    "dueDate": "תאריך יעד",
+    "description": "תיאור",
+    "doneNote": "מה בוצע"
+  },
+  "hint": {
+    "account": "לא חובה.",
+    "notOpen": "המשימה {{status}}. השמירה משנה את פרטיה בלבד; לפתיחה מחדש השתמש ב\"משימות שהושלמו\"."
+  }
+}

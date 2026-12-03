@@ -27,6 +27,7 @@ import { cx } from '../components/ui';
 import { formatShortDateTime } from '../format';
 import { useAppData, useEnv } from './env';
 import { useQuotes, useQuotesPolling } from './quotes';
+import { NavBadge, NotificationCentre, RemindersProvider, useBrowserNotifications } from './reminders';
 import { useUi } from './uiStore';
 
 interface NavItem {
@@ -69,6 +70,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
             >
               <Icon className="size-4 shrink-0" />
               {t(`nav.${key}`)}
+              <NavBadge area={key} />
             </NavLink>
           </li>
         ))}
@@ -117,7 +119,7 @@ function QuickActions() {
   const items: [string, string][] = [
     ['addTransaction', '/transactions/new'],
     ['addSecurity', '/securities/new'],
-    ['addTask', '/tasks'],
+    ['addTask', '/tasks/new'],
     ['updatePrices', '/prices'],
   ];
   return (
@@ -152,7 +154,7 @@ function QuickActions() {
   );
 }
 
-export function Layout() {
+function Shell() {
   const { t } = useTranslation();
   const env = useEnv();
   useQuotesPolling(env);
@@ -174,6 +176,7 @@ export function Layout() {
         <span className="font-semibold">{t('appName')}</span>
         <div className="ms-auto flex flex-wrap items-center gap-2">
           <QuotesIndicator />
+          {data && <NotificationCentre />}
           {data && (
             <AccountSelect className="w-44" accounts={data.accounts} value={accountFilter} onChange={setAccountFilter} />
           )}
@@ -220,5 +223,20 @@ export function Layout() {
         <QuickActions />
       </div>
     </div>
+  );
+}
+
+/** Runs the browser notifier inside the reminders provider. */
+function BrowserNotifier() {
+  useBrowserNotifications();
+  return null;
+}
+
+export function Layout() {
+  return (
+    <RemindersProvider>
+      <BrowserNotifier />
+      <Shell />
+    </RemindersProvider>
   );
 }

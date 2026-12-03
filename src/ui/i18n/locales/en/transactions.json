@@ -82,7 +82,6 @@
     "buyStopLoss": "Stop Loss for this buy (optional)",
     "optional": "optional",
     "agorotHint": "In agorot, like the security's price",
-    "cancelTasksNote": "If this sale closes the position, the open tasks for this security in this account will be cancelled.",
     "addHint": "Save and keep the form open for the next entry"
   },
   "error": {
@@ -103,7 +102,6 @@
     "createdOrder": "A Stop Loss order was created for the whole quantity bought.",
     "executedOrder": "The order was executed: a sale was recorded and the order marked executed.",
     "cancelledOrders": "The position closed, so active orders were cancelled: {{count}}.",
-    "reducedOrder": "An order's quantity was reduced from {{from}} to {{to}} (the remaining quantity).",
-    "cancelledTasks": "Open tasks cancelled: {{count}}."
+    "reducedOrder": "An order's quantity was reduced from {{from}} to {{to}} (the remaining quantity)."
   }
 }

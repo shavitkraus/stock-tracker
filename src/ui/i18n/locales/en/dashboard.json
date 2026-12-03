@@ -42,10 +42,18 @@
     "triggered": "triggered"
   },
   "tasks": {
-    "title": "Tasks due"
+    "title": "Tasks due",
+    "open": "Tasks",
+    "empty": "No tasks due"
   },
   "watchlist": {
-    "title": "Watchlist alerts"
-  },
-  "comingInM4": "Available in M4."
+    "title": "Watchlist alerts",
+    "open": "Watchlist",
+    "empty": "No watched security reached its alert price",
+    "current": "Now",
+    "direction": {
+      "ABOVE": "Above",
+      "BELOW": "Below"
+    }
+  }
 }

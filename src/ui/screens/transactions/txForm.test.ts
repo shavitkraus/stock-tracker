@@ -181,13 +181,13 @@ describe('buildDraft', () => {
     expect(r.draft).not.toHaveProperty('quantity');
   });
 
-  it('SELL: quantity above available is refused locally; cancelTasksOnClose passed on', () => {
+  it('SELL: quantity above available is refused locally', () => {
     const s = base({ type: 'SELL', securityId: 1, quantity: '11', price: '6' });
-    const r = buildDraft(s, { ...ctx, available: dec(10), cancelTasksOnClose: true });
+    const r = buildDraft(s, { ...ctx, available: dec(10) });
     expect(r.errors.quantity).toEqual({ code: 'exceeds_holding', params: { available: 10 } });
-    const ok = buildDraft({ ...s, quantity: '10' }, { ...ctx, available: dec(10), cancelTasksOnClose: true });
+    const ok = buildDraft({ ...s, quantity: '10' }, { ...ctx, available: dec(10) });
     expect(ok.draft).toMatchObject({ type: 'SELL', quantity: 10, price: 6, currency: 'USD' });
-    expect(ok.options).toEqual({ cancelTasksOnClose: true });
+    expect(ok.options).toEqual({});
   });
 
   it('STOP_LOSS: order fields; inactive orders are not checked against holdings', () => {
@@ -259,19 +259,17 @@ describe('formStateFromTx', () => {
 
 describe('parsePrefill', () => {
   it('reads the links from other screens', () => {
-    expect(parsePrefill(new URLSearchParams('type=SELL&account=3&security=9&quantity=12.5&cancelTasksOnClose=1'))).toEqual({
+    expect(parsePrefill(new URLSearchParams('type=SELL&account=3&security=9&quantity=12.5'))).toEqual({
       type: 'SELL',
       accountId: 3,
       securityId: 9,
       quantity: 12.5,
-      cancelTasksOnClose: true,
     });
     expect(parsePrefill(new URLSearchParams('type=ACCOUNT_RESET&account=x&quantity=-1'))).toEqual({
       type: undefined,
       accountId: undefined,
       securityId: undefined,
       quantity: undefined,
-      cancelTasksOnClose: false,
     });
   });
 });
@@ -284,11 +282,10 @@ describe('effectNotes', () => {
       executedOrderId: null,
       cancelledOrderIds: [3, 4],
       reducedOrders: [{ orderId: 5, from: 10, to: 4 }],
-      cancelledTaskIds: [6],
       negativeCash: { USD: -12.5 },
     });
-    expect(notes.map((n) => n.key)).toEqual(['effects.createdOrder', 'effects.cancelledOrders', 'effects.reducedOrder', 'effects.cancelledTasks', 'negativeCash']);
+    expect(notes.map((n) => n.key)).toEqual(['effects.createdOrder', 'effects.cancelledOrders', 'effects.reducedOrder', 'negativeCash']);
     expect(notes[1]!.params).toEqual({ count: 2 });
-    expect(notes[4]).toEqual({ key: 'negativeCash', kind: 'warning', params: { currency: 'USD', amount: -12.5 } });
+    expect(notes[3]).toEqual({ key: 'negativeCash', kind: 'warning', params: { currency: 'USD', amount: -12.5 } });
   });
 });

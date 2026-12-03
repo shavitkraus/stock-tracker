@@ -22,6 +22,11 @@ import { PortfolioScreen } from './ui/screens/portfolio/PortfolioScreen';
 import { PriceUpdateScreen } from './ui/screens/prices/PriceUpdateScreen';
 import { SecuritiesScreen } from './ui/screens/securities/SecuritiesScreen';
 import { SecurityForm } from './ui/screens/securities/SecurityForm';
+import { StopLossScreen } from './ui/screens/stopLoss/StopLossScreen';
+import { TaskForm } from './ui/screens/tasks/TaskForm';
+import { TasksScreen } from './ui/screens/tasks/TasksScreen';
+import { WatchForm } from './ui/screens/watchlist/WatchForm';
+import { WatchlistScreen } from './ui/screens/watchlist/WatchlistScreen';
 import { SettingsScreen } from './ui/screens/settings/SettingsScreen';
 import { TransactionForm } from './ui/screens/transactions/TransactionForm';
 import { TransactionsScreen } from './ui/screens/transactions/TransactionsScreen';
@@ -47,9 +52,13 @@ function AppRoutes() {
           <Route path="transactions" element={<TransactionsScreen />} />
           <Route path="transactions/new" element={<TransactionForm />} />
           <Route path="transactions/:id" element={<TransactionForm />} />
-          <Route path="stop-loss" element={<Placeholder milestone="M4" />} />
-          <Route path="watchlist" element={<Placeholder milestone="M4" />} />
-          <Route path="tasks" element={<Placeholder milestone="M4" />} />
+          <Route path="stop-loss" element={<StopLossScreen />} />
+          <Route path="watchlist" element={<WatchlistScreen />} />
+          <Route path="watchlist/new" element={<WatchForm />} />
+          <Route path="watchlist/:id" element={<WatchForm />} />
+          <Route path="tasks" element={<TasksScreen />} />
+          <Route path="tasks/new" element={<TaskForm />} />
+          <Route path="tasks/:id" element={<TaskForm />} />
           <Route path="reports" element={<Placeholder milestone="M5" />} />
           <Route path="securities" element={<SecuritiesScreen />} />
           <Route path="securities/new" element={<SecurityForm />} />

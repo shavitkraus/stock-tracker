@@ -1,0 +1,57 @@
+{
+  "title": "Tasks",
+  "add": "Add task",
+  "newTitle": "New task",
+  "editTitle": "Edit task",
+  "completed": "Completed tasks",
+  "completedTitle": "Completed tasks",
+  "col": {
+    "dueDate": "Due date",
+    "name": "Security",
+    "ticker": "Ticker",
+    "account": "Account",
+    "description": "Description",
+    "doneAt": "Closed on",
+    "status": "Status",
+    "doneNote": "What was done"
+  },
+  "due": {
+    "today": "Today",
+    "overdue": "Overdue"
+  },
+  "status": {
+    "OPEN": "Open",
+    "DONE": "Done",
+    "CANCELLED": "Cancelled"
+  },
+  "filter": {
+    "search": "Security name or ticker",
+    "account": "Account",
+    "description": "Text in description"
+  },
+  "action": {
+    "edit": "Edit",
+    "done": "Mark done",
+    "delete": "Delete",
+    "reopen": "Reopen"
+  },
+  "delete": {
+    "message": "Delete the task \"{{description}}\"? This cannot be undone."
+  },
+  "doneDialog": {
+    "title": "Mark task done",
+    "question": "What was done?",
+    "confirm": "Done"
+  },
+  "fields": {
+    "securityId": "Security",
+    "accountId": "Account",
+    "dueDate": "Due date",
+    "description": "Description",
+    "doneNote": "What was done"
+  },
+  "hint": {
+    "account": "Optional.",
+    "notOpen": "This task is {{status}}. Saving changes its details only; to reopen it use \"Completed tasks\"."
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "title": "מניות במעקב",
+  "add": "הוספה למעקב",
+  "newTitle": "הוספת מניה למעקב",
+  "editTitle": "עריכת פריט מעקב",
+  "col": {
+    "addedDate": "תאריך הוספה",
+    "name": "שם נייר",
+    "ticker": "סימול",
+    "alertPrice": "מחיר התראה",
+    "currentPrice": "מחיר נוכחי",
+    "direction": "כיוון",
+    "pct": "% עד ההתראה",
+    "notes": "הערות",
+    "currency": "מטבע"
+  },
+  "direction": {
+    "ABOVE": "↑ מעל",
+    "BELOW": "↓ מתחת",
+    "auto": "אוטומטי",
+    "autoIs": "אוטומטי ({{direction}})"
+  },
+  "filter": {
+    "search": "שם נייר או סימול",
+    "notes": "טקסט בהערות",
+    "reachedOnly": "רק התראות שהושגו"
+  },
+  "reached": "מחיר ההתראה הושג",
+  "currentPrice": "מחיר נוכחי",
+  "action": {
+    "edit": "עריכה",
+    "addTask": "הוספת משימה",
+    "delete": "מחיקה"
+  },
+  "delete": {
+    "message": "למחוק את {{name}} מרשימת המעקב? לא ניתן לבטל פעולה זו."
+  },
+  "fields": {
+    "addedDate": "תאריך הוספה",
+    "securityId": "נייר ערך",
+    "alertPrice": "מחיר התראה",
+    "alertPriceIn": "מחיר התראה ({{unit}})",
+    "alertDirection": "כיוון ההתראה",
+    "notes": "הערות"
+  },
+  "unit": {
+    "USD": "דולר",
+    "ILS": "שקלים",
+    "ILA": "אגורות"
+  },
+  "hint": {
+    "alertOptional": "אפשר להשאיר ריק — מעקב ללא התראה."
+  },
+  "error": {
+    "number": "יש להזין מספר"
+  }
+}

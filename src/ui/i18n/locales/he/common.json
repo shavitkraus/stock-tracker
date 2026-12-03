@@ -193,5 +193,37 @@
     "watchlist": "פריטי מעקב",
     "tasks": "משימות",
     "options": "אופציות"
+  },
+  "reminders": {
+    "title": "התראות",
+    "open_one": "התראות: אחת",
+    "open_other": "התראות: {{count}}",
+    "none": "אין התראות כרגע.",
+    "badge_one": "התראה אחת",
+    "badge_other": "{{count}} התראות",
+    "kind": {
+      "TASK_DUE": "משימה לביצוע",
+      "ORDER_EXPIRING": "Stop Loss עומדת לפוג",
+      "ORDER_TRIGGERED": "Stop Loss הופעלה",
+      "WATCH_REACHED": "הגיעה למחיר היעד"
+    },
+    "direction": {
+      "ABOVE": "מעל",
+      "BELOW": "מתחת ל-"
+    },
+    "stopPrice": "מחיר עצירה",
+    "current": "נוכחי",
+    "taskDue": "{{ticker}}: משימה ל-{{date}} — {{description}}",
+    "orderExpiring": "{{ticker}}: הוראת Stop Loss פגה ב-{{date}}",
+    "orderExpiringNoDate": "{{ticker}}: הוראת Stop Loss עומדת לפוג",
+    "orderTriggered": "{{ticker}}: המחיר הגיע למחיר ה-Stop Loss",
+    "watchReached": "{{ticker}}: המחיר הגיע למחיר היעד ברשימת המעקב",
+    "enableBrowser": "הפעלת התראות דפדפן",
+    "browserDenied": "התראות הדפדפן חסומות בהגדרות הדפדפן.",
+    "whileOpen": "התראות מופיעות רק כשהאפליקציה פתוחה.",
+    "open_two": "התראות: {{count}}",
+    "open_many": "התראות: {{count}}",
+    "badge_two": "{{count}} התראות",
+    "badge_many": "{{count}} התראות"
   }
 }

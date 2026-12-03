@@ -310,7 +310,6 @@ export interface BuildContext {
   unitOf: (securityId: number) => QuoteUnit | undefined;
   /** Available quantity for SELL / ACTIVE orders, or null when unknown. */
   available?: Decimal | null;
-  cancelTasksOnClose?: boolean;
 }
 
 export interface BuildResult {
@@ -409,8 +408,6 @@ export function buildDraft(s: TxFormState, ctx: BuildContext): BuildResult {
     }
   }
 
-  if (ctx.cancelTasksOnClose && s.type === 'SELL') options.cancelTasksOnClose = true;
-
   return { draft: Object.keys(errors).length ? null : draft, options, errors };
 }
 
@@ -421,7 +418,6 @@ export interface Prefill {
   accountId?: number;
   securityId?: number;
   quantity?: number;
-  cancelTasksOnClose: boolean;
 }
 
 export function parsePrefill(params: URLSearchParams): Prefill {
@@ -436,7 +432,6 @@ export function parsePrefill(params: URLSearchParams): Prefill {
     accountId: int('account'),
     securityId: int('security'),
     quantity: params.has('quantity') && Number.isFinite(q) && q > 0 ? q : undefined,
-    cancelTasksOnClose: params.get('cancelTasksOnClose') === '1',
   };
 }
 
@@ -454,7 +449,6 @@ export function effectNotes(e: SaveEffects): EffectNote[] {
   if (e.executedOrderId !== null) notes.push({ key: 'effects.executedOrder', kind: 'info' });
   if (e.cancelledOrderIds.length) notes.push({ key: 'effects.cancelledOrders', kind: 'info', params: { count: e.cancelledOrderIds.length } });
   for (const r of e.reducedOrders) notes.push({ key: 'effects.reducedOrder', kind: 'info', params: { from: r.from, to: r.to.toString() } });
-  if (e.cancelledTaskIds.length) notes.push({ key: 'effects.cancelledTasks', kind: 'info', params: { count: e.cancelledTaskIds.length } });
   for (const [currency, amount] of Object.entries(e.negativeCash)) {
     if (amount !== undefined) notes.push({ key: 'negativeCash', kind: 'warning', params: { currency, amount } });
   }

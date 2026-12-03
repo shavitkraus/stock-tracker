@@ -95,3 +95,32 @@ Decisions taken in M3 (confirm or change):
 - Currency conversions and account updates export their two legs as text in the cash-effect column.
 - The Dashboard's Stop Loss list leaves out orders already past their expiry.
 - "Other" in the donut groups slices under 2 % only when there are at least two of them.
+
+## M4 — Orders, Watchlist, Tasks, Reminders
+
+Delivered:
+- Stop Loss screen (§9.5): active, executed and cancelled orders with stop price, current price, distance %, expiry; red when past or within 5 days of expiry, amber when triggered. Add, edit, delete, and Execute (confirm dialog with sale date and commission, default the last commission used), which records the sale and closes the order.
+- Watchlist (§9.6): security, date added, optional alert price and direction (default: ABOVE when the alert is above the current price, otherwise BELOW), notes; reached alerts highlighted green; filters (search, notes, date range, reached only); add a task from a row.
+- Tasks (§9.7): per security, optional account, due date, description; Mark done needs a note; completed tasks in their own popup with Reopen; overdue in red.
+- Reminders (§7.9): computed on open and every 15 minutes — tasks due, orders triggered or expiring within 5 days, watchlist alerts reached. Menu badges, a bell with a notification centre, and browser notifications with the owner's permission (only while the app is open; each once per session).
+- Dashboard: tasks-due and reached-alerts lists replace the M4 placeholders. My Portfolio "Add task" and Securities "Add task" / "Add to watchlist" lead to the new forms.
+- Excel export on all three new screens, with a currency column next to the prices.
+
+Verified:
+- 261 unit tests, typecheck, production build.
+- In the browser (dev build, the owner's files re-imported locally): Stop Loss rows and colours (HPE expiring, ISRG triggered, badge 3); a watchlist item persists across reload and turns green when its alert is reached (badge and bell update); a task added from My Portfolio returns there, Mark done removes it from the bell; Execute of HPE recorded the sale and HPE left the portfolio. 360 px wide in Hebrew and English: no horizontal overflow.
+- Independent review: fixed — the Execute dialog had no commission; the direction shown for an alert without a stored direction did not match the alert check; changing the alert price kept a direction that no longer matched; reminders counted inactive accounts and orders already past expiry; one order both triggered and expiring counted twice in the badge; service validation errors were thrown outside the promise; the price exports had no currency column.
+
+Decisions taken in M4 (confirm or change):
+- Execute is not offered for an order already past its expiry; Delete is offered on executed orders too.
+- Tasks are not tied to a holding (owner decision): a sale that closes a position no longer cancels the security's tasks (this removes the M3 behaviour of Sell from My Portfolio). The sale still closes the position's Stop Loss orders, as before. Completed tasks show their status (Done or Cancelled) and the closing date, shown as "Closed on".
+- A just-saved row stays visible even when the filters would hide it, until a filter changes.
+- The Tasks account filter is strict (tasks without an account show only under "All accounts"); reminders always count tasks without an account.
+- The Watchlist opens filtered to the last month (as the other screens); older items need the date filter cleared.
+
+Not in M4: the Playwright end-to-end test asked by §9.6 (planned with the rest of the e2e suite in M8).
+
+Open points:
+- The local dev database was found empty twice during M4 (the browser storage folder was recreated fresh). No app code deletes it and it could not be reproduced; most likely the browser pane's storage was cleared from outside. Owner to confirm on the live site that data survives closing and reopening the browser.
+- During M4 an agent ran `npx eslint`, which downloaded eslint into the global npx cache; nothing in the project changed.
+- `npm audit`: same 6 build-time findings as in M3, not fixed.

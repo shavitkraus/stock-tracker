@@ -276,7 +276,7 @@ describe('orders', () => {
     expect(await db.exec('SELECT * FROM v_open_orders')).toHaveLength(0);
   });
 
-  it('§20.11 Sell from the portfolio cancels that account\'s orders and tasks only', async () => {
+  it('§20.11 a sale that closes the position cancels that account\'s orders only; tasks stay open', async () => {
     const { acc, usd } = await setup();
     const other = await createAccount(env, { name: 'Other' });
     await saveTransaction(env, buy(acc, usd, 10, 5));
@@ -288,11 +288,10 @@ describe('orders', () => {
       "INSERT INTO tasks (security_id, account_id, due_date, description, created_at, updated_at) VALUES (?, ?, '2026-12-01', 'a', 'x', 'x'), (?, ?, '2026-12-01', 'b', 'x', 'x'), (?, NULL, '2026-12-01', 'c', 'x', 'x')",
       [usd, acc, usd, other, usd],
     );
-    const r = await saveTransaction(env, sell(acc, usd, 10, 6), null, { cancelTasksOnClose: true });
+    const r = await saveTransaction(env, sell(acc, usd, 10, 6));
     expect(r.cancelledOrderIds.sort()).toEqual([o1.id, o2.id].sort());
-    expect(r.cancelledTaskIds).toHaveLength(1);
     expect((await one('SELECT order_status FROM transactions WHERE id = ?', [o3.id])).order_status).toBe('ACTIVE');
-    expect((await db.exec("SELECT description FROM tasks WHERE status = 'OPEN' ORDER BY description")).map((t) => t.description)).toEqual(['b', 'c']);
+    expect((await db.exec("SELECT description FROM tasks WHERE status = 'OPEN' ORDER BY description")).map((t) => t.description)).toEqual(['a', 'b', 'c']);
   });
 
   it('§20.22 buy with stop loss; partial sales reduce the order, the last one cancels it', async () => {

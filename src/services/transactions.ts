@@ -25,8 +25,6 @@ export interface SaveOptions {
   force?: boolean;
   /** BUY only: also create a STOP_LOSS order for the whole quantity (spec §9.4 item 8). */
   withStopLoss?: { price: number; expiryDate?: string; isManual: boolean };
-  /** "Sell" from My Portfolio: when the position closes, cancel its OPEN tasks (spec §9.2). */
-  cancelTasksOnClose?: boolean;
 }
 
 export interface SaveEffects {
@@ -36,7 +34,6 @@ export interface SaveEffects {
   executedOrderId: number | null;
   cancelledOrderIds: number[];
   reducedOrders: { orderId: number; from: number; to: number }[];
-  cancelledTaskIds: number[];
   /** Balances that are negative after the save: a warning, not an error (spec §8.1). */
   negativeCash: Partial<Record<Currency, number>>;
 }
@@ -213,12 +210,14 @@ async function checkOrderQuantity(tx: SqlRunner, t: Omit<TxRecord, 'id'>, edited
   }
 }
 
-/** Applies "no orphan orders" and, if asked, cancels tasks of a closed position. */
+/**
+ * Applies "no orphan orders": active orders above what is left are reduced, and cancelled when
+ * the position closes. Tasks are not touched: they are not tied to the holding (owner decision).
+ */
 async function settleAfterTrades(
   ctx: WriteContext,
   pairs: Pair[],
   effects: SaveEffects,
-  cancelTasksOnClose: boolean,
 ): Promise<void> {
   for (const p of pairs) {
     const remaining = quantityHeld(await loadTransactions(ctx.tx, [p.accountId]), p.accountId, p.securityId);
@@ -231,16 +230,6 @@ async function settleAfterTrades(
         const to = store6(adj.toQuantity);
         await auditedUpdate(ctx, 'transactions', adj.orderId, { quantity: to });
         effects.reducedOrders.push({ orderId: adj.orderId, from: adj.fromQuantity, to });
-      }
-    }
-    if (cancelTasksOnClose && remaining.lte(0)) {
-      const tasks = await ctx.tx.exec(
-        "SELECT id FROM tasks WHERE status = 'OPEN' AND account_id = ? AND security_id = ?",
-        [p.accountId, p.securityId],
-      );
-      for (const row of tasks) {
-        await auditedUpdate(ctx, 'tasks', Number(row.id), { status: 'CANCELLED' });
-        effects.cancelledTaskIds.push(Number(row.id));
       }
     }
   }
@@ -258,7 +247,6 @@ function newEffects(): SaveEffects {
     executedOrderId: null,
     cancelledOrderIds: [],
     reducedOrders: [],
-    cancelledTaskIds: [],
     negativeCash: {},
   };
 }
@@ -324,7 +312,7 @@ export async function saveTransactionIn(
     );
   }
 
-  await settleAfterTrades(ctx, [...pairs.values()], effects, Boolean(opts.cancelTasksOnClose));
+  await settleAfterTrades(ctx, [...pairs.values()], effects);
   if (ctx.origin === 'APP' && isTrade(record.type)) await setSetting(ctx.tx, 'tx.lastCommission', record.commission, ctx.now);
 
   const accounts = new Set([record.accountId, ...(existing ? [existing.accountId] : [])]);
@@ -349,7 +337,7 @@ export async function deleteTransactionIn(ctx: WriteContext, id: number, force =
   const pair = tradePair(existing);
   await checkHoldings(ctx.tx, pair ? [pair] : [], { removeId: id }, force);
   await auditedDelete(ctx, 'transactions', id);
-  if (pair) await settleAfterTrades(ctx, [pair], effects, false);
+  if (pair) await settleAfterTrades(ctx, [pair], effects);
   await rebuildDerived(ctx.tx, [existing.accountId]);
   effects.id = id;
   effects.negativeCash = await negativeCash(ctx.tx, existing.accountId);

@@ -96,3 +96,31 @@ export interface OptionPosition {
 
 /** "ALL" = every active account; a number = that account, active or not (spec §8.4). */
 export type AccountFilter = 'ALL' | number;
+
+export type TaskStatus = 'OPEN' | 'DONE' | 'CANCELLED';
+
+/** A to-do about a security, optionally tied to one account (spec §9.7). */
+export interface Task {
+  id: number;
+  securityId: number;
+  accountId: number | null;
+  dueDate: string;
+  description: string;
+  status: TaskStatus;
+  /** ISO timestamp of "Mark done". */
+  doneAt: string | null;
+  doneNote: string | null;
+  createdAt: string;
+}
+
+export type AlertDirection = 'ABOVE' | 'BELOW';
+
+/** A watched security with an optional price alert in the security's quote unit (spec §9.6). */
+export interface WatchItem {
+  id: number;
+  securityId: number;
+  addedDate: string;
+  alertPrice: number | null;
+  alertDirection: AlertDirection | null;
+  notes: string | null;
+}

@@ -1,0 +1,59 @@
+{
+  "title": "Stop Loss",
+  "add": "הוספת הוראה",
+  "searchPlaceholder": "חיפוש לפי שם או טיקר",
+  "includeInactive": "כולל הוראות שבוצעו, בוטלו או פקעו",
+  "resetFilters": "איפוס סינון",
+  "security": "מניה",
+  "col": {
+    "expiry": "תאריך תפוגה",
+    "account": "חשבון",
+    "security": "מניה",
+    "ticker": "טיקר",
+    "type": "סוג",
+    "manual": "ידנית",
+    "quantity": "כמות",
+    "buyPrice": "מחיר קנייה",
+    "currentPrice": "מחיר נוכחי",
+    "stopPrice": "מחיר Stop",
+    "pctBuyCurrent": "% קנייה ← נוכחי",
+    "pctBuyStop": "% קנייה ← Stop",
+    "pctCurrentStop": "% נוכחי ← Stop",
+    "tsl": "TSL ייחוס / צעד",
+    "notes": "הערות",
+    "status": "סטטוס",
+    "currency": "מטבע"
+  },
+  "type": {
+    "STOP_LOSS": "SL",
+    "TRAILING_STOP_LOSS": "TSL"
+  },
+  "manual": "הוראה ידנית (במעקב ידני)",
+  "manualShort": "ידנית",
+  "automatic": "אוטומטית",
+  "noExpiry": "ללא תפוגה",
+  "triggered": "הגיע לטריגר",
+  "triggeredHint": "המחיר הנוכחי שווה למחיר ה-Stop או נמוך ממנו",
+  "expiringHint": "פוקעת בתוך 5 ימים או שכבר פקעה",
+  "action": {
+    "execute": "ביצוע",
+    "edit": "עריכה",
+    "delete": "מחיקה"
+  },
+  "execute": {
+    "title": "אישור",
+    "intro": "תירשם מכירה במחיר ה-Stop וההוראה תסומן כבוצעה.",
+    "account": "חשבון",
+    "security": "מניה",
+    "quantity": "כמות למכירה",
+    "price": "מחיר מכירה (מחיר ה-Stop)",
+    "date": "תאריך המכירה",
+    "dateRequired": "יש להזין את תאריך המכירה",
+    "confirm": "ביצוע",
+    "done": "ההוראה בוצעה: נרשמה מכירה של {{quantity}} {{ticker}}.",
+    "commission": "עמלה",
+    "commissionInvalid": "עמלה לא תקינה"
+  },
+  "deleteFailed": "המחיקה נכשלה",
+  "executeFailed": "הביצוע נכשל"
+}

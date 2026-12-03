@@ -1,5 +1,5 @@
 // Securities Management (ניהול מניות, spec §9.8).
-import { FileUp, Pencil, Plus, RefreshCw, Tags, Trash2 } from 'lucide-react';
+import { ClipboardList, Eye, FileUp, Pencil, Plus, RefreshCw, Tags, Trash2 } from 'lucide-react';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -201,6 +201,12 @@ export function SecuritiesScreen() {
                 <RefreshCw className="size-4" />
               </IconButton>
             )}
+            <IconButton label={t('action.addTask')} onClick={() => navigate(`/tasks/new?security=${s.id}`)} data-testid={`security-task-${s.id}`}>
+              <ClipboardList className="size-4" />
+            </IconButton>
+            <IconButton label={t('action.addWatch')} onClick={() => navigate(`/watchlist/new?security=${s.id}`)} data-testid={`security-watch-${s.id}`}>
+              <Eye className="size-4" />
+            </IconButton>
             <IconButton label={t('action.edit')} onClick={() => navigate(`/securities/${s.id}`)} data-testid={`security-edit-${s.id}`}>
               <Pencil className="size-4" />
             </IconButton>
