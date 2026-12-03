@@ -1,0 +1,49 @@
+// "Update now" (spec §6.4) for Securities Management: per row and global both run the whole
+// workflow (it fetches every symbol anyway). Shows progress and the outcome of the run the
+// owner started from this screen.
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useEnv } from '../../app/env';
+import { updateNowAll, useQuotes } from '../../app/quotes';
+import { Alert } from '../../components/ui';
+
+export function useUpdateNow() {
+  const env = useEnv();
+  const [requested, setRequested] = useState(false);
+  const busy = useQuotes((s) => s.busy);
+  return {
+    busy,
+    requested,
+    start: () => {
+      setRequested(true);
+      void updateNowAll(env);
+    },
+  };
+}
+
+/** Progress while busy; afterwards the result, error, timeout or "no repository" message. */
+export function UpdateNowStatus({ requested }: { requested: boolean }) {
+  const { t } = useTranslation();
+  const { busy, waitingSeconds, lastResult, error, timedOut, noRepo } = useQuotes();
+  if (busy) {
+    return (
+      <Alert kind="info" className="animate-pulse">
+        <span data-testid="quotes-progress">
+          {waitingSeconds !== null ? t('quotes.updatingFor', { seconds: waitingSeconds }) : t('quotes.updating')}
+        </span>
+      </Alert>
+    );
+  }
+  if (!requested) return null;
+  if (noRepo) return <Alert kind="warning">{t('quotes.noRepo')}</Alert>;
+  if (error) return <Alert>{t('quotes.failed', { message: error })}</Alert>;
+  if (timedOut) return <Alert kind="warning">{t('quotes.timeout')}</Alert>;
+  if (lastResult) {
+    return (
+      <Alert kind={lastResult.failed ? 'warning' : 'success'}>
+        <span data-testid="quotes-result">{t('quotes.updated', { updated: lastResult.updated, failed: lastResult.failed })}</span>
+      </Alert>
+    );
+  }
+  return null;
+}

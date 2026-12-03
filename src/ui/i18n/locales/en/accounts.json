@@ -1,0 +1,55 @@
+{
+  "title": "Account Management",
+  "add": "Add account",
+  "newTitle": "New account",
+  "editTitle": "Edit account",
+  "col": {
+    "color": "Colour",
+    "name": "Name",
+    "tradingPlatform": "Trading environment",
+    "active": "Active",
+    "cashIls": "Cash ₪",
+    "cashUsd": "Cash $",
+    "totalUsd": "Total in USD",
+    "holdingsValue": "Holdings value",
+    "securitiesHeld": "Securities held",
+    "notes": "Notes"
+  },
+  "fields": {
+    "name": "Name",
+    "tradingPlatform": "Trading environment",
+    "color": "Colour",
+    "isActive": "Active account",
+    "notes": "Notes",
+    "cashIls": "ILS cash",
+    "cashUsd": "USD cash",
+    "date": "Date",
+    "time": "Time",
+    "tradeDate": "Date",
+    "tradeTime": "Time",
+    "resetCashIls": "ILS cash",
+    "resetCashUsd": "USD cash"
+  },
+  "hint": {
+    "doubleClick": "Double-click an account to open My Portfolio for it.",
+    "noRate": "No USD/ILS rate — USD totals cannot be computed.",
+    "inactive": "An inactive account is hidden from the transaction form and totals unless explicitly selected."
+  },
+  "action": {
+    "edit": "Edit account",
+    "delete": "Delete account",
+    "update": "Account Update"
+  },
+  "delete": {
+    "message": "Delete the account \"{{name}}\"? {{transactions}} transactions, {{tasks}} tasks and {{options}} options will be deleted with it. This cannot be undone."
+  },
+  "update": {
+    "title": "Account Update — {{name}}",
+    "explain": "The balances entered here replace the account's cash balances. From this point on, cash is computed from this record onward.",
+    "confirm": "Update account",
+    "done": "The account was updated."
+  },
+  "error": {
+    "number": "Enter a number"
+  }
+}

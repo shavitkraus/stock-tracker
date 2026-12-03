@@ -1,0 +1,55 @@
+{
+  "title": "Settings",
+  "general": {
+    "title": "General",
+    "language": "Language",
+    "pageSize": "Rows per page",
+    "pollMinutes": "Check prices every (minutes)",
+    "pollHint": "How often the app re-reads the quotes file. The workflow itself fetches prices hourly."
+  },
+  "github": {
+    "title": "GitHub connection",
+    "intro": "Prices come from the workflow in your GitHub repository. The token is stored only in this browser, never in backups, and never shown.",
+    "owner": "Owner",
+    "repo": "Repository",
+    "detected": "Detected from the site address",
+    "token": "Token (fine-grained)",
+    "tokenSaved": "A token is saved. Type a new one to replace it.",
+    "tokenMissing": "No token: prices can be read, but the symbol list cannot be written and updates cannot be triggered.",
+    "save": "Save and test connection",
+    "removeToken": "Remove token",
+    "repoNotFound": "Repository not found. Check owner and name (or the token cannot access it).",
+    "noWrite": "Repository found, but the token cannot write. It needs Contents and Actions read and write.",
+    "okWrite": "Connected; the token can write.",
+    "okRead": "Connected (read only, no token)."
+  },
+  "quotes": {
+    "title": "Prices and symbol list",
+    "lastFile": "Latest quotes file",
+    "lastResult": "Last update",
+    "symbols": "Symbol list",
+    "symbolCount": "{{count}} symbols",
+    "inSync": "in sync with GitHub",
+    "notSynced": "not synced to GitHub",
+    "readNow": "Read prices now",
+    "syncSymbols": "Sync symbol list",
+    "synced": "The symbol list was written to GitHub.",
+    "manualIntro": "Without a token the app cannot write the symbol list. Copy this text into symbols.json on the data branch:",
+    "editOnGithub": "Open symbols.json for editing on GitHub",
+    "staleHelp": "If prices have not updated for over a day: GitHub disables scheduled workflows in public repositories after 60 days without activity. Go to Actions → quotes → Enable workflow. Details in docs/SETUP.md."
+  },
+  "storage": {
+    "title": "Storage and info",
+    "persist": "Persistent browser storage",
+    "granted": "Granted — the browser will not evict the data on its own",
+    "denied": "Not granted — the browser may evict data when space is low. Back up regularly.",
+    "unsupported": "Not supported in this browser",
+    "engine": "Engine",
+    "file": "File",
+    "schema": "Schema version",
+    "version": "App version",
+    "backupLater": "Backup and restore arrive here in M6.",
+    "rebuild": "Rebuild derived data",
+    "rebuilt": "Holdings and balances were recomputed."
+  }
+}

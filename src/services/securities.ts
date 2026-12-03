@@ -117,6 +117,53 @@ export async function updateSecurity(env: ServiceEnv, id: number, draft: Securit
   });
 }
 
+// In-transaction variants for the imports (one write for a whole file). Same rules as above.
+
+/** createSecurity inside an open write context. */
+export async function createSecurityIn(
+  ctx: WriteContext,
+  draft: SecurityDraft,
+  opts: { manualPrice?: number | null } = {},
+): Promise<number> {
+  const s = parse(draft);
+  await assertUnique(ctx.tx, s.ticker, s.exchange);
+  const id = await auditedInsert(ctx, 'securities', values(s));
+  if (opts.manualPrice !== undefined && opts.manualPrice !== null) await setPriceIn(ctx, id, opts.manualPrice, true);
+  return id;
+}
+
+/** updateSecurity inside an open write context. */
+export async function updateSecurityIn(ctx: WriteContext, id: number, draft: SecurityDraft): Promise<void> {
+  const s = parse(draft);
+  const before = await getRow(ctx.tx, 'securities', id);
+  if (!before) throw new NotFoundError('Security', id);
+  await assertUnique(ctx.tx, s.ticker, s.exchange, id);
+  if (before.currency !== s.currency) {
+    const used = await ctx.tx.exec('SELECT 1 FROM transactions WHERE security_id = ? LIMIT 1', [id]);
+    if (used.length) {
+      throw new ValidationError([
+        { path: 'currency', code: 'currency_locked', message: 'The currency cannot change once transactions use this security' },
+      ]);
+    }
+  }
+  await auditedUpdate(ctx, 'securities', id, values(s));
+}
+
+/** setManualPrice inside an open write context. */
+export async function setManualPriceIn(ctx: WriteContext, id: number, price: number): Promise<void> {
+  const row = await getRow(ctx.tx, 'securities', id);
+  if (!row) throw new NotFoundError('Security', id);
+  if (!securityFromRow(row).isCustom && !(price > 0)) {
+    throw new ValidationError([{ path: 'price', code: 'positive', message: 'Must be greater than zero' }]);
+  }
+  await setPriceIn(ctx, id, price, true);
+}
+
+/** Everything that references a security (for import undo: delete only unreferenced ones). */
+export function securityReferencesIn(r: SqlRunner, id: number): Promise<SecurityReferences> {
+  return referencesIn(r, id);
+}
+
 export interface SecurityReferences {
   transactions: number;
   watchlist: number;

@@ -1,0 +1,76 @@
+{
+  "title": "Securities Management",
+  "add": "Add security",
+  "import": "Import",
+  "priceUpdate": "Price update",
+  "updateAll": "Update prices now",
+  "newTitle": "New security",
+  "editTitle": "Edit security",
+  "searchPlaceholder": "Search by name or ticker",
+  "col": {
+    "name": "Name",
+    "ticker": "Ticker",
+    "exchange": "Exchange",
+    "type": "Type",
+    "currency": "Currency",
+    "industry": "Industry",
+    "referenceNo": "Reference no.",
+    "price": "Current price",
+    "updatedAt": "Last update",
+    "source": "Price source",
+    "accounts": "Held in accounts"
+  },
+  "filter": {
+    "exchange": "Exchange",
+    "type": "Type",
+    "currency": "Currency",
+    "held": "Holding",
+    "heldAll": "All",
+    "heldYes": "Held",
+    "heldNo": "Not held",
+    "failed": "Failed updates only",
+    "clear": "Clear filters"
+  },
+  "currency": {
+    "USD": "US dollar (USD)",
+    "ILS": "Shekel (ILS)",
+    "ILA": "ILS Penny (agorot)"
+  },
+  "fields": {
+    "name": "Name",
+    "ticker": "Ticker",
+    "exchange": "Exchange",
+    "quoteSymbol": "Quote symbol",
+    "currency": "Currency",
+    "securityType": "Type",
+    "industry": "Industry",
+    "referenceNo": "Reference no.",
+    "manualPrice": "Manual price",
+    "manualPriceIla": "Manual price (agorot)",
+    "price": "Price",
+    "notes": "Notes",
+    "isCustom": "Custom security"
+  },
+  "hint": {
+    "quoteSymbol": "The symbol used to fetch the automatic price. Leave empty for no automatic price.",
+    "custom": "A security on exchange \"Other\" is priced by hand only and has no quote symbol.",
+    "doubleClick": "Double-click a row to edit it.",
+    "currencyLocked": "The currency cannot change once transactions use this security."
+  },
+  "action": {
+    "edit": "Edit",
+    "delete": "Delete",
+    "updateNow": "Update price now"
+  },
+  "delete": {
+    "message": "Delete \"{{name}}\"? This cannot be undone."
+  },
+  "created": {
+    "title": "Security saved",
+    "message": "The price of {{ticker}} will arrive with the next price update. You can update now.",
+    "done": "Done"
+  },
+  "error": {
+    "number": "Enter a number"
+  }
+}

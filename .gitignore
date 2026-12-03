@@ -9,3 +9,6 @@ playwright-report/
 # Owner's real data exports: kept local until the owner decides (the repository will be public)
 fixtures/stocks_2026-11-15.csv
 fixtures/transactions_2026-11-15.csv
+
+# Tests against the owner's real files: local only (they assert private holdings)
+src/services/import/fixtures.test.ts

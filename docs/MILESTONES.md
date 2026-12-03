@@ -46,3 +46,29 @@ Decisions taken in M1 (confirm or change):
 - Settings changes are not audited (UI preferences change constantly).
 - Deleting a SELL that executed an order leaves the order EXECUTED (the spec does not say otherwise).
 - A security's quote currency cannot change once transactions use it, since stored prices are read in that unit.
+
+## M2 — Core entry
+
+Delivered:
+- App shell: menu in the spec order (drawer on phones), header with the global account filter, price-status indicator (amber > 3 h, red > 24 h) and language switch, quick actions "+" on every screen, HashRouter routes, Hebrew/English with RTL/LTR flip.
+- Shared UI: own table component (click-to-sort, pager above, totals row, sticky first column, remembered sort), dialogs that become full-screen sheets on phones, the delete confirmation, the security picker (name or ticker), money/price display with agorot handling.
+- Screens: Settings (§9.12, replaces the M0 diagnostics page), Account Management with Account Update (§9.9), Securities Management (§9.8), Price Update with serial entry (§9.11), Transactions log (§9.3), Add/Edit Transaction form (§9.4, incl. Buy with Stop Loss, FX, orders, amount expressions).
+- Prices: polling of quotes.json at start, every `quotes.pollMinutes` and on return to the tab; "Update now"; symbols.json written after every security change; Frankfurter fallback for the USD/ILS rate.
+- Early import of the owner's two CSV files (SPEC_ADDENDUM §D.5): preview, the corrections of addendum B/C, owner inputs, reconciliation, one-transaction commit, undo of a whole batch (incl. restoring orders the import changed). Master list of US securities: `scripts/build-master.mjs` + weekly `master.yml`; the import uses it when available.
+
+Verified:
+- 204 unit tests (incl. the import rules on synthetic CSV, and on the real files when present locally), typecheck, production build.
+- In the browser (dev build, local data only): real import of both files. Securities: 216 read → 207 imported (6 option rows excluded, 3 merged). Transactions: 69 read → 61 imported + 3 opening positions (ALAB, LIN, AVGO), 8 excluded; holdings HPE 100, ISRG 35, MMM 55; no negative holding. Selling more than held is refused with the reason; a valid sale saves with the right total and returns to the log. 360 px wide in English: no horizontal overflow.
+- Independent review: 16 findings, all fixed with tests. Main ones: saved date filters froze at the day of the first change; ILS↔agorot price conversion on a currency change; ILS file prices into agorot securities in both imports; undo restores orders the import cancelled or reduced; a negative derived commission was stored as 0; past Stop Loss expiries now need a date; security edit in one transaction; symbols.json sync after security changes; a deleted account stayed in the global filter; a build-breaking dev-reload call.
+
+Decisions taken in M2 (confirm or change):
+- TASE quote symbols: only a STOCK with a plain Latin ticker gets `<TICKER>.TA`; TASE ETFs, funds and other tickers are manually priced.
+- Master list: Nasdaq, NYSE (N), NYSE Arca (P), NYSE American (A); Cboe and IEX listings are skipped (outside the allowed exchanges).
+- Without the master list, the 11 rows whose exchange is "USD" need the owner's choice; MSFT, SPY and IWM are corrected from a small built-in table.
+- In the transactions log, "All accounts" also lists inactive accounts' history (totals elsewhere use active accounts only).
+- A negative derived commission offers "adjust the price so cash matches the file" or "skip".
+- Our own table component instead of TanStack Table v9, whose v8-style API is deprecated; TanStack Table stays installed but unused.
+
+Not in M2: Excel export (needs SheetJS, M3), column reorder and visibility, backup and restore (M6), notifications (M4).
+
+Owner to check: TESM→TSEM lands on TASE while the file also has TSEM_IS (both are loaded); NOV→NVO although NOV is itself a real ticker.

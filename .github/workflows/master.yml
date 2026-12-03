@@ -1,0 +1,58 @@
+name: master
+
+# Builds securities-master.json (US listings from the Nasdaq Trader symbol directory) and
+# publishes it on the `data` branch (spec §6.5). Weekly, and on demand.
+on:
+  schedule:
+    - cron: '41 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  # quotes.yml also pushes to the data branch; the publish step rebases before pushing.
+  group: master
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Check out the data branch (create it when missing)
+        run: |
+          if git fetch origin data:data 2>/dev/null; then
+            git worktree add data-wt data
+          else
+            git worktree add --detach data-wt
+            cd data-wt
+            git checkout --orphan data
+            git rm -rf --quiet .
+            printf '{ "schemaVersion": 1, "updatedAt": "%s", "symbols": [] }\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > symbols.json
+          fi
+
+      - name: Build the master list
+        run: node scripts/build-master.mjs data-wt
+
+      - name: Publish
+        working-directory: data-wt
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add securities-master.json
+          [ -f symbols.json ] && git add symbols.json
+          if git diff --cached --quiet; then
+            echo "No change."
+          else
+            git commit --quiet -m "Update securities master list"
+            # quotes.yml may have pushed meanwhile; a failed rebase fails the job (no push from a broken state).
+            git pull --quiet --rebase origin data
+            git push origin data
+          fi

@@ -1,20 +1,73 @@
+// Boot: single-tab guard (spec §3.4), open the database, load UI settings, then the routed app.
+import { QueryClientProvider } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { HashRouter, Route, Routes } from 'react-router-dom';
 import { openDb, type DbClient } from './db/client';
 import { takeOverInstance, tryAcquireInstance, type InstanceHandle } from './db/instanceGuard';
 import type { DbInfo } from './db/protocol';
-import { GithubPanel } from './ui/GithubPanel';
+import type { ServiceEnv } from './services/core';
+import { EnvProvider, queryClient } from './ui/app/env';
+import { Layout } from './ui/app/Layout';
+import { loadUiState } from './ui/app/uiStore';
+import { ConfirmProvider } from './ui/components/Dialog';
+import { Button } from './ui/components/ui';
+import './ui/i18n';
+import { AccountForm } from './ui/screens/accounts/AccountForm';
+import { AccountsScreen } from './ui/screens/accounts/AccountsScreen';
+import { ImportScreen } from './ui/screens/import/ImportScreen';
+import { Placeholder } from './ui/screens/Placeholder';
+import { PriceUpdateScreen } from './ui/screens/prices/PriceUpdateScreen';
+import { SecuritiesScreen } from './ui/screens/securities/SecuritiesScreen';
+import { SecurityForm } from './ui/screens/securities/SecurityForm';
+import { SettingsScreen } from './ui/screens/settings/SettingsScreen';
+import { TransactionForm } from './ui/screens/transactions/TransactionForm';
+import { TransactionsScreen } from './ui/screens/transactions/TransactionsScreen';
 
-// M0 diagnostics page. Temporary: its content moves into Settings (§9.12) in M2,
-// where the strings go through i18n.
+// Dev only: a hot update of this module would open a second database worker while the first
+// still holds the OPFS files (opfs-sahpool allows one). Reload the page instead.
+import.meta.hot?.accept(() => window.location.reload());
 
 type State =
   | { kind: 'starting' }
   | { kind: 'blocked' }
   | { kind: 'released' }
   | { kind: 'error'; message: string }
-  | { kind: 'ready'; info: DbInfo; bootCount: number; persisted: boolean | null };
+  | { kind: 'ready'; env: ServiceEnv; info: DbInfo };
+
+function AppRoutes() {
+  return (
+    <HashRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<Placeholder milestone="M3" />} />
+          <Route path="portfolio" element={<Placeholder milestone="M3" />} />
+          <Route path="transactions" element={<TransactionsScreen />} />
+          <Route path="transactions/new" element={<TransactionForm />} />
+          <Route path="transactions/:id" element={<TransactionForm />} />
+          <Route path="stop-loss" element={<Placeholder milestone="M4" />} />
+          <Route path="watchlist" element={<Placeholder milestone="M4" />} />
+          <Route path="tasks" element={<Placeholder milestone="M4" />} />
+          <Route path="reports" element={<Placeholder milestone="M5" />} />
+          <Route path="securities" element={<SecuritiesScreen />} />
+          <Route path="securities/new" element={<SecurityForm />} />
+          <Route path="securities/:id" element={<SecurityForm />} />
+          <Route path="accounts" element={<AccountsScreen />} />
+          <Route path="accounts/new" element={<AccountForm />} />
+          <Route path="accounts/:id" element={<AccountForm />} />
+          <Route path="prices" element={<PriceUpdateScreen />} />
+          <Route path="import" element={<ImportScreen />} />
+          <Route path="data" element={<Placeholder milestone="M6" />} />
+          <Route path="settings" element={<SettingsScreen />} />
+          <Route path="*" element={<Placeholder milestone="—" />} />
+        </Route>
+      </Routes>
+    </HashRouter>
+  );
+}
 
 export function App() {
+  const { t } = useTranslation();
   const [state, setState] = useState<State>({ kind: 'starting' });
   const dbRef = useRef<DbClient | null>(null);
   const handleRef = useRef<InstanceHandle | null>(null);
@@ -33,30 +86,20 @@ export function App() {
     })();
   }, []);
 
-  const start = useCallback(
-    async (handle: InstanceHandle) => {
-      handleRef.current = handle;
-      try {
-        const { client } = await openDb();
-        dbRef.current = client;
-        const now = new Date().toISOString();
-        await client.exec(
-          `INSERT INTO settings (key, value, updated_at) VALUES ('diag.bootCount', '1', ?)
-           ON CONFLICT(key) DO UPDATE SET value = CAST(value AS INTEGER) + 1, updated_at = excluded.updated_at`,
-          [now],
-        );
-        const rows = await client.exec("SELECT value FROM settings WHERE key = 'diag.bootCount'");
-        const info = await client.info();
-        const persisted = navigator.storage?.persist ? await navigator.storage.persist() : null;
-        setState({ kind: 'ready', info, bootCount: Number(rows[0]?.value ?? 0), persisted });
-      } catch (err) {
-        handle.release();
-        handleRef.current = null;
-        setState({ kind: 'error', message: err instanceof Error ? err.message : String(err) });
-      }
-    },
-    [],
-  );
+  const start = useCallback(async (handle: InstanceHandle) => {
+    handleRef.current = handle;
+    try {
+      const { client, info } = await openDb();
+      dbRef.current = client;
+      await loadUiState(client);
+      queryClient.clear();
+      setState({ kind: 'ready', env: { db: client }, info });
+    } catch (err) {
+      handle.release();
+      handleRef.current = null;
+      setState({ kind: 'error', message: err instanceof Error ? err.message : String(err) });
+    }
+  }, []);
 
   // The connection lives for the whole page lifetime, so start exactly once
   // (StrictMode runs effects twice in development).
@@ -75,70 +118,38 @@ export function App() {
     void takeOverInstance(onTakeoverRequested).then(start);
   }, [onTakeoverRequested, start]);
 
+  if (state.kind === 'ready') {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <EnvProvider env={state.env}>
+          <ConfirmProvider>
+            <AppRoutes />
+          </ConfirmProvider>
+        </EnvProvider>
+      </QueryClientProvider>
+    );
+  }
+
   return (
-    <main className="mx-auto max-w-3xl p-4">
-      <h1 className="text-2xl font-semibold">Stock Tracker</h1>
-      <p className="mt-1 text-sm text-slate-600">M0 — בדיקת תשתית</p>
-
-      {state.kind === 'starting' && <p className="mt-6">פותח את מסד הנתונים…</p>}
-
-      {state.kind === 'blocked' && (
+    <main className="mx-auto max-w-xl p-6">
+      <h1 className="text-2xl font-semibold">{t('appName')}</h1>
+      {state.kind === 'starting' && <p className="mt-6">{t('boot.starting')}</p>}
+      {(state.kind === 'blocked' || state.kind === 'released') && (
         <section className="mt-6 rounded border border-amber-400 bg-amber-50 p-4">
-          <p>האפליקציה כבר פתוחה בלשונית אחרת.</p>
-          <button
-            type="button"
-            className="mt-3 min-h-11 rounded bg-blue-600 px-4 text-white"
-            onClick={useHere}
-          >
-            השתמש כאן
-          </button>
+          <p>{state.kind === 'blocked' ? t('boot.blocked') : t('boot.released')}</p>
+          <Button variant="primary" className="mt-3" onClick={useHere}>
+            {t('boot.useHere')}
+          </Button>
         </section>
       )}
-
-      {state.kind === 'released' && (
-        <section className="mt-6 rounded border border-slate-300 bg-slate-50 p-4">
-          <p>האפליקציה הועברה ללשונית אחרת. מסד הנתונים נסגר בלשונית זו.</p>
-          <button
-            type="button"
-            className="mt-3 min-h-11 rounded bg-blue-600 px-4 text-white"
-            onClick={useHere}
-          >
-            השתמש כאן
-          </button>
-        </section>
-      )}
-
       {state.kind === 'error' && (
         <section className="mt-6 rounded border border-red-400 bg-red-50 p-4" role="alert">
-          <p className="font-medium">פתיחת מסד הנתונים נכשלה</p>
-          <pre className="mt-2 whitespace-pre-wrap text-sm" dir="ltr">
+          <p className="font-medium">{t('boot.failed')}</p>
+          <pre className="mt-2 text-sm whitespace-pre-wrap" dir="ltr">
             {state.message}
           </pre>
         </section>
       )}
-
-      {state.kind === 'ready' && (
-        <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2" data-testid="diagnostics">
-          <dt>מנוע</dt>
-          <dd dir="ltr" className="text-end">{state.info.engine}</dd>
-          <dt>גרסת SQLite</dt>
-          <dd dir="ltr" className="text-end">{state.info.sqliteVersion}</dd>
-          <dt>קובץ</dt>
-          <dd dir="ltr" className="text-end">
-            {state.info.fileName} ({state.info.fileSizeBytes.toLocaleString()} bytes)
-          </dd>
-          <dt>גרסת סכימה</dt>
-          <dd dir="ltr" className="text-end" data-testid="schema-version">{state.info.userVersion}</dd>
-          <dt>מספר פתיחות (נשמר במסד)</dt>
-          <dd dir="ltr" className="text-end" data-testid="boot-count">{state.bootCount}</dd>
-          <dt>אחסון קבוע (persist)</dt>
-          <dd className="text-end">
-            {state.persisted === null ? 'לא נתמך' : state.persisted ? 'אושר' : 'לא אושר'}
-          </dd>
-        </dl>
-      )}
-
-      {state.kind === 'ready' && dbRef.current && <GithubPanel db={dbRef.current} />}
     </main>
   );
 }

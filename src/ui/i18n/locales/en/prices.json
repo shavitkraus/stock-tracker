@@ -1,0 +1,31 @@
+{
+  "title": "Price Update",
+  "help": "Type a price and press Enter to save and move to the next row. Empty Enter skips, Escape restores the field.",
+  "searchPlaceholder": "Name or ticker",
+  "col": {
+    "name": "Name",
+    "ticker": "Ticker",
+    "exchange": "Exchange",
+    "industry": "Industry",
+    "updatedAt": "Last update",
+    "referenceNo": "Reference no.",
+    "price": "Current price",
+    "newPrice": "New price"
+  },
+  "filter": {
+    "exchange": "Exchange",
+    "account": "Held in account",
+    "includeNever": "Include never-updated securities"
+  },
+  "input": {
+    "label": "New price for {{ticker}}",
+    "agorot": "agorot",
+    "saved": "Saved"
+  },
+  "fields": {
+    "price": "Price"
+  },
+  "error": {
+    "number": "Enter a number"
+  }
+}

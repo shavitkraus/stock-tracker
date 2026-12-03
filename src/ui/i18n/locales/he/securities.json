@@ -1,0 +1,76 @@
+{
+  "title": "ניהול מניות",
+  "add": "הוספת מניה",
+  "import": "ייבוא",
+  "priceUpdate": "עדכון שערי מניות",
+  "updateAll": "עדכון מחירים עכשיו",
+  "newTitle": "מניה חדשה",
+  "editTitle": "עריכת מניה",
+  "searchPlaceholder": "חיפוש לפי שם או טיקר",
+  "col": {
+    "name": "שם",
+    "ticker": "טיקר",
+    "exchange": "בורסה",
+    "type": "סוג",
+    "currency": "מטבע",
+    "industry": "תחום",
+    "referenceNo": "מספר בורסה",
+    "price": "מחיר נוכחי",
+    "updatedAt": "עדכון אחרון",
+    "source": "מקור מחיר",
+    "accounts": "מוחזק בחשבונות"
+  },
+  "filter": {
+    "exchange": "בורסה",
+    "type": "סוג",
+    "currency": "מטבע",
+    "held": "החזקה",
+    "heldAll": "הכול",
+    "heldYes": "מוחזקות",
+    "heldNo": "לא מוחזקות",
+    "failed": "רק עדכונים שנכשלו",
+    "clear": "ניקוי מסננים"
+  },
+  "currency": {
+    "USD": "דולר (USD)",
+    "ILS": "שקל (ILS)",
+    "ILA": "אגורות (ILS Penny)"
+  },
+  "fields": {
+    "name": "שם",
+    "ticker": "טיקר",
+    "exchange": "בורסה",
+    "quoteSymbol": "סימול לעדכון מחיר",
+    "currency": "מטבע",
+    "securityType": "סוג",
+    "industry": "תחום",
+    "referenceNo": "מספר בורסה",
+    "manualPrice": "מחיר ידני",
+    "manualPriceIla": "מחיר ידני (באגורות)",
+    "price": "מחיר",
+    "notes": "הערות",
+    "isCustom": "נייר ידני"
+  },
+  "hint": {
+    "quoteSymbol": "הסימול שבו נשלף המחיר האוטומטי. השאר ריק אם אין עדכון מחיר אוטומטי.",
+    "custom": "נייר בבורסה \"אחר\" מתומחר ידנית בלבד ואין לו סימול לעדכון מחיר.",
+    "doubleClick": "לחיצה כפולה על שורה פותחת עריכה.",
+    "currencyLocked": "לא ניתן לשנות את המטבע אחרי שנרשמו פעולות על הנייר."
+  },
+  "action": {
+    "edit": "עריכה",
+    "delete": "מחיקה",
+    "updateNow": "עדכון מחיר עכשיו"
+  },
+  "delete": {
+    "message": "למחוק את \"{{name}}\"? לא ניתן לבטל פעולה זו."
+  },
+  "created": {
+    "title": "המניה נשמרה",
+    "message": "המחיר של {{ticker}} יגיע בעדכון המחירים הבא. אפשר לעדכן עכשיו.",
+    "done": "סיום"
+  },
+  "error": {
+    "number": "יש להזין מספר"
+  }
+}

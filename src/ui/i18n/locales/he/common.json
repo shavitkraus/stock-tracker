@@ -1,0 +1,190 @@
+{
+  "appName": "תיק ניירות ערך",
+  "nav": {
+    "dashboard": "לוח בקרה",
+    "portfolio": "התיק שלי",
+    "transactions": "לוג פעילות",
+    "stopLoss": "Stop Loss",
+    "watchlist": "מניות במעקב",
+    "tasks": "משימות",
+    "reports": "דוחות",
+    "securities": "ניהול מניות",
+    "accounts": "ניהול חשבונות",
+    "data": "נתונים",
+    "settings": "הגדרות",
+    "menu": "תפריט"
+  },
+  "quick": {
+    "open": "פעולות מהירות",
+    "addTransaction": "הוספת פעולה",
+    "addSecurity": "הוספת מניה",
+    "addTask": "הוספת משימה",
+    "updatePrices": "עדכון שערי מניות"
+  },
+  "filter": {
+    "allAccounts": "כל החשבונות",
+    "account": "חשבון",
+    "inactive": "לא פעיל",
+    "search": "חיפוש",
+    "clear": "ניקוי",
+    "from": "מתאריך",
+    "to": "עד תאריך",
+    "allDates": "כל התאריכים",
+    "min": "מינימום",
+    "max": "מקסימום",
+    "all": "הכול"
+  },
+  "action": {
+    "save": "שמירה",
+    "add": "הוספה",
+    "addAnother": "הוסף",
+    "cancel": "ביטול",
+    "close": "סגירה",
+    "edit": "עריכה",
+    "delete": "מחיקה",
+    "confirm": "אישור",
+    "yes": "כן",
+    "no": "לא",
+    "back": "חזרה",
+    "updateNow": "עדכון עכשיו",
+    "retry": "נסה שוב"
+  },
+  "confirm": {
+    "title": "האם אתה בטוח?",
+    "delete": "למחוק את {{what}}?",
+    "irreversible": "לא ניתן לבטל פעולה זו."
+  },
+  "pager": {
+    "page": "עמוד {{page}} מתוך {{pages}}",
+    "rows": "{{count}} שורות",
+    "first": "ראשון",
+    "prev": "הקודם",
+    "next": "הבא",
+    "last": "אחרון",
+    "jump": "מעבר לעמוד"
+  },
+  "table": {
+    "empty": "אין נתונים להצגה",
+    "total": "סה״כ",
+    "sortHint": "לחץ למיון"
+  },
+  "txType": {
+    "DEPOSIT": "הפקדת כסף",
+    "WITHDRAWAL": "משיכת כסף",
+    "BUY": "קניית נייר ערך",
+    "SELL": "מכירת נייר ערך",
+    "DIVIDEND": "קבלת דיבידנד",
+    "TAX": "תשלום מס",
+    "FEE": "עמלה",
+    "FX_CONVERSION": "המרת מטבע",
+    "STOP_LOSS": "הוראת Stop Loss",
+    "TRAILING_STOP_LOSS": "Trailing Stop Loss",
+    "ACCOUNT_RESET": "עדכון חשבון"
+  },
+  "orderStatus": {
+    "ACTIVE": "פעילה",
+    "EXECUTED": "בוצעה",
+    "CANCELLED": "בוטלה",
+    "EXPIRED": "פקעה"
+  },
+  "currency": {
+    "USD": "דולר",
+    "ILS": "שקל",
+    "ILA": "אגורות"
+  },
+  "exchange": {
+    "TASE": "תל אביב",
+    "NYSE": "NYSE",
+    "NASDAQ": "NASDAQ",
+    "NYSE_ARCA": "NYSE Arca",
+    "NYSE_AMERICAN": "NYSE American",
+    "OTHER": "אחר (ידני)"
+  },
+  "securityType": {
+    "STOCK": "מניה",
+    "ETF": "ETF",
+    "BOND": "אג״ח",
+    "FUND": "קרן נאמנות",
+    "OTHER": "אחר"
+  },
+  "price": {
+    "agorot": "{{value}} אגורות",
+    "failed": "עדכון המחיר נכשל",
+    "never": "אין מחיר",
+    "manual": "ידני",
+    "auto": "אוטומטי",
+    "updatedAt": "עודכן {{when}}"
+  },
+  "quotes": {
+    "status": "מחירים עודכנו {{when}}",
+    "never": "מחירים טרם עודכנו",
+    "stale": "המחירים לא התעדכנו מעל 3 שעות",
+    "veryStale": "המחירים לא התעדכנו מעל 24 שעות. ייתכן שה-workflow הושבת — ראה הגדרות.",
+    "updating": "מעדכן מחירים…",
+    "updatingFor": "מעדכן מחירים… {{seconds}} שניות",
+    "updated": "המחירים עודכנו: {{updated}} עודכנו, {{failed}} נכשלו",
+    "timeout": "ה-workflow לא סיים תוך 4 דקות. המחירים יתעדכנו בבדיקה הבאה.",
+    "failed": "קריאת המחירים נכשלה: {{message}}",
+    "noRepo": "לא הוגדר מאגר GitHub. הגדר אותו במסך ההגדרות."
+  },
+  "rate": {
+    "label": "שער דולר שקל",
+    "value": "1$ = {{rate}} ₪",
+    "manual": "ידני",
+    "none": "אין שער"
+  },
+  "boot": {
+    "starting": "פותח את מסד הנתונים…",
+    "blocked": "האפליקציה כבר פתוחה בלשונית אחרת.",
+    "released": "האפליקציה הועברה ללשונית אחרת. מסד הנתונים נסגר בלשונית זו.",
+    "useHere": "השתמש כאן",
+    "failed": "פתיחת מסד הנתונים נכשלה"
+  },
+  "error": {
+    "title": "השמירה נכשלה",
+    "Required": "שדה חובה",
+    "required": "שדה חובה",
+    "positive": "חייב להיות גדול מאפס",
+    "must_be_empty": "שדה זה חייב להישאר ריק",
+    "invalid": "ערך לא תקין",
+    "duplicate": "קיים כבר",
+    "currency_locked": "לא ניתן לשנות מטבע אחרי שנרשמו פעולות על הנייר",
+    "custom_exchange": "נייר ידני משתמש בבורסה \"אחר\", ורק הוא",
+    "currency_exchange": "המטבע לא מתאים לבורסה",
+    "holding_negative": "הפעולה תגרום לכמות שלילית: {{details}}",
+    "in_use": "לא ניתן למחוק: הנייר בשימוש ({{details}})",
+    "notFound": "הרשומה לא נמצאה",
+    "unknown": "שגיאה: {{message}}",
+    "exceeds_holding": "הכמות גדולה מהכמות המוחזקת",
+    "order_not_active": "רק הוראה פעילה ניתנת לביצוע",
+    "same_currency": "מטבע המקור והיעד חייבים להיות שונים",
+    "not_found": "הרשומה לא נמצאה",
+    "already_closed": "האופציה כבר נסגרה",
+    "before_open": "תאריך הסגירה לפני תאריך הפתיחה"
+  },
+  "placeholder": {
+    "title": "המסך הזה ייבנה ב-{{milestone}}",
+    "body": "בינתיים אפשר להשתמש במסכים שבתפריט."
+  },
+  "language": {
+    "he": "עברית",
+    "en": "English"
+  },
+  "common": {
+    "yes": "כן",
+    "no": "לא",
+    "none": "—",
+    "notes": "הערות",
+    "loading": "טוען…",
+    "saved": "נשמר",
+    "deleted": "נמחק",
+    "warning": "אזהרה",
+    "negativeCash": "שים לב: היתרה ב-{{currency}} שלילית ({{amount}})"
+  },
+  "refs": {
+    "transactions": "פעולות",
+    "watchlist": "פריטי מעקב",
+    "tasks": "משימות",
+    "options": "אופציות"
+  }
+}

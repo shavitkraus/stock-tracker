@@ -63,6 +63,12 @@ Optional: strategy, commission (open and close), notes.
 
 A simple entity for now: name and notes, with a screen listing its options and their total P/L. Linking a strategy to one or more options in a richer way comes later.
 
+## D.5 Milestone order (owner, 2026-12-03)
+
+The owner's two files are imported early so the app shows real data from M3 on:
+- **M2** adds a one-off import of `stocks_*.csv` (rules of §B) and `transactions_*.csv` (rules of §C), with a preview, duplicate skipping and an import batch that can be undone.
+- **M7** keeps the general imports: the Excel securities workbook, transactions template, mapping presets and the Data-area import.
+
 ## E. Open questions carried over from §19
 
 Items 7 (Trailing Stop Loss definition), 8 (transfers of securities between accounts) and 16 (2,365.6 in the partial-sale note) still await the owner's answer. None blocks M0.

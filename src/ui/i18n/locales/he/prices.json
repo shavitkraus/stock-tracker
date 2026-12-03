@@ -1,0 +1,31 @@
+{
+  "title": "עדכון שערי מניות",
+  "help": "הקלד מחיר ולחץ Enter לשמירה ומעבר לשורה הבאה. Enter ריק מדלג, Escape מחזיר את השדה.",
+  "searchPlaceholder": "שם או טיקר",
+  "col": {
+    "name": "שם",
+    "ticker": "טיקר",
+    "exchange": "בורסה",
+    "industry": "תחום",
+    "updatedAt": "עדכון אחרון",
+    "referenceNo": "מספר בורסה",
+    "price": "מחיר נוכחי",
+    "newPrice": "מחיר חדש"
+  },
+  "filter": {
+    "exchange": "בורסה",
+    "account": "מוחזק בחשבון",
+    "includeNever": "כולל ניירות שמעולם לא עודכנו"
+  },
+  "input": {
+    "label": "מחיר חדש עבור {{ticker}}",
+    "agorot": "באגורות",
+    "saved": "נשמר"
+  },
+  "fields": {
+    "price": "מחיר"
+  },
+  "error": {
+    "number": "יש להזין מספר"
+  }
+}

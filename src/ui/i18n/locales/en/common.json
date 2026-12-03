@@ -1,0 +1,190 @@
+{
+  "appName": "Portfolio Tracker",
+  "nav": {
+    "dashboard": "Dashboard",
+    "portfolio": "My Portfolio",
+    "transactions": "Transactions",
+    "stopLoss": "Stop Loss",
+    "watchlist": "Watchlist",
+    "tasks": "Tasks",
+    "reports": "Reports",
+    "securities": "Securities",
+    "accounts": "Accounts",
+    "data": "Data",
+    "settings": "Settings",
+    "menu": "Menu"
+  },
+  "quick": {
+    "open": "Quick actions",
+    "addTransaction": "Add transaction",
+    "addSecurity": "Add security",
+    "addTask": "Add task",
+    "updatePrices": "Update prices"
+  },
+  "filter": {
+    "allAccounts": "All accounts",
+    "account": "Account",
+    "inactive": "inactive",
+    "search": "Search",
+    "clear": "Clear",
+    "from": "From",
+    "to": "To",
+    "allDates": "All dates",
+    "min": "Min",
+    "max": "Max",
+    "all": "All"
+  },
+  "action": {
+    "save": "Save",
+    "add": "Add",
+    "addAnother": "Add",
+    "cancel": "Cancel",
+    "close": "Close",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirm": "Confirm",
+    "yes": "Yes",
+    "no": "No",
+    "back": "Back",
+    "updateNow": "Update now",
+    "retry": "Retry"
+  },
+  "confirm": {
+    "title": "Are you sure?",
+    "delete": "Delete {{what}}?",
+    "irreversible": "This cannot be undone."
+  },
+  "pager": {
+    "page": "Page {{page}} of {{pages}}",
+    "rows": "{{count}} rows",
+    "first": "First",
+    "prev": "Previous",
+    "next": "Next",
+    "last": "Last",
+    "jump": "Go to page"
+  },
+  "table": {
+    "empty": "Nothing to show",
+    "total": "Total",
+    "sortHint": "Click to sort"
+  },
+  "txType": {
+    "DEPOSIT": "Deposit",
+    "WITHDRAWAL": "Withdrawal",
+    "BUY": "Buy",
+    "SELL": "Sell",
+    "DIVIDEND": "Dividend",
+    "TAX": "Tax",
+    "FEE": "Fee",
+    "FX_CONVERSION": "Currency conversion",
+    "STOP_LOSS": "Stop Loss",
+    "TRAILING_STOP_LOSS": "Trailing Stop Loss",
+    "ACCOUNT_RESET": "Account update"
+  },
+  "orderStatus": {
+    "ACTIVE": "Active",
+    "EXECUTED": "Executed",
+    "CANCELLED": "Cancelled",
+    "EXPIRED": "Expired"
+  },
+  "currency": {
+    "USD": "USD",
+    "ILS": "ILS",
+    "ILA": "ILS Penny"
+  },
+  "exchange": {
+    "TASE": "Tel Aviv",
+    "NYSE": "NYSE",
+    "NASDAQ": "NASDAQ",
+    "NYSE_ARCA": "NYSE Arca",
+    "NYSE_AMERICAN": "NYSE American",
+    "OTHER": "Other (manual)"
+  },
+  "securityType": {
+    "STOCK": "Stock",
+    "ETF": "ETF",
+    "BOND": "Bond",
+    "FUND": "Fund",
+    "OTHER": "Other"
+  },
+  "price": {
+    "agorot": "{{value}} agorot",
+    "failed": "Price update failed",
+    "never": "No price",
+    "manual": "Manual",
+    "auto": "Automatic",
+    "updatedAt": "Updated {{when}}"
+  },
+  "quotes": {
+    "status": "Prices updated {{when}}",
+    "never": "Prices not updated yet",
+    "stale": "Prices are more than 3 hours old",
+    "veryStale": "Prices are more than 24 hours old. The workflow may be disabled — see Settings.",
+    "updating": "Updating prices…",
+    "updatingFor": "Updating prices… {{seconds}} s",
+    "updated": "Prices updated: {{updated}} updated, {{failed}} failed",
+    "timeout": "The workflow did not finish within 4 minutes. Prices will update at the next check.",
+    "failed": "Reading prices failed: {{message}}",
+    "noRepo": "No GitHub repository is set. Set it in Settings."
+  },
+  "rate": {
+    "label": "USD/ILS rate",
+    "value": "1$ = {{rate}} ₪",
+    "manual": "manual",
+    "none": "no rate"
+  },
+  "boot": {
+    "starting": "Opening the database…",
+    "blocked": "The app is already open in another tab.",
+    "released": "The app moved to another tab. The database is closed in this tab.",
+    "useHere": "Use here",
+    "failed": "Opening the database failed"
+  },
+  "error": {
+    "title": "Saving failed",
+    "Required": "Required",
+    "required": "Required",
+    "positive": "Must be greater than zero",
+    "must_be_empty": "Must be empty",
+    "invalid": "Invalid value",
+    "duplicate": "Already exists",
+    "currency_locked": "The currency cannot change once transactions use this security",
+    "custom_exchange": "Manual securities use exchange \"Other\", and only they do",
+    "currency_exchange": "The currency does not match the exchange",
+    "holding_negative": "This would make a quantity negative: {{details}}",
+    "in_use": "Cannot delete: the security is in use ({{details}})",
+    "notFound": "Record not found",
+    "unknown": "Error: {{message}}",
+    "exceeds_holding": "More than the quantity held",
+    "order_not_active": "Only an active order can be executed",
+    "same_currency": "From and to currency must differ",
+    "not_found": "Record not found",
+    "already_closed": "The option is already closed",
+    "before_open": "The close date is before the open date"
+  },
+  "placeholder": {
+    "title": "This screen is built in {{milestone}}",
+    "body": "Meanwhile, use the screens in the menu."
+  },
+  "language": {
+    "he": "עברית",
+    "en": "English"
+  },
+  "common": {
+    "yes": "Yes",
+    "no": "No",
+    "none": "—",
+    "notes": "Notes",
+    "loading": "Loading…",
+    "saved": "Saved",
+    "deleted": "Deleted",
+    "warning": "Warning",
+    "negativeCash": "Note: the {{currency}} balance is negative ({{amount}})"
+  },
+  "refs": {
+    "transactions": "transactions",
+    "watchlist": "watchlist items",
+    "tasks": "tasks",
+    "options": "options"
+  }
+}
