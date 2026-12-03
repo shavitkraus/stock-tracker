@@ -8,6 +8,7 @@ import {
   writeSymbolsFile,
   type GithubConfig,
 } from '../services/github';
+import { getSetting, setSetting } from '../services/settings';
 
 // M0 diagnostics for the GitHub integration. Temporary: becomes part of Settings (§9.12) in M2.
 
@@ -23,12 +24,10 @@ export function GithubPanel({ db }: { db: DbClient }) {
 
   useEffect(() => {
     void (async () => {
-      const rows = await db.exec("SELECT key, value FROM settings WHERE key LIKE 'github.%'");
-      const saved = new Map(rows.map((r) => [String(r.key), String(r.value)]));
       const detected = detectRepoFromUrl(window.location.href);
-      setOwner(saved.get(KEYS.owner) ?? detected?.owner ?? '');
-      setRepo(saved.get(KEYS.repo) ?? detected?.repo ?? '');
-      setToken(saved.get(KEYS.token) ?? '');
+      setOwner((await getSetting<string>(db, KEYS.owner)) ?? detected?.owner ?? '');
+      setRepo((await getSetting<string>(db, KEYS.repo)) ?? detected?.repo ?? '');
+      setToken((await getSetting<string>(db, KEYS.token)) ?? '');
     })();
   }, [db]);
 
@@ -36,17 +35,9 @@ export function GithubPanel({ db }: { db: DbClient }) {
 
   async function save() {
     const now = new Date().toISOString();
-    for (const [key, value] of [
-      [KEYS.owner, cfg.owner],
-      [KEYS.repo, cfg.repo],
-      [KEYS.token, cfg.token ?? ''],
-    ] as const) {
-      await db.exec(
-        `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
-         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
-        [key, value, now],
-      );
-    }
+    await setSetting(db, KEYS.owner, cfg.owner, now);
+    await setSetting(db, KEYS.repo, cfg.repo, now);
+    await setSetting(db, KEYS.token, cfg.token ?? '', now);
   }
 
   async function run(label: string, action: () => Promise<unknown>) {

@@ -127,6 +127,8 @@ export function App() {
           <dd dir="ltr" className="text-end">
             {state.info.fileName} ({state.info.fileSizeBytes.toLocaleString()} bytes)
           </dd>
+          <dt>גרסת סכימה</dt>
+          <dd dir="ltr" className="text-end" data-testid="schema-version">{state.info.userVersion}</dd>
           <dt>מספר פתיחות (נשמר במסד)</dt>
           <dd dir="ltr" className="text-end" data-testid="boot-count">{state.bootCount}</dd>
           <dt>אחסון קבוע (persist)</dt>

@@ -1,0 +1,98 @@
+// Domain types. Plain data as stored (numbers, ISO strings); the engine converts to Decimal.
+
+export type Currency = 'USD' | 'ILS';
+/** A security's quote unit. ILA = agorot (1/100 ILS). */
+export type QuoteUnit = 'USD' | 'ILS' | 'ILA';
+
+export const TX_TYPES = [
+  'DEPOSIT',
+  'WITHDRAWAL',
+  'BUY',
+  'SELL',
+  'DIVIDEND',
+  'TAX',
+  'FEE',
+  'FX_CONVERSION',
+  'STOP_LOSS',
+  'TRAILING_STOP_LOSS',
+  'ACCOUNT_RESET',
+] as const;
+export type TxType = (typeof TX_TYPES)[number];
+
+export const CASH_TYPES = ['DEPOSIT', 'WITHDRAWAL', 'DIVIDEND', 'TAX', 'FEE'] as const satisfies readonly TxType[];
+export const ORDER_TYPES = ['STOP_LOSS', 'TRAILING_STOP_LOSS'] as const satisfies readonly TxType[];
+export type OrderStatus = 'ACTIVE' | 'EXECUTED' | 'CANCELLED';
+
+export interface Tx {
+  id: number;
+  accountId: number;
+  tradeDate: string; // YYYY-MM-DD
+  tradeTime: string | null; // HH:mm
+  type: TxType;
+  securityId: number | null;
+  quantity: number | null;
+  price: number | null; // per unit, in the security's quote unit
+  currency: Currency | null;
+  commission: number;
+  otherFee: number;
+  amount: number | null;
+  fxFromCurrency: Currency | null;
+  fxToCurrency: Currency | null;
+  fxFromAmount: number | null;
+  fxToAmount: number | null;
+  fxRateIlsPerUsd: number | null;
+  orderExpiryDate: string | null;
+  orderStatus: OrderStatus | null;
+  tslRefPrice: number | null;
+  tslStepType: 'PERCENT' | 'AMOUNT' | null;
+  tslStepValue: number | null;
+  isOpening: boolean;
+  orderIsManual: boolean;
+  originOrderId: number | null;
+  resetCashIls: number | null;
+  resetCashUsd: number | null;
+}
+
+export interface Security {
+  id: number;
+  name: string;
+  ticker: string;
+  exchange: 'TASE' | 'NYSE' | 'NASDAQ' | 'NYSE_ARCA' | 'NYSE_AMERICAN' | 'OTHER';
+  isCustom: boolean;
+  quoteSymbol: string | null;
+  currency: QuoteUnit;
+  currentPrice: number | null;
+}
+
+export interface Account {
+  id: number;
+  name: string;
+  isActive: boolean;
+}
+
+export interface OptionPosition {
+  id: number;
+  accountId: number;
+  underlyingSecurityId: number;
+  optionType: 'CALL' | 'PUT';
+  side: 'BUY' | 'SELL';
+  expiryDate: string;
+  strike: number;
+  delta: number;
+  iv: number;
+  /** Signed number of contracts: positive = bought, negative = sold. */
+  quantity: number;
+  openDate: string;
+  openTime: string | null;
+  openPrice: number;
+  openCommission: number;
+  closeDate: string | null;
+  closeTime: string | null;
+  closePrice: number | null;
+  closeCommission: number;
+  closeReason: 'CLOSED' | 'EXPIRED' | null;
+  strategyId: number | null;
+}
+
+/** "ALL" = every active account; a number = that account, active or not (spec §8.4). */
+export type AccountFilter = 'ALL' | number;
