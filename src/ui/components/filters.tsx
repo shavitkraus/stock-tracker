@@ -17,23 +17,39 @@ export function defaultDateRange(): DateRange {
   return { from: addMonths(today, -1), to: today };
 }
 
+/**
+ * Stored instead of a date for an end that should keep following today. Without it, a saved
+ * filter froze its "to" at the day the owner first changed the other end.
+ */
+export const TODAY = 'today';
+
+/** The range with the "today" marker replaced by today's date in Israel. */
+export function resolveRange(range: DateRange, today: string = nowInJerusalem().date): DateRange {
+  return { from: range.from === TODAY ? today : range.from, to: range.to === TODAY ? today : range.to };
+}
+
 export function inDateRange(date: string | null | undefined, range: DateRange): boolean {
-  if (!date) return range.from === null && range.to === null;
+  const r = resolveRange(range);
+  if (!date) return r.from === null && r.to === null;
   const d = date.slice(0, 10);
-  return (range.from === null || d >= range.from) && (range.to === null || d <= range.to);
+  return (r.from === null || d >= r.from) && (r.to === null || d <= r.to);
 }
 
 export function DateRangeFilter({ value, onChange }: { value: DateRange; onChange: (v: DateRange) => void }) {
   const { t } = useTranslation();
+  const today = nowInJerusalem().date;
+  const shown = resolveRange(value, today);
+  // An end set to today is stored as the marker, so it keeps rolling forward on later days.
+  const emit = (next: DateRange) => onChange({ from: next.from, to: next.to === today ? TODAY : next.to });
   return (
     <div className="flex flex-wrap items-end gap-2">
       <label className="flex flex-col text-xs text-slate-600">
         {t('filter.from')}
-        <Input type="date" className="w-40" value={value.from ?? ''} onChange={(e) => onChange({ ...value, from: e.target.value || null })} />
+        <Input type="date" className="w-40" value={shown.from ?? ''} onChange={(e) => emit({ ...shown, from: e.target.value || null })} />
       </label>
       <label className="flex flex-col text-xs text-slate-600">
         {t('filter.to')}
-        <Input type="date" className="w-40" value={value.to ?? ''} onChange={(e) => onChange({ ...value, to: e.target.value || null })} />
+        <Input type="date" className="w-40" value={shown.to ?? ''} onChange={(e) => emit({ ...shown, to: e.target.value || null })} />
       </label>
       <Button size="md" variant="ghost" onClick={() => onChange({ from: null, to: null })}>
         {t('filter.allDates')}

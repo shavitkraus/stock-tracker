@@ -25,7 +25,8 @@ export interface IntegrityViolation {
 
 export const holdingKey = (accountId: number, securityId: number) => `${accountId}:${securityId}`;
 
-interface Position {
+/** A running position: quantity and moving-average cost (quote unit). */
+export interface Position {
   quantity: Decimal;
   avgCost: Decimal;
   firstEntryDate: string | null;
@@ -35,8 +36,14 @@ function isTrade(tx: Tx): tx is Tx & { securityId: number } {
   return (tx.type === 'BUY' || tx.type === 'SELL') && tx.securityId !== null;
 }
 
-/** Applies one trade to a position. Returns the new position. */
-function apply(pos: Position, tx: Tx): Position {
+/** The position before any trade. */
+export const emptyPosition = (): Position => ({ quantity: ZERO, avgCost: ZERO, firstEntryDate: null });
+
+/**
+ * Applies one trade (BUY or SELL) to a position (moving weighted average, spec §8.2). Returns the
+ * new position. Exported so the activity report shows exactly the running figures behind holdings.
+ */
+export function applyTrade(pos: Position, tx: Tx): Position {
   const qty = dec(tx.quantity);
   if (tx.type === 'BUY') {
     const total = pos.quantity.plus(qty);
@@ -67,8 +74,8 @@ function groupTrades(txs: readonly Tx[]): Map<string, Tx[]> {
 export function computeHoldings(txs: readonly Tx[]): Map<string, Holding> {
   const result = new Map<string, Holding>();
   for (const [key, trades] of groupTrades(txs)) {
-    let pos: Position = { quantity: ZERO, avgCost: ZERO, firstEntryDate: null };
-    for (const tx of sortChrono(trades)) pos = apply(pos, tx);
+    let pos: Position = emptyPosition();
+    for (const tx of sortChrono(trades)) pos = applyTrade(pos, tx);
     if (pos.quantity.gt(0)) {
       const first = trades[0]!;
       result.set(key, {

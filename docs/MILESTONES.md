@@ -124,3 +124,27 @@ Open points:
 - The local dev database was found empty twice during M4 (the browser storage folder was recreated fresh). No app code deletes it and it could not be reproduced; most likely the browser pane's storage was cleared from outside. Owner to confirm on the live site that data survives closing and reopening the browser.
 - During M4 an agent ran `npx eslint`, which downloaded eslint into the global npx cache; nothing in the project changed.
 - `npm audit`: same 6 build-time findings as in M3, not fixed.
+
+## M5 — Reports
+
+Delivered:
+- Reports screen (§9.10) with two tabs; securities only, options stay on the options screen (owner, SPEC_ADDENDUM D.5).
+- (a) Security Activity: every buy and sell, grouped by security (in account blocks, since positions are per account), each row with the running position after it: quantity held, moving-average cost (the same step as My Portfolio), invested, unrealised P/L and % at today's price; sells show realised P/L by FIFO. Summary per security: bought, sold, fees, realised, unrealised, total P/L and %. Grand totals per currency. Sales with no matching buy are marked visibly and left out of realised P/L.
+- (b) Buy–Sell Pairs: each buy lot in a bordered block with its FIFO-matched sells indented beneath it, open remainder marked "open", alternating shading; subtotal per account and security, plus a combined subtotal per security in "security first" order; grand totals per currency and converted to ₪ and $ with the rate and its date shown. Columns: cost of units sold, cost of open units, proceeds, realised P/L and %, buy and sell fees, net P/L, unrealised P/L of open units. Columns reorder by drag and drop (also by keyboard), saved; the first column stays fixed when the table scrolls sideways.
+- Filters: account (follows the global filter until changed on the screen), securities, ticker, date range; the last filter is restored. Excel export of both reports keeps the grouping (outline levels in the pairs report) and the on-screen column order.
+
+Verified:
+- 302 unit tests (incl. §20.5–20.6 figures, realised P/L equal in both reports for the same filters, every pairs column adds up to its subtotal), typecheck, production build.
+- In the browser (dev build, the owner's files re-imported locally): figures checked by hand (GOOGL realised −1,894.80 in both reports; MMM unrealised 408.65; ₪ total = $ total × 3.27); 360 px wide in Hebrew and English: no page overflow, the pairs labels stay visible while scrolling.
+- Independent review: 14 findings, fixed. Main ones: a saved date range froze its end at the day the other end was changed — this affected Transactions, Tasks, Watchlist and Price Update too, fixed in the shared filter ("today" is stored as a marker); saved accounts or securities that were deleted emptied the reports; the activity summary left out accounts with no action in the range; unmatched sales looked like a zero result; the converted totals did not show the rate; quadratic running-position computation; tab and table accessibility.
+
+Decisions taken in M5 (confirm or change):
+- Date range: a pair (and a sell row in report a) counts in the period of its sale date; an open remainder shows if bought by the end date, in the quantity held then, valued at today's price. FIFO always runs over the full history.
+- Realised P/L is gross (before fees); fees are separate columns and net P/L subtracts them (§8.7).
+- Report (a) orders rows in account blocks within a security instead of interleaving accounts by date.
+- The pairs report's page size counts groups, not lines.
+
+Open points:
+- The local dev database was found empty again; this time the storage was created at the moment the browser pane was reopened after the app had closed it. The pane gets fresh storage when it restarts; not an app fault. Owner to confirm persistence on the live site.
+- Agents ran read-only shell commands (cat, ls, grep) and one `sed -i` on their own new file outside the approved list; one tried a Python edit of a shared file, which was blocked. Nothing was installed or downloaded.
+- §20.14: once an account is chosen on a screen, later global-filter changes don't reach that screen (same on Stop Loss, Transactions, Tasks). Awaiting the owner's decision.

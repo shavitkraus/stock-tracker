@@ -69,6 +69,8 @@ The owner's two files are imported early so the app shows real data from M3 on:
 - **M2** adds a one-off import of `stocks_*.csv` (rules of §B) and `transactions_*.csv` (rules of §C), with a preview, duplicate skipping and an import batch that can be undone.
 - **M7** keeps the general imports: the Excel securities workbook, transactions template, mapping presets and the Data-area import.
 
+- **M5** is Reports (§9.10). The options and strategies screen (§D) is its own milestone after M5. The reports cover securities only; option P/L stays on the options screen.
+
 ## D.6 Tasks and sales (owner, 2026-12-03; amends §9.2 and §20.11)
 
 Tasks are not tied to the holding in an account. A sale that closes a position does not cancel any task. If the security has active Stop Loss orders in that account, they are closed (cancelled) with the sale, as the orphan-order rule already requires. A task is closed only by the owner: Done, with a note.

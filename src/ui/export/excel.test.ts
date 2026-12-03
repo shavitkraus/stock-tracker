@@ -45,4 +45,14 @@ describe('excel export', () => {
     expect(toCell(10, '#,##0.00')).toMatchObject({ z: '#,##0.00' });
     expect(exportFileName('portfolio', new Date('2026-11-15T07:17:00Z'))).toBe('portfolio_2026-11-15_0917.xlsx');
   });
+
+  it('writes outline levels only when asked', () => {
+    const sheet = { name: 's', rtl: false, columns: [{ header: 'a' }], rows: [['x'], ['y'], ['z']] };
+    const xmlOf = (b: Uint8Array) => strFromU8(unzipSync(b)['xl/worksheets/sheet1.xml']!);
+    const grouped = xmlOf(workbookBytes([{ ...sheet, rowLevels: [0, 1, 1] }]));
+    expect(grouped).toMatch(/<row r="3"[^>]*outlineLevel="1"/);
+    expect(grouped).toMatch(/<row r="4"[^>]*outlineLevel="1"/);
+    expect(grouped).not.toMatch(/<row r="2"[^>]*outlineLevel/);
+    expect(xmlOf(workbookBytes([sheet]))).not.toContain('outlineLevel');
+  });
 });

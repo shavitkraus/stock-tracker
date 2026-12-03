@@ -21,6 +21,8 @@ export interface ExportSheet {
   /** Totals rows appended after the data. */
   totals?: ExportCell[][];
   rtl: boolean;
+  /** Optional outline (group) level per data row, aligned with `rows`; 0 or missing = none. */
+  rowLevels?: readonly (number | undefined)[];
 }
 
 const DATE_FMT = 'dd/mm/yyyy';
@@ -84,6 +86,10 @@ export function buildSheet(sheet: ExportSheet): WorkSheet {
   });
   ws['!ref'] = utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(all.length, 0), c: Math.max(sheet.columns.length - 1, 0) } });
   ws['!cols'] = widths.map((wch) => ({ wch }));
+  if (sheet.rowLevels?.some((l) => (l ?? 0) > 0)) {
+    // Row 0 is the header; data row i is sheet row i + 1.
+    ws['!rows'] = [{}, ...sheet.rows.map((_, i) => ((sheet.rowLevels![i] ?? 0) > 0 ? { level: sheet.rowLevels![i] } : {}))];
+  }
   return ws;
 }
 

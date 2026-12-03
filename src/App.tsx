@@ -2,7 +2,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { HashRouter, Route, Routes } from 'react-router-dom';
+import { Navigate, HashRouter, Route, Routes } from 'react-router-dom';
 import { openDb, type DbClient } from './db/client';
 import { takeOverInstance, tryAcquireInstance, type InstanceHandle } from './db/instanceGuard';
 import type { DbInfo } from './db/protocol';
@@ -23,6 +23,7 @@ import { PriceUpdateScreen } from './ui/screens/prices/PriceUpdateScreen';
 import { SecuritiesScreen } from './ui/screens/securities/SecuritiesScreen';
 import { SecurityForm } from './ui/screens/securities/SecurityForm';
 import { StopLossScreen } from './ui/screens/stopLoss/StopLossScreen';
+import { ReportsScreen } from './ui/screens/reports/ReportsScreen';
 import { TaskForm } from './ui/screens/tasks/TaskForm';
 import { TasksScreen } from './ui/screens/tasks/TasksScreen';
 import { WatchForm } from './ui/screens/watchlist/WatchForm';
@@ -59,7 +60,8 @@ function AppRoutes() {
           <Route path="tasks" element={<TasksScreen />} />
           <Route path="tasks/new" element={<TaskForm />} />
           <Route path="tasks/:id" element={<TaskForm />} />
-          <Route path="reports" element={<Placeholder milestone="M5" />} />
+          <Route path="reports" element={<Navigate to="/reports/activity" replace />} />
+          <Route path="reports/:tab" element={<ReportsScreen />} />
           <Route path="securities" element={<SecuritiesScreen />} />
           <Route path="securities/new" element={<SecurityForm />} />
           <Route path="securities/:id" element={<SecurityForm />} />

@@ -1,6 +1,7 @@
 // Pure logic of the Watchlist (spec §9.6): filters, the distance to the alert, the form's
 // prefill and the item just saved (kept visible after returning to the list).
 import { addMonths } from '../../../domain/dates';
+import { resolveRange } from '../../components/filters';
 import { watchAlertReached } from '../../../domain/reminders';
 import type { AlertDirection, Security, WatchItem } from '../../../domain/types';
 
@@ -45,8 +46,9 @@ export function matchesWatchFilters(item: WatchItem, f: WatchFilters, securities
   if (q && !(contains(sec?.name, q) || contains(sec?.ticker, q))) return false;
   const n = f.notes.trim().toLocaleLowerCase();
   if (n && !contains(item.notes, n)) return false;
-  if (f.range.from !== null && item.addedDate < f.range.from) return false;
-  if (f.range.to !== null && item.addedDate > f.range.to) return false;
+  const range = resolveRange(f.range);
+  if (range.from !== null && item.addedDate < range.from) return false;
+  if (range.to !== null && item.addedDate > range.to) return false;
   if (f.reachedOnly && !watchAlertReached(item, sec?.currentPrice ?? null)) return false;
   return true;
 }

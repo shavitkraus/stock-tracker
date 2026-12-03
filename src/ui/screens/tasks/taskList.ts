@@ -1,6 +1,7 @@
 // Pure logic of the Tasks screen (spec §9.7): the open list, the completed-tasks popup and the
 // form's prefill.
 import { addMonths, nowInJerusalem } from '../../../domain/dates';
+import { resolveRange } from '../../components/filters';
 import { isTaskOverdue } from '../../../domain/reminders';
 import type { AccountFilter, Security, Task } from '../../../domain/types';
 
@@ -86,7 +87,8 @@ export function filterClosedTasks(tasks: readonly Task[], f: ClosedTaskFilters, 
       if (!matchesSecurity(k, f.search, securities)) return false;
       if (desc && !contains(k.description, desc)) return false;
       const d = closedDate(k);
-      if (d !== null && ((f.range.from !== null && d < f.range.from) || (f.range.to !== null && d > f.range.to))) return false;
+      const range = resolveRange(f.range);
+      if (d !== null && ((range.from !== null && d < range.from) || (range.to !== null && d > range.to))) return false;
       return true;
     })
     .sort((a, b) => {

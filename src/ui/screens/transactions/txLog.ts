@@ -1,5 +1,6 @@
 // Pure logic of the Transactions log (spec §9.3): filters, default order and the cash effect.
 import { txCashEffect, type SecurityUnits } from '../../../domain/cash';
+import { resolveRange } from '../../components/filters';
 import { addMonths } from '../../../domain/dates';
 import { dec, toMoney, type Decimal } from '../../../domain/money';
 import type { AccountFilter, Currency, Security, Tx, TxType } from '../../../domain/types';
@@ -51,8 +52,9 @@ export function matchesLogFilters(
   securities: ReadonlyMap<number, Pick<Security, 'currency' | 'ticker' | 'name'>>,
 ): boolean {
   const d = tx.tradeDate;
-  if (f.range.from !== null && d < f.range.from) return false;
-  if (f.range.to !== null && d > f.range.to) return false;
+  const range = resolveRange(f.range);
+  if (range.from !== null && d < range.from) return false;
+  if (range.to !== null && d > range.to) return false;
   if (f.account !== 'ALL' && tx.accountId !== f.account) return false;
   if (f.type !== 'ALL' && tx.type !== f.type) return false;
   const sec = tx.securityId !== null ? securities.get(tx.securityId) : undefined;
