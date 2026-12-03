@@ -132,6 +132,7 @@ export function PriceUpdateScreen() {
             ''
           ),
         sortValue: (s) => s.priceUpdatedAt,
+        exportValue: (s) => (s.priceUpdatedAt ? { dateTime: s.priceUpdatedAt } : null),
       },
       { id: 'referenceNo', header: t('col.referenceNo'), cell: (s) => <Ltr>{s.referenceNo ?? ''}</Ltr>, sortValue: (s) => s.referenceNo },
       {
@@ -139,11 +140,15 @@ export function PriceUpdateScreen() {
         header: t('col.price'),
         cell: (s) => <SecurityPrice security={s} />,
         sortValue: (s) => (s.currentPrice === null ? null : toMoney(s.currentPrice, s.currency).toNumber()),
+        // In money as on screen (ILA agorot → ILS), with the on-screen 2–4 decimals.
+        exportValue: (s) => (s.currentPrice === null ? null : toMoney(s.currentPrice, s.currency).toDecimalPlaces(6).toNumber()),
+        exportFormat: '#,##0.00####',
         align: 'end',
       },
       {
         id: 'newPrice',
         header: t('col.newPrice'),
+        noExport: true,
         cell: (s) => <NewPriceInput security={s} register={register} onSave={save} onSkip={moveAfter} />,
       },
     ],
@@ -193,6 +198,7 @@ export function PriceUpdateScreen() {
       <DataTable
         screen="prices"
         testId="prices-table"
+        exportName="prices"
         rows={rows}
         columns={columns}
         rowKey={(s) => s.id}

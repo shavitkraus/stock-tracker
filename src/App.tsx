@@ -15,8 +15,10 @@ import { Button } from './ui/components/ui';
 import './ui/i18n';
 import { AccountForm } from './ui/screens/accounts/AccountForm';
 import { AccountsScreen } from './ui/screens/accounts/AccountsScreen';
+import { DashboardScreen } from './ui/screens/dashboard/DashboardScreen';
 import { ImportScreen } from './ui/screens/import/ImportScreen';
 import { Placeholder } from './ui/screens/Placeholder';
+import { PortfolioScreen } from './ui/screens/portfolio/PortfolioScreen';
 import { PriceUpdateScreen } from './ui/screens/prices/PriceUpdateScreen';
 import { SecuritiesScreen } from './ui/screens/securities/SecuritiesScreen';
 import { SecurityForm } from './ui/screens/securities/SecurityForm';
@@ -40,8 +42,8 @@ function AppRoutes() {
     <HashRouter>
       <Routes>
         <Route element={<Layout />}>
-          <Route index element={<Placeholder milestone="M3" />} />
-          <Route path="portfolio" element={<Placeholder milestone="M3" />} />
+          <Route index element={<DashboardScreen />} />
+          <Route path="portfolio" element={<PortfolioScreen />} />
           <Route path="transactions" element={<TransactionsScreen />} />
           <Route path="transactions/new" element={<TransactionForm />} />
           <Route path="transactions/:id" element={<TransactionForm />} />

@@ -2,12 +2,13 @@
 // reverses), pages of `ui.pageSize` rows with the pager above the table, a totals row over all
 // rows (not just the page), horizontal scroll with a sticky first column on narrow screens.
 // Sort is remembered per screen in settings.
-import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronsUpDown, FileSpreadsheet } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSavedState, useUi } from '../app/uiStore';
+import { downloadWorkbook, type ExportCell } from '../export/excel';
 import { Pager } from './Pager';
-import { cx } from './ui';
+import { Button, cx } from './ui';
 
 export type SortValue = string | number | null | undefined;
 
@@ -21,6 +22,40 @@ export interface Column<T> {
   footer?: ReactNode;
   align?: 'start' | 'end' | 'center';
   className?: string;
+  /** Excel header; defaults to `header` when it is plain text. */
+  exportHeader?: string;
+  /**
+   * Excel cell value. Defaults to `sortValue`, where a 'YYYY-MM-DD' string becomes a date cell and an
+   * ISO timestamp a date-time cell. Give it whenever the sort key is not the value itself.
+   */
+  exportValue?: (row: T) => ExportCell;
+  /** Excel number format, e.g. '#,##0.00'. */
+  exportFormat?: string;
+  /** Totals row value in Excel (the on-screen footer is React content). */
+  exportFooter?: ExportCell;
+  /** Leave this column out of the export (e.g. colour chips, inputs). */
+  noExport?: boolean;
+}
+
+/** Extra totals rows (e.g. one in ILS and one in USD): cells by column id. */
+export interface TotalsRow {
+  key: string;
+  cells: Partial<Record<string, ReactNode>>;
+  exportCells?: Partial<Record<string, ExportCell>>;
+}
+
+export function defaultExportValue(v: SortValue): ExportCell {
+  if (typeof v === 'string') {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return { date: v };
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)) return { dateTime: v };
+  }
+  return v;
+}
+
+/** Plain-text header of a column for Excel. */
+function headerText(c: { header: ReactNode; exportHeader?: string; id: string }): string {
+  if (c.exportHeader) return c.exportHeader;
+  return typeof c.header === 'string' || typeof c.header === 'number' ? String(c.header) : c.id;
 }
 
 export interface SortState {
@@ -79,6 +114,10 @@ export interface DataTableProps<T> {
   /** Optional controlled page (0-based), e.g. to move to the page of a row being focused. */
   page?: number;
   onPageChange?: (page: number) => void;
+  /** Totals rows shown under the table (in addition to column footers) and exported. */
+  totals?: TotalsRow[];
+  /** Shows an Excel button; the file is `<exportName>_<date_time>.xlsx` with all filtered rows in the on-screen order. */
+  exportName?: string;
   testId?: string;
 }
 
@@ -97,9 +136,11 @@ export function DataTable<T>({
   paged = true,
   page: pageProp,
   onPageChange,
+  totals,
+  exportName,
   testId,
 }: DataTableProps<T>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const pageSize = useUi((s) => s.pageSize);
   const [saved, setSaved] = useSavedState<{ sort: SortState | null }>(`ui.columns.${screen}`, { sort: defaultSort });
   const sort = saved.sort;
@@ -118,6 +159,24 @@ export function DataTable<T>({
   const visible = paged ? sorted.slice(current * pageSize, (current + 1) * pageSize) : sorted;
   const hasFooter = columns.some((c) => c.footer !== undefined);
 
+  function exportExcel() {
+    if (!exportName) return;
+    const cols = columns.filter((c) => !c.noExport);
+    const rowsOut = sorted.map((row) => cols.map((c) => (c.exportValue ? c.exportValue(row) : defaultExportValue(c.sortValue?.(row)))));
+    const totalRows: ExportCell[][] = [];
+    if (hasFooter) totalRows.push(cols.map((c, i) => (c.exportFooter !== undefined ? c.exportFooter : i === 0 ? t('table.total') : null)));
+    for (const tr of totals ?? []) totalRows.push(cols.map((c) => tr.exportCells?.[c.id] ?? null));
+    downloadWorkbook(exportName, [
+      {
+        name: exportName,
+        rtl: i18n.language === 'he',
+        columns: cols.map((c) => ({ header: headerText(c), format: c.exportFormat })),
+        rows: rowsOut,
+        totals: totalRows,
+      },
+    ]);
+  }
+
   function toggleSort(id: string) {
     setSaved((prev) => ({
       sort: prev.sort?.id === id ? { id, desc: !prev.sort.desc } : { id, desc: false },
@@ -131,7 +190,17 @@ export function DataTable<T>({
   return (
     <div className="flex flex-col gap-2" data-testid={testId}>
       {caption}
-      {paged && <Pager page={current} pages={pages} count={sorted.length} onPage={setPage} />}
+      {(paged || exportName) && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {paged ? <Pager page={current} pages={pages} count={sorted.length} onPage={setPage} /> : <span />}
+          {exportName && (
+            <Button size="sm" onClick={exportExcel} disabled={sorted.length === 0} data-testid={`export-${exportName}`}>
+              <FileSpreadsheet className="size-4" />
+              {t('table.export')}
+            </Button>
+          )}
+        </div>
+      )}
       <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
         <table className="w-full border-collapse text-sm">
           <thead className="bg-slate-50 text-slate-600">
@@ -192,8 +261,9 @@ export function DataTable<T>({
               </tr>
             ))}
           </tbody>
-          {hasFooter && sorted.length > 0 && (
+          {((hasFooter && sorted.length > 0) || (totals?.length ?? 0) > 0) && (
             <tfoot className="bg-slate-50 font-medium">
+              {hasFooter && sorted.length > 0 && (
               <tr>
                 {columns.map((c, i) => (
                   <td key={c.id} className={cx('border-t border-slate-300 px-3 py-2 whitespace-nowrap', align(c), i === 0 && cx(sticky, 'bg-slate-50'))}>
@@ -202,6 +272,17 @@ export function DataTable<T>({
                 ))}
                 {actions && <td className="border-t border-slate-300" />}
               </tr>
+              )}
+              {totals?.map((tr) => (
+                <tr key={tr.key}>
+                  {columns.map((c, i) => (
+                    <td key={c.id} className={cx('border-t border-slate-300 px-3 py-2 whitespace-nowrap', align(c), i === 0 && cx(sticky, 'bg-slate-50'))}>
+                      {tr.cells[c.id] ?? null}
+                    </td>
+                  ))}
+                  {actions && <td className="border-t border-slate-300" />}
+                </tr>
+              ))}
             </tfoot>
           )}
         </table>

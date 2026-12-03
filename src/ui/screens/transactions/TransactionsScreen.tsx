@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { nowInJerusalem } from '../../../domain/dates';
+import { dec, round6, roundMoney } from '../../../domain/money';
 import { orderDisplayStatus } from '../../../domain/orders';
 import { TX_TYPES, type TxType } from '../../../domain/types';
 import type { TxRecord } from '../../../db/repositories/rows';
@@ -21,6 +22,14 @@ import { formatDate, formatMoney, formatQuantity } from '../../format';
 import { EffectNoteList } from './EffectNotes';
 import { effectNotes, isOrderType } from './txForm';
 import { cashEffectLegs, chronoSortValue, defaultLogFilters, matchesLogFilters, moneyPrice, type TxLogFilters } from './txLog';
+
+const MONEY_FMT = '#,##0.00';
+const QTY_FMT = '#,##0.######';
+/** Prices are shown with 2–4 decimals (formatPrice); the export keeps the same precision. */
+const PRICE_FMT = '#,##0.00####';
+
+/** A stored money amount as a number rounded like the engine (2 dp); zero/empty stays empty, as on screen. */
+const feeCell = (v: number) => (v ? roundMoney(dec(v)).toNumber() : null);
 
 export function TransactionsScreen() {
   const { t } = useTranslation('transactions');
@@ -57,17 +66,22 @@ export function TransactionsScreen() {
   const columns = useMemo<Column<TxRecord>[]>(() => {
     if (!data) return [];
     const sec = (tx: TxRecord) => (tx.securityId !== null ? data.securityMap.get(tx.securityId) : undefined);
+    const currencyText = (tx: TxRecord): string | null =>
+      tx.type === 'FX_CONVERSION' && tx.fxFromCurrency && tx.fxToCurrency
+        ? t('fxPair', { from: t(`common:currency.${tx.fxFromCurrency}`), to: t(`common:currency.${tx.fxToCurrency}`) })
+        : tx.currency
+          ? t(`common:currency.${tx.currency}`)
+          : null;
     return [
       {
         id: 'date',
         header: t('col.date'),
         sortValue: chronoSortValue,
+        // The sort key is a composite chrono key; export the trade date itself as a date cell.
+        exportValue: (tx) => ({ date: tx.tradeDate }),
         cell: (tx) => (
           <span className="inline-flex items-center gap-1">
-            <Ltr className="tabular-nums">
-              {formatDate(tx.tradeDate)}
-              {tx.tradeTime && <span className="ms-1 text-xs text-slate-500">{tx.tradeTime}</span>}
-            </Ltr>
+            <Ltr className="tabular-nums">{formatDate(tx.tradeDate)}</Ltr>
             {tx.importBatchId !== null && (
               <span title={t('imported')}>
                 <FileInput className="size-3.5 text-slate-400" aria-label={t('imported')} />
@@ -75,6 +89,14 @@ export function TransactionsScreen() {
             )}
           </span>
         ),
+      },
+      {
+        // Its own column (it used to sit small inside the date cell) so the export keeps the
+        // optional time next to a real date cell.
+        id: 'time',
+        header: t('fields.tradeTime'),
+        sortValue: (tx) => tx.tradeTime,
+        cell: (tx) => (tx.tradeTime ? <Ltr className="text-slate-500 tabular-nums">{tx.tradeTime}</Ltr> : null),
       },
       {
         id: 'account',
@@ -86,6 +108,13 @@ export function TransactionsScreen() {
         id: 'type',
         header: t('col.type'),
         sortValue: (tx) => t(`common:txType.${tx.type}`),
+        // Orders: the status shown under the expiry date goes here, so the expiry exports as a real date.
+        exportValue: (tx) => {
+          const label = t(`common:txType.${tx.type}`);
+          if (!isOrderType(tx.type)) return label;
+          const st = orderDisplayStatus(tx, sec(tx)?.currentPrice ?? null, today);
+          return [label, t(`common:orderStatus.${st.status}`), st.triggered ? t('triggered') : null].filter(Boolean).join(' · ');
+        },
         cell: (tx) => (
           <span className="inline-flex items-center gap-1">
             {t(`common:txType.${tx.type}`)}
@@ -113,6 +142,8 @@ export function TransactionsScreen() {
         header: t('col.quantity'),
         align: 'end',
         sortValue: (tx) => tx.quantity,
+        exportValue: (tx) => (tx.quantity === null ? null : round6(dec(tx.quantity)).toNumber()),
+        exportFormat: QTY_FMT,
         cell: (tx) => (tx.quantity === null ? null : <Quantity value={tx.quantity} />),
       },
       {
@@ -120,6 +151,9 @@ export function TransactionsScreen() {
         header: t('col.price'),
         align: 'end',
         sortValue: (tx) => moneyPrice(tx, data.securityMap)?.toNumber(),
+        // In money as on screen (ILA agorot → ILS), with the on-screen precision.
+        exportValue: (tx) => moneyPrice(tx, data.securityMap)?.toDecimalPlaces(6).toNumber() ?? null,
+        exportFormat: PRICE_FMT,
         cell: (tx) => {
           const s = sec(tx);
           return s && tx.price !== null ? <PriceDisplay price={tx.price} unit={s.currency} /> : null;
@@ -129,18 +163,16 @@ export function TransactionsScreen() {
         id: 'currency',
         header: t('col.currency'),
         sortValue: (tx) => tx.currency,
-        cell: (tx) =>
-          tx.type === 'FX_CONVERSION' && tx.fxFromCurrency && tx.fxToCurrency
-            ? t('fxPair', { from: t(`common:currency.${tx.fxFromCurrency}`), to: t(`common:currency.${tx.fxToCurrency}`) })
-            : tx.currency
-              ? t(`common:currency.${tx.currency}`)
-              : null,
+        exportValue: currencyText,
+        cell: currencyText,
       },
       {
         id: 'commission',
         header: t('col.commission'),
         align: 'end',
         sortValue: (tx) => tx.commission,
+        exportValue: (tx) => feeCell(tx.commission),
+        exportFormat: MONEY_FMT,
         cell: (tx) => (tx.commission ? <Money value={tx.commission} currency={tx.currency} /> : null),
       },
       {
@@ -148,6 +180,8 @@ export function TransactionsScreen() {
         header: t('col.otherFee'),
         align: 'end',
         sortValue: (tx) => tx.otherFee,
+        exportValue: (tx) => feeCell(tx.otherFee),
+        exportFormat: MONEY_FMT,
         cell: (tx) => (tx.otherFee ? <Money value={tx.otherFee} currency={tx.currency} /> : null),
       },
       {
@@ -155,6 +189,16 @@ export function TransactionsScreen() {
         header: t('col.cashEffect'),
         align: 'end',
         sortValue: (tx) => cashEffectLegs(tx, data.securityMap).legs[0]?.amount.toNumber(),
+        // One leg: the signed number (its currency is in the currency column). Two legs (currency
+        // conversion, account update) cannot be one number, so they export as the on-screen text.
+        exportValue: (tx) => {
+          const { reset, legs } = cashEffectLegs(tx, data.securityMap);
+          if (legs.length === 0) return null;
+          if (legs.length === 1 && !reset) return roundMoney(legs[0]!.amount).toNumber();
+          const text = legs.map((l) => formatMoney(roundMoney(l.amount), l.currency)).join(' / ');
+          return reset ? `${t('resetTo')} ${text}` : text;
+        },
+        exportFormat: MONEY_FMT,
         cell: (tx) => {
           const { reset, legs } = cashEffectLegs(tx, data.securityMap);
           if (legs.length === 0) return null;
@@ -172,6 +216,9 @@ export function TransactionsScreen() {
         id: 'order',
         header: t('col.order'),
         sortValue: (tx) => (isOrderType(tx.type) ? tx.orderExpiryDate : null),
+        // The status is exported with the type; this column is the expiry as a real date.
+        exportHeader: t('fields.orderExpiryDate'),
+        exportValue: (tx) => (isOrderType(tx.type) && tx.orderExpiryDate ? { date: tx.orderExpiryDate } : null),
         cell: (tx) => {
           if (!isOrderType(tx.type)) return null;
           const st = orderDisplayStatus(tx, sec(tx)?.currentPrice ?? null, today);
@@ -285,6 +332,7 @@ export function TransactionsScreen() {
       <DataTable
         screen="transactions"
         testId="tx-table"
+        exportName="transactions"
         rows={rows}
         columns={columns}
         rowKey={(tx) => tx.id}

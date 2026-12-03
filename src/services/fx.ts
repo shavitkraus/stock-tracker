@@ -33,6 +33,10 @@ export function setManualRate(env: ServiceEnv, rate: number): Promise<void> {
   return write(env, 'APP', (ctx) => setSetting(ctx.tx, OVERRIDE_KEY, { rate: store6(rate), setAt: ctx.now } satisfies ManualOverride, ctx.now));
 }
 
+export function clearManualRate(env: ServiceEnv): Promise<void> {
+  return write(env, 'APP', (ctx) => deleteSetting(ctx.tx, OVERRIDE_KEY));
+}
+
 /** The rate to use now; clears an override that a newer automatic rate has replaced. */
 export function getEffectiveRate(env: ServiceEnv): Promise<EffectiveRate | null> {
   return env.db.transaction(async (tx) => {

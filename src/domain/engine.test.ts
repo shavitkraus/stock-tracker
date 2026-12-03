@@ -342,6 +342,10 @@ describe('FX rate (§5.1)', () => {
     expect(effectiveRate(auto, o)).toMatchObject({ isManual: true, overrideExpired: false });
     expect(effectiveRate({ ...auto, fetchedAt: '2026-11-15T09:00:00Z' }, o)).toMatchObject({ isManual: false, overrideExpired: true });
   });
+  it("an override's date is its day in Israel", () => {
+    // 23:30 UTC on Nov 15 = 01:30 on Nov 16 in Jerusalem.
+    expect(effectiveRate(null, { rate: 3.7, setAt: '2026-11-15T23:30:00Z' })?.date).toBe('2026-11-16');
+  });
 });
 
 describe('orders (§8.6)', () => {

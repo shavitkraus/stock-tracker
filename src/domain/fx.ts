@@ -1,5 +1,6 @@
 // USD/ILS rate and currency conversion (spec §5.1, §8.5). Rates are always ILS per 1 USD.
 import { dec, round6, roundMoney, type CurrencyPair, type Decimal } from './money';
+import { nowInJerusalem } from './dates';
 import type { Currency } from './types';
 
 export const otherCurrency = (c: Currency): Currency => (c === 'USD' ? 'ILS' : 'USD');
@@ -78,7 +79,10 @@ export interface EffectiveRate {
 export function effectiveRate(latest: StoredRate | null, override: ManualOverride | null): EffectiveRate | null {
   const overrideExpired = Boolean(override && latest && latest.fetchedAt > override.setAt);
   if (override && !overrideExpired) {
-    return { rate: dec(override.rate), date: override.setAt.slice(0, 10), isManual: true, overrideExpired: false };
+    // The override's date is its calendar day in Israel, not the UTC day of setAt.
+    const setAt = new Date(override.setAt);
+    const date = Number.isNaN(setAt.getTime()) ? override.setAt.slice(0, 10) : nowInJerusalem(setAt).date;
+    return { rate: dec(override.rate), date, isManual: true, overrideExpired: false };
   }
   if (!latest) return null;
   return { rate: dec(latest.rate), date: latest.rateDate, isManual: false, overrideExpired };

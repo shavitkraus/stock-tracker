@@ -72,3 +72,26 @@ Decisions taken in M2 (confirm or change):
 Not in M2: Excel export (needs SheetJS, M3), column reorder and visibility, backup and restore (M6), notifications (M4).
 
 Owner to check: TESM→TSEM lands on TASE while the file also has TSEM_IS (both are loaded); NOV→NVO although NOV is itself a real ticker.
+
+## M3 — Portfolio, Dashboard, rate, Excel export
+
+Delivered:
+- My Portfolio (§9.2): every column of the spec incl. reference no. and the nearest-expiry active Stop Loss (count badge when several; amber when expiring within 5 days, red price when triggered); totals rows in ILS and USD (per-currency subtotals when no rate is known); header strip with cash ₪/$, combined totals and the rate; search that never changes totals; row actions Sell (full quantity, cancels the open tasks if the position closes), Buy more, Add Stop Loss, open security (Add task waits for M4); open options section when options exist.
+- Dashboard (§9.1): value, holdings value, unrealised P/L and %, cash ₪/$, rate cards; allocation donut by ticker (slices under 2 % grouped as "Other") with an accessible legend; cash by account; Stop Loss orders expiring within 5 days or triggered. Tasks and watchlist sections say "M4".
+- Both screens read one shared computation (`usePortfolio`), so they show identical figures (§20.15).
+- Rate display with date, "manual" badge, edit button and "back to automatic" (§5.1).
+- Excel export (§10) on My Portfolio, options, Dashboard cash, Transactions, Securities, Accounts and Price Update: real number and date cells, column widths, frozen header row, right-to-left sheet in Hebrew, totals rows, translated labels instead of codes, all filtered rows in on-screen order. SheetJS 0.20.3 from the SheetJS CDN (the npm registry copy is outdated); its free edition cannot freeze panes, so the app adds the pane to the sheet XML itself.
+
+Verified:
+- 220 unit tests, typecheck, production build.
+- In the browser (dev build, the owner's two files re-imported locally): My Portfolio and Dashboard show the same figures (₪133,833.93 / $41,078.56; P/L −2.94 %); totals add up; ILS = USD × rate. Each Excel file was opened in the page and checked: dates and numbers are real cells, totals rows present. Sell opens the form with account, security and the full quantity. 360 px wide in Hebrew and English: no horizontal overflow.
+
+- Independent review: 10 findings, fixed except one noted below. Main ones: the rate dialog stayed open after Save and after "back to automatic"; My Portfolio's Stop Loss column could show an order already past expiry (now matches the Dashboard); the Dashboard cash export was not rounded to 2 dp; whole quantities showed as "10." in Excel; the transaction form opened from an inactive account's holding showed another account; option premiums are signed (negative when written) with a section total, and options past expiry are no longer listed as open; totals rows stay visible when the search matches nothing; prices export at 6 decimals; a manual rate's date is its day in Israel. A broken date check in the table export (dates written as text) was also found and fixed.
+- Not changed: in the totals rows, purchase cost includes holdings without a price while value and P/L leave them out (the on-screen note says so).
+- `npm audit`: 6 findings (1 critical in cross-spawn, 5 moderate: glob, minimatch, terser, workbox-build, vite-plugin-pwa), all in build-time tools; none come from SheetJS and none ship to the site. Not fixed (needs the owner's approval; part of it is a major version of vite-plugin-pwa).
+
+Decisions taken in M3 (confirm or change):
+- In the transactions log the trade time is now its own column (so the date exports as a real Excel date).
+- Currency conversions and account updates export their two legs as text in the cash-effect column.
+- The Dashboard's Stop Loss list leaves out orders already past their expiry.
+- "Other" in the donut groups slices under 2 % only when there are at least two of them.

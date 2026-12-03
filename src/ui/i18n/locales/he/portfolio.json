@@ -1,0 +1,66 @@
+{
+  "title": "התיק שלי",
+  "searchPlaceholder": "חיפוש לפי שם או טיקר",
+  "col": {
+    "account": "חשבון",
+    "name": "שם",
+    "ticker": "טיקר",
+    "currency": "מטבע",
+    "exchange": "בורסה",
+    "type": "סוג",
+    "industry": "ענף",
+    "referenceNo": "מספר אסמכתא",
+    "firstEntry": "תאריך כניסה ראשון",
+    "quantity": "כמות",
+    "avgCost": "מחיר קנייה ממוצע",
+    "cost": "עלות רכישה",
+    "price": "מחיר נוכחי",
+    "priceUpdatedAt": "עדכון מחיר",
+    "value": "שווי שוק",
+    "pl": "רווח/הפסד",
+    "plPct": "רווח/הפסד %",
+    "pctOfPortfolio": "% מהתיק",
+    "slExpiry": "תפוגת Stop Loss",
+    "slPrice": "מחיר Stop Loss"
+  },
+  "noExpiry": "ללא תפוגה",
+  "slCount": "{{count}} פקודות Stop Loss פעילות",
+  "triggered": "המחיר הנוכחי הגיע למחיר ה-Stop Loss",
+  "totals": {
+    "inIls": "סה״כ בשקלים",
+    "inUsd": "סה״כ בדולרים",
+    "ilsHoldings": "סה״כ אחזקות בשקלים",
+    "usdHoldings": "סה״כ אחזקות בדולרים"
+  },
+  "strip": {
+    "cashIls": "מזומן ₪",
+    "cashUsd": "מזומן $",
+    "totalIls": "שווי תיק כולל ₪",
+    "totalUsd": "שווי תיק כולל $"
+  },
+  "rateMissing": "אין עדיין שער דולר שקל, ולכן לא מוצגים סכומים מומרים ו\"% מהתיק\". אפשר להזין שער ידני בכפתור העריכה.",
+  "unpriced_one": "אחזקה אחת בלי מחיר נוכחי לא נכללת בשווי וברווח/הפסד.",
+  "unpriced_other": "{{count}} אחזקות בלי מחיר נוכחי לא נכללות בשווי וברווח/הפסד.",
+  "action": {
+    "sell": "מכירה",
+    "buy": "קנייה נוספת",
+    "stopLoss": "הוספת Stop Loss",
+    "task": "הוספת משימה",
+    "taskLater": "משימות יגיעו ב-M4",
+    "openSecurity": "פתיחת המניה"
+  },
+  "options": {
+    "title": "אופציות פתוחות",
+    "col": {
+      "name": "אופציה",
+      "side": "צד",
+      "expiry": "פקיעה",
+      "strike": "מחיר מימוש",
+      "openPrice": "מחיר פתיחה",
+      "premium": "פרמיה",
+      "delta": "דלתא",
+      "iv": "IV"
+    },
+    "side": { "BUY": "קנייה", "SELL": "כתיבה" }
+  }
+}

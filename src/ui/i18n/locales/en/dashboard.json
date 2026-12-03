@@ -1,0 +1,51 @@
+{
+  "title": "Dashboard",
+  "notice": {
+    "noRate": "No USD/ILS rate is known yet, so converted totals are hidden. Set the rate with the edit button.",
+    "unpriced_one": "1 holding has no price and is left out of the value and profit/loss.",
+    "unpriced_other": "{{count}} holdings have no price and are left out of the value and profit/loss."
+  },
+  "card": {
+    "portfolio": "Portfolio value",
+    "holdings": "Holdings value",
+    "profitLoss": "Unrealised profit/loss",
+    "cashIls": "Cash ILS",
+    "cashUsd": "Cash USD",
+    "needsRate": "Needs a USD/ILS rate",
+    "inIlsSecurities": "ILS securities",
+    "inUsdSecurities": "USD securities",
+    "rateHint": "Used for every converted figure on this screen."
+  },
+  "allocation": {
+    "title": "Allocation",
+    "open": "My Portfolio",
+    "other": "Other",
+    "otherCount_one": "1 security",
+    "otherCount_other": "{{count}} securities",
+    "legend": "Allocation by ticker",
+    "empty": "No priced holdings"
+  },
+  "cash": {
+    "title": "Cash by account",
+    "open": "Accounts",
+    "account": "Account",
+    "ils": "ILS",
+    "usd": "USD"
+  },
+  "orders": {
+    "title": "Stop Loss: expiring or triggered",
+    "open": "Stop Loss",
+    "empty": "No orders expiring within 5 days or triggered",
+    "stop": "Stop",
+    "expiry": "Expiry",
+    "expiring": "expiring",
+    "triggered": "triggered"
+  },
+  "tasks": {
+    "title": "Tasks due"
+  },
+  "watchlist": {
+    "title": "Watchlist alerts"
+  },
+  "comingInM4": "Available in M4."
+}

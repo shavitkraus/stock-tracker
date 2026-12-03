@@ -3,6 +3,7 @@ import { Pencil, Plus, RefreshCcw, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { roundMoney, type Decimal } from '../../../domain/money';
 import type { Currency } from '../../../domain/types';
 import { accountDeleteImpact, deleteAccount } from '../../../services/accounts';
 import { useAppData, useEnv, useWrite } from '../../app/env';
@@ -17,6 +18,10 @@ import { buildAccountRows, type AccountListRow } from './accountRows';
 import { AccountUpdateDialog } from './AccountUpdateDialog';
 
 const NONE = '—';
+const MONEY_FMT = '#,##0.00';
+
+/** Money as a plain number rounded like the engine (2 dp); "no value" (no rate) stays empty. */
+const moneyCell = (v: Decimal | null) => (v === null ? null : roundMoney(v).toNumber());
 
 export function AccountsScreen() {
   const { t } = useTranslation('accounts');
@@ -49,6 +54,7 @@ export function AccountsScreen() {
         header: t('col.color'),
         cell: (r) => <ColorDot color={r.account.color} title={r.account.color} />,
         sortValue: (r) => r.account.color.toLowerCase(),
+        noExport: true,
         align: 'center',
       },
       {
@@ -62,6 +68,7 @@ export function AccountsScreen() {
         header: t('col.active'),
         cell: (r) => (r.account.isActive ? t('common:common.yes') : <span className="text-slate-400">{t('common:common.no')}</span>),
         sortValue: (r) => (r.account.isActive ? 1 : 0),
+        exportValue: (r) => (r.account.isActive ? t('common:common.yes') : t('common:common.no')),
         align: 'center',
       },
       {
@@ -69,6 +76,8 @@ export function AccountsScreen() {
         header: t('col.cashIls'),
         cell: (r) => <Money value={r.cash.ILS} currency="ILS" />,
         sortValue: (r) => r.cash.ILS.toNumber(),
+        exportValue: (r) => moneyCell(r.cash.ILS),
+        exportFormat: MONEY_FMT,
         align: 'end',
       },
       {
@@ -76,6 +85,8 @@ export function AccountsScreen() {
         header: t('col.cashUsd'),
         cell: (r) => <Money value={r.cash.USD} currency="USD" />,
         sortValue: (r) => r.cash.USD.toNumber(),
+        exportValue: (r) => moneyCell(r.cash.USD),
+        exportFormat: MONEY_FMT,
         align: 'end',
       },
       {
@@ -83,6 +94,8 @@ export function AccountsScreen() {
         header: t('col.totalUsd'),
         cell: (r) => (r.totalUsd === null ? NONE : <Money value={r.totalUsd} currency="USD" className="font-medium" />),
         sortValue: (r) => r.totalUsd?.toNumber(),
+        exportValue: (r) => moneyCell(r.totalUsd),
+        exportFormat: MONEY_FMT,
         align: 'end',
       },
       {
@@ -90,6 +103,8 @@ export function AccountsScreen() {
         header: t('col.holdingsValue'),
         cell: (r) => (r.holdingsValueUsd === null ? NONE : <Money value={r.holdingsValueUsd} currency="USD" />),
         sortValue: (r) => r.holdingsValueUsd?.toNumber(),
+        exportValue: (r) => moneyCell(r.holdingsValueUsd),
+        exportFormat: MONEY_FMT,
         align: 'end',
       },
       {
@@ -97,6 +112,7 @@ export function AccountsScreen() {
         header: t('col.securitiesHeld'),
         cell: (r) => <span className="tabular-nums">{r.securitiesHeld}</span>,
         sortValue: (r) => r.securitiesHeld,
+        exportFormat: '#,##0',
         align: 'end',
       },
       {
@@ -157,6 +173,7 @@ export function AccountsScreen() {
       <DataTable
         screen="accounts"
         testId="accounts-table"
+        exportName="accounts"
         rows={rows}
         columns={columns}
         rowKey={(r) => r.account.id}

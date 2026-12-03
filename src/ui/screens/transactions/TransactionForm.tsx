@@ -165,11 +165,12 @@ function TxFormBody({
   );
   const available = needsHeldSecurity(s.type) && s.securityId !== null ? (held.get(s.securityId)?.available ?? ZERO) : null;
 
-  // Accounts: active ones by name descending (spec §9.4), plus the transaction's own if inactive.
+  // Accounts: active ones by name descending (spec §9.4), plus the transaction's own if inactive,
+  // and the prefilled one (e.g. selling from an inactive account's holding in My Portfolio).
   const accountOptions = useMemo(() => {
-    const list = data.accounts.filter((a) => a.isActive || a.id === existing?.accountId);
+    const list = data.accounts.filter((a) => a.isActive || a.id === existing?.accountId || a.id === prefill.accountId);
     return list.sort((a, b) => collator.compare(b.name, a.name));
-  }, [data.accounts, existing]);
+  }, [data.accounts, existing, prefill.accountId]);
 
   const names = {
     account: (aid: number) => data.accountMap.get(aid)?.name,

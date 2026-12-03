@@ -1,0 +1,66 @@
+{
+  "title": "My Portfolio",
+  "searchPlaceholder": "Search by name or ticker",
+  "col": {
+    "account": "Account",
+    "name": "Name",
+    "ticker": "Ticker",
+    "currency": "Currency",
+    "exchange": "Exchange",
+    "type": "Type",
+    "industry": "Industry",
+    "referenceNo": "Reference no.",
+    "firstEntry": "First entry",
+    "quantity": "Quantity",
+    "avgCost": "Avg buy price",
+    "cost": "Purchase cost",
+    "price": "Current price",
+    "priceUpdatedAt": "Price updated",
+    "value": "Market value",
+    "pl": "P/L",
+    "plPct": "P/L %",
+    "pctOfPortfolio": "% of portfolio",
+    "slExpiry": "Stop Loss expiry",
+    "slPrice": "Stop Loss price"
+  },
+  "noExpiry": "No expiry",
+  "slCount": "{{count}} active Stop Loss orders",
+  "triggered": "The current price reached the Stop Loss price",
+  "totals": {
+    "inIls": "Total in ILS",
+    "inUsd": "Total in USD",
+    "ilsHoldings": "ILS holdings",
+    "usdHoldings": "USD holdings"
+  },
+  "strip": {
+    "cashIls": "Cash ₪",
+    "cashUsd": "Cash $",
+    "totalIls": "Total portfolio ₪",
+    "totalUsd": "Total portfolio $"
+  },
+  "rateMissing": "No USD/ILS rate yet, so converted totals and \"% of portfolio\" are hidden. You can enter a manual rate with the edit button.",
+  "unpriced_one": "One holding has no current price and is left out of value and P/L.",
+  "unpriced_other": "{{count}} holdings have no current price and are left out of value and P/L.",
+  "action": {
+    "sell": "Sell",
+    "buy": "Buy more",
+    "stopLoss": "Add Stop Loss",
+    "task": "Add task",
+    "taskLater": "Tasks arrive in M4",
+    "openSecurity": "Open security"
+  },
+  "options": {
+    "title": "Open options",
+    "col": {
+      "name": "Option",
+      "side": "Side",
+      "expiry": "Expiry",
+      "strike": "Strike",
+      "openPrice": "Open price",
+      "premium": "Premium",
+      "delta": "Delta",
+      "iv": "IV"
+    },
+    "side": { "BUY": "Bought", "SELL": "Written" }
+  }
+}

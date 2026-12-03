@@ -1,6 +1,6 @@
 // Securities Management (ניהול מניות, spec §9.8).
 import { FileUp, Pencil, Plus, RefreshCw, Tags, Trash2 } from 'lucide-react';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { toMoney } from '../../../domain/money';
@@ -52,13 +52,24 @@ export function SecuritiesScreen() {
     [data, holders, filters],
   );
 
+  const sourceLabel = useCallback(
+    (s: SecurityRow) => (s.priceSource === 'MANUAL' ? t('common:price.manual') : s.priceSource === 'AUTO' ? t('common:price.auto') : ''),
+    [t],
+  );
+
   const columns = useMemo<Column<SecurityRow>[]>(
     () => [
       { id: 'name', header: t('col.name'), cell: (s) => <span className="font-medium">{s.name}</span>, sortValue: (s) => s.name },
       { id: 'ticker', header: t('col.ticker'), cell: (s) => <Ltr>{s.ticker}</Ltr>, sortValue: (s) => s.ticker },
       { id: 'exchange', header: t('col.exchange'), cell: (s) => t(`common:exchange.${s.exchange}`), sortValue: (s) => t(`common:exchange.${s.exchange}`) },
       { id: 'type', header: t('col.type'), cell: (s) => t(`common:securityType.${s.securityType}`), sortValue: (s) => t(`common:securityType.${s.securityType}`) },
-      { id: 'currency', header: t('col.currency'), cell: (s) => t(`common:currency.${s.currency}`), sortValue: (s) => s.currency },
+      {
+        id: 'currency',
+        header: t('col.currency'),
+        cell: (s) => t(`common:currency.${s.currency}`),
+        sortValue: (s) => s.currency,
+        exportValue: (s) => t(`common:currency.${s.currency}`),
+      },
       { id: 'industry', header: t('col.industry'), cell: (s) => s.industry ?? '', sortValue: (s) => s.industry },
       { id: 'referenceNo', header: t('col.referenceNo'), cell: (s) => <Ltr>{s.referenceNo ?? ''}</Ltr>, sortValue: (s) => s.referenceNo },
       {
@@ -67,6 +78,9 @@ export function SecuritiesScreen() {
         cell: (s) => <SecurityPrice security={s} />,
         // Numeric sort in the quote unit converted to money units (agorot ÷ 100).
         sortValue: (s) => (s.currentPrice === null ? null : toMoney(s.currentPrice, s.currency).toNumber()),
+        // In money as on screen (ILA agorot → ILS), with the on-screen 2–4 decimals.
+        exportValue: (s) => (s.currentPrice === null ? null : toMoney(s.currentPrice, s.currency).toDecimalPlaces(6).toNumber()),
+        exportFormat: '#,##0.00####',
         align: 'end',
       },
       {
@@ -82,12 +96,14 @@ export function SecuritiesScreen() {
             ''
           ),
         sortValue: (s) => s.priceUpdatedAt,
+        exportValue: (s) => (s.priceUpdatedAt ? { dateTime: s.priceUpdatedAt } : null),
       },
       {
         id: 'source',
         header: t('col.source'),
-        cell: (s) => (s.priceSource === 'MANUAL' ? t('common:price.manual') : s.priceSource === 'AUTO' ? t('common:price.auto') : ''),
+        cell: (s) => sourceLabel(s),
         sortValue: (s) => s.priceSource,
+        exportValue: (s) => sourceLabel(s) || null,
       },
       {
         id: 'accounts',
@@ -100,10 +116,12 @@ export function SecuritiesScreen() {
           </span>
         ),
         sortValue: (s) => holders.get(s.id)?.length ?? 0,
+        // The chips are colours; the export lists the account names.
+        exportValue: (s) => (holders.get(s.id) ?? []).map((a) => a.name).join(', ') || null,
         align: 'center',
       },
     ],
-    [t, holders],
+    [t, holders, sourceLabel],
   );
 
   if (!data) return <p>{t('common:common.loading')}</p>;
@@ -168,6 +186,7 @@ export function SecuritiesScreen() {
       <DataTable
         screen="securities"
         testId="securities-table"
+        exportName="securities"
         rows={rows}
         columns={columns}
         rowKey={(s) => s.id}
