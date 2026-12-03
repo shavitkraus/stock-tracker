@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-03T06:42:30.276Z",
+  "fx": {
+    "pair": "USD/ILS",
+    "rate": 3.258,
+    "rateDate": "2026-12-02",
+    "source": "BOI",
+    "status": "OK"
+  },
+  "quotes": {}
+}
