@@ -1,37 +1,37 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-04T06:47:08.518Z",
+  "generatedAt": "2026-12-04T15:57:33.347Z",
   "fx": {
     "pair": "USD/ILS",
-    "rate": 3.27,
-    "rateDate": "2026-12-03",
+    "rate": 3.291,
+    "rateDate": "2026-12-04",
     "source": "BOI",
     "status": "OK"
   },
   "quotes": {
     "NVDA": {
       "status": "OK",
-      "price": 150.57,
+      "price": 137.595,
       "currency": "USD",
-      "asOf": "2026-12-03T21:00:00.000Z",
+      "asOf": "2026-12-04T15:57:32.000Z",
       "name": "NVIDIA Corporation",
       "exchange": "NMS",
       "instrumentType": "EQUITY"
     },
     "SPY": {
       "status": "OK",
-      "price": 739.18,
+      "price": 731.575,
       "currency": "USD",
-      "asOf": "2026-12-03T21:00:00.000Z",
+      "asOf": "2026-12-04T15:57:29.000Z",
       "name": "State Street SPDR S&P 500 ETF Trust",
       "exchange": "PCX",
       "instrumentType": "ETF"
     },
     "TEVA.TA": {
       "status": "OK",
-      "price": 13290,
+      "price": 13070,
       "currency": "ILA",
-      "asOf": "2026-12-03T15:29:28.000Z",
+      "asOf": "2026-12-04T11:47:23.000Z",
       "name": "Teva Pharmaceutical Industries Limited",
       "exchange": "TLV",
       "instrumentType": "EQUITY"
