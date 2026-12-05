@@ -311,10 +311,10 @@ export function ActivityReport() {
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-3" data-testid="ra-filters">
-        <label className="flex w-full flex-col text-xs text-slate-600 sm:w-auto">
-          {t('security')}
+        <div className="flex w-full flex-col text-xs text-slate-600 sm:w-auto">
+          <span aria-hidden="true">{t('security')}</span>
           <SearchBox value={filters.search} onChange={(search) => patch({ search })} placeholder={t('searchPlaceholder')} />
-        </label>
+        </div>
         <label className="flex w-full flex-col text-xs text-slate-600 sm:w-auto">
           {t('common:filter.account')}
           <AccountSelect accounts={data.accounts} value={filters.account} onChange={(account) => patch({ account })} className="w-full sm:w-48" />

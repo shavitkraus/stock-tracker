@@ -148,3 +148,27 @@ Open points:
 - The local dev database was found empty again; this time the storage was created at the moment the browser pane was reopened after the app had closed it. The pane gets fresh storage when it restarts; not an app fault. Owner to confirm persistence on the live site.
 - Agents ran read-only shell commands (cat, ls, grep) and one `sed -i` on their own new file outside the approved list; one tried a Python edit of a shared file, which was blocked. Nothing was installed or downloaded.
 - §20.14: once an account is chosen on a screen, later global-filter changes don't reach that screen (same on Stop Loss, Transactions, Tasks). Awaiting the owner's decision.
+
+## Options and strategies (SPEC_ADDENDUM D, between M5 and M6)
+
+Delivered:
+- Options screen: generated names (`HPE Jan15'27 76 C`), signed quantity, total (qty × price × 100), delta, IV, expiry, strategy link, state (an open option past its expiry is marked with an icon and text), close date and price, realised P/L, commissions, notes; totals row; filters for expiry range, underlying, type, side and state (default "not expired"); global account filter; Excel export.
+- Option form with live name, signed quantity and total; whole contracts only; expiry not before the open date; a closed or expired option's close price stays editable and P/L is recomputed.
+- Close: the opposite action for the whole quantity, with date (open date to the earlier of expiry and today), price, commission and a P/L preview.
+- Automatic expiry (D.2): open options past their expiry close at 0 on the expiry date — at app start, when the Israel date changes, and immediately when an option is saved with a past expiry. One run at a time; a failure shows a warning on the Options screen.
+- Strategies: list, create, rename, delete (linked options are unlinked, each in the audit log), and a strategy screen with its options and total P/L.
+- My Portfolio's option names link to the option form.
+
+Verified:
+- 343 unit tests, typecheck, production build.
+- In the browser (dev build, local test data): sold 2 HPE calls at $2.50 → total −$500; closed at $1.00 → P/L $297.40; an MMM put past expiry closed at 0 automatically after reload (P/L $298.70); a bought call saved with a past expiry closed at once (P/L −$401.30); invalid dates and fractional contracts refused with messages; 360 px: no page overflow on the list, form, edit and strategies screens.
+- Independent review: 14 findings, 13 fixed. Main ones: an option saved with a past expiry stayed open until the next day; expiry before the open date was accepted and later produced an invalid record; a form opened before an automatic expiry could silently reopen the option on save; close dates after expiry were accepted; strategy and account names were not isolated in RTL text; fractional contracts were accepted. Not changed: the shared date filter keeps only its "to" end rolling with today; for the expiry filter a rolling "from today" would be more useful.
+
+Decisions (confirm or change):
+- Menu: "Options" right after "Stop Loss".
+- The Options screen follows the global account filter with no per-screen choice; strategy screens show options from every account (stated on screen).
+- "Expired / not expired" is decided by the expiry date (expired = the day after the expiry date), not by whether the option was closed.
+- The suggested close commission is the last commission entered on an option.
+- A closed option cannot be reopened; its close fields can be edited.
+
+Also in this change: the nested `<label>` around the search box on Stop Loss and both reports was removed (accessibility).

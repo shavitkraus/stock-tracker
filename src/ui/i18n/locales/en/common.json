@@ -5,6 +5,7 @@
     "portfolio": "My Portfolio",
     "transactions": "Transactions",
     "stopLoss": "Stop Loss",
+    "options": "Options",
     "watchlist": "Watchlist",
     "tasks": "Tasks",
     "reports": "Reports",
@@ -167,7 +168,16 @@
     "same_currency": "From and to currency must differ",
     "not_found": "Record not found",
     "already_closed": "The option is already closed",
-    "before_open": "The close date is before the open date"
+    "before_open": "Must not be before the open date",
+    "after_expiry": "Must not be after the expiry date",
+    "in_future": "Must not be in the future",
+    "whole_contracts": "Enter a whole number of contracts (1 or more)",
+    "stale_closed": "This option was closed in the meantime (for example, it expired). Reload the page and edit it again.",
+    "not_zero": "Must not be zero",
+    "not_negative": "Must not be negative",
+    "invalid_date": "Invalid date",
+    "invalid_time": "Invalid time (HH:mm)",
+    "number": "Enter a number"
   },
   "placeholder": {
     "title": "This screen is built in {{milestone}}",

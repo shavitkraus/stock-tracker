@@ -1,0 +1,159 @@
+{
+  "title": "Options",
+  "add": "Add option",
+  "strategiesButton": "Strategies",
+  "newTitle": "New option",
+  "editTitle": "Edit option",
+  "col": {
+    "name": "Option",
+    "account": "Account",
+    "type": "Type",
+    "side": "Side",
+    "quantity": "Quantity",
+    "openDate": "Open date",
+    "openPrice": "Open price",
+    "total": "Total",
+    "delta": "Delta",
+    "iv": "IV (%)",
+    "expiry": "Expiry",
+    "strategy": "Strategy",
+    "state": "State",
+    "closeDate": "Close date",
+    "closePrice": "Close price",
+    "pl": "Realised P/L",
+    "commissions": "Commissions",
+    "notes": "Notes"
+  },
+  "type": { "CALL": "CALL", "PUT": "PUT" },
+  "side": { "BUY": "Buy", "SELL": "Sell" },
+  "state": { "OPEN": "Open", "OPEN_PAST_EXPIRY": "Open – past expiry", "CLOSED": "Closed", "EXPIRED": "Expired" },
+  "expiryFailed": "Closing expired options automatically failed. It is retried every minute; if this message stays, reload the app.",
+  "pastExpiryOpen": "Expiry has passed; it will be closed at 0 automatically",
+  "filter": {
+    "expiry": "Expiry date",
+    "underlying": "Underlying",
+    "underlyingPlaceholder": "Name or ticker",
+    "type": "Type",
+    "side": "Side",
+    "state": "State",
+    "all": "All",
+    "expired": "Expired",
+    "notExpired": "Not expired",
+    "reset": "Reset filters"
+  },
+  "totalsLabel": "Total (USD)",
+  "action": {
+    "close": "Close",
+    "edit": "Edit",
+    "delete": "Delete"
+  },
+  "delete": {
+    "message": "Delete this option?",
+    "cash": "Its cash effect on the account is removed as well."
+  },
+  "deleteFailed": "Deleting failed",
+  "close": {
+    "title": "Close option",
+    "intro": "Records the opposite trade for the whole quantity, on the same option.",
+    "opposite": {
+      "BUY_one": "Closing a bought option sells it: one contract.",
+      "BUY_other": "Closing a bought option sells it: {{count}} contracts.",
+      "SELL_one": "Closing a written option buys it back: one contract.",
+      "SELL_other": "Closing a written option buys it back: {{count}} contracts."
+    },
+    "option": "Option",
+    "account": "Account",
+    "quantity": "Quantity",
+    "openPrice": "Open price",
+    "date": "Close date",
+    "time": "Time (optional)",
+    "price": "Close price (per unit, $)",
+    "commission": "Close commission ($)",
+    "cash": "Cash effect",
+    "plPreview": "Realised P/L",
+    "confirm": "Close option",
+    "done": "Option closed:",
+    "failed": "Closing failed",
+    "dateRequired": "Enter the close date",
+    "priceRequired": "Enter the close price"
+  },
+  "fields": {
+    "accountId": "Account",
+    "optionType": "Option type",
+    "side": "Side",
+    "underlyingSecurityId": "Underlying",
+    "expiryDate": "Expiry date",
+    "strike": "Strike ($)",
+    "delta": "Delta",
+    "iv": "IV (%)",
+    "quantity": "Quantity (contracts)",
+    "openDate": "Open date",
+    "openTime": "Open time (optional)",
+    "openPrice": "Price (per unit, $)",
+    "openCommission": "Commission ($)",
+    "strategyId": "Strategy",
+    "notes": "Notes",
+    "closeDate": "Close date",
+    "closeTime": "Close time (optional)",
+    "closePrice": "Close price (per unit, $)",
+    "closeCommission": "Close commission ($)",
+    "name": "Strategy name"
+  },
+  "hint": {
+    "quantity": "Type the number of contracts; the sign follows the side.",
+    "signed": "Recorded as:",
+    "price": "One contract = 100 units. Money is always USD.",
+    "closed": "This option is closed. You can correct the close date, price and commission; the P/L is recomputed.",
+    "expired": "This option expired and was closed at price 0. You can correct the close price; the P/L is recomputed."
+  },
+  "section": {
+    "open": "Opening",
+    "close": "Closing"
+  },
+  "preview": {
+    "name": "Name",
+    "total": "Total",
+    "pl": "Realised P/L",
+    "pending": "—"
+  },
+  "noStrategy": "No strategy",
+  "newStrategy": "New strategy",
+  "strategies": {
+    "title": "Strategies",
+    "add": "New strategy",
+    "back": "Options",
+    "newTitle": "New strategy",
+    "editTitle": "Edit strategy",
+    "col": {
+      "name": "Strategy",
+      "notes": "Notes",
+      "options": "Options",
+      "open": "Open",
+      "premium": "Total premium",
+      "pl": "Realised P/L"
+    },
+    "fields": {
+      "name": "Name",
+      "notes": "Notes"
+    },
+    "allAccounts": "Strategies show their options in every account.",
+    "delete": {
+      "message": "Delete this strategy?",
+      "linked_one": "One option is linked to it. The option stays and loses the link.",
+      "linked_other": "{{count}} options are linked to it. They stay and lose the link.",
+      "none": "No options are linked to it."
+    },
+    "deletedNone": "Strategy deleted.",
+    "deleted_one": "Strategy deleted; one option was unlinked.",
+    "deleted_other": "Strategy deleted; {{count}} options were unlinked.",
+    "detail": {
+      "options": "Options in this strategy",
+      "premium": "Total premium",
+      "pl": "Total realised P/L",
+      "open": "Open options",
+      "addOption": "Add option",
+      "edit": "Edit strategy",
+      "delete": "Delete strategy"
+    }
+  }
+}

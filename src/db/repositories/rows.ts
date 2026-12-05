@@ -121,5 +121,6 @@ export function optionFromRow(r: Row): OptionPosition {
     closeCommission: Number(r.close_commission ?? 0),
     closeReason: str(r.close_reason) as OptionPosition['closeReason'],
     strategyId: num(r.strategy_id),
+    notes: str(r.notes),
   };
 }

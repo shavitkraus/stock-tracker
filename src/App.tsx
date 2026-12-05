@@ -18,6 +18,10 @@ import { AccountsScreen } from './ui/screens/accounts/AccountsScreen';
 import { DashboardScreen } from './ui/screens/dashboard/DashboardScreen';
 import { ImportScreen } from './ui/screens/import/ImportScreen';
 import { Placeholder } from './ui/screens/Placeholder';
+import { OptionEditor } from './ui/screens/options/OptionEditor';
+import { OptionsScreen } from './ui/screens/options/OptionsScreen';
+import { StrategiesScreen } from './ui/screens/options/StrategiesScreen';
+import { StrategyScreen } from './ui/screens/options/StrategyScreen';
 import { PortfolioScreen } from './ui/screens/portfolio/PortfolioScreen';
 import { PriceUpdateScreen } from './ui/screens/prices/PriceUpdateScreen';
 import { SecuritiesScreen } from './ui/screens/securities/SecuritiesScreen';
@@ -54,6 +58,11 @@ function AppRoutes() {
           <Route path="transactions/new" element={<TransactionForm />} />
           <Route path="transactions/:id" element={<TransactionForm />} />
           <Route path="stop-loss" element={<StopLossScreen />} />
+          <Route path="options" element={<OptionsScreen />} />
+          <Route path="options/new" element={<OptionEditor />} />
+          <Route path="options/strategies" element={<StrategiesScreen />} />
+          <Route path="options/strategies/:id" element={<StrategyScreen />} />
+          <Route path="options/:id" element={<OptionEditor />} />
           <Route path="watchlist" element={<WatchlistScreen />} />
           <Route path="watchlist/new" element={<WatchForm />} />
           <Route path="watchlist/:id" element={<WatchForm />} />

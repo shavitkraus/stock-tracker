@@ -5,7 +5,7 @@
 import { ClipboardList, ExternalLink, Minus, Plus, ShieldAlert } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { nowInJerusalem } from '../../../domain/dates';
 import { dec, round6, roundMoney, toMoney, type Decimal } from '../../../domain/money';
 import { isPastExpiry, optionDisplayName, optionTotal } from '../../../domain/options';
@@ -364,7 +364,11 @@ function OptionsSection({ options }: { options: OptionPosition[] }) {
       {
         id: 'name',
         header: t('options.col.name'),
-        cell: (o) => <Ltr className="font-medium">{optionDisplayName(ticker(o), o.expiryDate, o.strike, o.optionType)}</Ltr>,
+        cell: (o) => (
+          <Link to={`/options/${o.id}`} className="font-medium text-blue-700 hover:underline" data-testid={`portfolio-option-${o.id}`}>
+            <Ltr>{optionDisplayName(ticker(o), o.expiryDate, o.strike, o.optionType)}</Ltr>
+          </Link>
+        ),
         sortValue: (o) => optionDisplayName(ticker(o), o.expiryDate, o.strike, o.optionType),
       },
       {

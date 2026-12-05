@@ -10,6 +10,7 @@ import {
   FileBarChart,
   LayoutDashboard,
   Landmark,
+  Layers,
   ListChecks,
   Menu,
   Plus,
@@ -26,6 +27,7 @@ import { AccountSelect } from '../components/filters';
 import { cx } from '../components/ui';
 import { formatShortDateTime } from '../format';
 import { useAppData, useEnv } from './env';
+import { useOptionExpiry } from './optionExpiry';
 import { useQuotes, useQuotesPolling } from './quotes';
 import { NavBadge, NotificationCentre, RemindersProvider, useBrowserNotifications } from './reminders';
 import { useUi } from './uiStore';
@@ -41,6 +43,7 @@ export const NAV: NavItem[] = [
   { to: '/portfolio', key: 'portfolio', icon: Briefcase },
   { to: '/transactions', key: 'transactions', icon: ArrowLeftRight },
   { to: '/stop-loss', key: 'stopLoss', icon: ShieldAlert },
+  { to: '/options', key: 'options', icon: Layers },
   { to: '/watchlist', key: 'watchlist', icon: Eye },
   { to: '/tasks', key: 'tasks', icon: ListChecks },
   { to: '/reports', key: 'reports', icon: FileBarChart },
@@ -159,6 +162,7 @@ function Shell() {
   const env = useEnv();
   useQuotesPolling(env);
   const data = useAppData();
+  useOptionExpiry(env, data !== undefined);
   const { accountFilter, setAccountFilter, language, setLanguage } = useUi();
   const [menuOpen, setMenuOpen] = useState(false);
 

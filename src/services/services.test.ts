@@ -7,7 +7,19 @@ import { accountDeleteImpact, createAccount, deleteAccount } from './accounts';
 import { ValidationError, type ServiceEnv } from './core';
 import { getEffectiveRate, recordRate, setManualRate } from './fx';
 import type { QuotesFile } from './github';
-import { closeOption, createOption, expireOptions } from './options';
+import { loadOptions } from '../db/repositories/read';
+import {
+  closeOption,
+  createOption,
+  createStrategy,
+  deleteStrategy,
+  expireOptions,
+  loadStrategies,
+  OPTION_LAST_COMMISSION,
+  optionIssues,
+  updateOption,
+  updateStrategy,
+} from './options';
 import { applyQuotes, createSecurity, deleteSecurity, SecurityInUseError, setManualPrice } from './securities';
 import { getSetting } from './settings';
 import {
@@ -423,5 +435,149 @@ describe('options', () => {
       close_reason: 'EXPIRED',
     });
     expect((await cash(acc)).USD).toBe(-120);
+  });
+
+  const optionBase = (accountId: number, underlyingSecurityId: number) => ({
+    accountId, underlyingSecurityId, optionType: 'CALL' as const, side: 'BUY' as const, expiryDate: '2026-12-18',
+    strike: 76, delta: 0.4, iv: 30, quantity: 1, openDate: '2026-11-01', openPrice: 2,
+  });
+
+  it('keeps notes and remembers the last option commission', async () => {
+    const { acc, usd } = await setup();
+    const id = await createOption(env, { ...optionBase(acc, usd), notes: ' wheel ', openCommission: 1.25 });
+    expect((await loadOptions(db)).find((o) => o.id === id)?.notes).toBe('wheel');
+    expect(await getSetting(db, OPTION_LAST_COMMISSION)).toBe(1.25);
+    await closeOption(env, id, { date: '2026-11-05', price: 3, commission: 0.75 });
+    expect(await getSetting(db, OPTION_LAST_COMMISSION)).toBe(0.75);
+  });
+
+  it('reports validation issues with stable codes', async () => {
+    const { acc, usd } = await setup();
+    const err = await createOption(env, { ...optionBase(acc, usd), strike: 0, quantity: 0, openPrice: -1, expiryDate: '2026-13-01' }).catch((e) => e);
+    expect(err).toBeInstanceOf(ValidationError);
+    expect(Object.fromEntries((err as ValidationError).issues.map((i) => [i.path, i.code]))).toEqual({
+      strike: 'positive',
+      quantity: 'not_zero',
+      openPrice: 'not_negative',
+      expiryDate: 'invalid_date',
+    });
+    expect(optionIssues({ ...optionBase(acc, usd), closePrice: 1 })).toEqual([
+      expect.objectContaining({ path: 'closeDate', code: 'required' }),
+    ]);
+  });
+
+  // The clock says 2026-11-15 (also in Israel).
+  const status = async (id: number) =>
+    one('SELECT close_price, close_date, close_reason, close_commission FROM options WHERE id = ?', [id]);
+
+  it('expires at once an option saved with its expiry already past (create and edit)', async () => {
+    const { acc, usd } = await setup();
+    const id = await createOption(env, { ...optionBase(acc, usd), expiryDate: '2026-11-10', openCommission: 1 });
+    expect(await status(id)).toEqual({ close_price: 0, close_date: '2026-11-10', close_reason: 'EXPIRED', close_commission: 0 });
+    // Bought at 2: the whole premium is the loss.
+    expect((await cash(acc)).USD).toBe(-201);
+
+    const live = await createOption(env, optionBase(acc, usd));
+    expect((await status(live)).close_reason).toBeNull();
+    await updateOption(env, live, { ...optionBase(acc, usd), expiryDate: '2026-11-14' });
+    expect(await status(live)).toMatchObject({ close_reason: 'EXPIRED', close_date: '2026-11-14' });
+    // The expiry day itself is still live.
+    const today = await createOption(env, { ...optionBase(acc, usd), expiryDate: '2026-11-15', openDate: '2026-11-15' });
+    expect((await status(today)).close_reason).toBeNull();
+  });
+
+  it('expires at the open date when stored data has the expiry before it', async () => {
+    const { acc, usd } = await setup();
+    const id = await createOption(env, optionBase(acc, usd));
+    await db.exec("UPDATE options SET expiry_date = '2026-10-20' WHERE id = ?", [id]);
+    expect(await expireOptions(env, '2026-11-15')).toEqual([id]);
+    expect((await status(id)).close_date).toBe('2026-11-01');
+  });
+
+  it('checks the expiry and close dates against the open and expiry dates', async () => {
+    const { acc, usd } = await setup();
+    const codes = async (p: Promise<unknown>) => Object.fromEntries(((await p.catch((e) => e)) as ValidationError).issues.map((i) => [i.path, i.code]));
+    expect(await codes(createOption(env, { ...optionBase(acc, usd), expiryDate: '2026-10-31' }))).toEqual({ expiryDate: 'before_open' });
+    expect(optionIssues({ ...optionBase(acc, usd), closeDate: '2026-12-19', closePrice: 1 })).toEqual([
+      expect.objectContaining({ path: 'closeDate', code: 'after_expiry' }),
+    ]);
+    expect(optionIssues({ ...optionBase(acc, usd), closeDate: '2026-12-18', closePrice: 1 })).toEqual([]);
+
+    const id = await createOption(env, { ...optionBase(acc, usd), expiryDate: '2026-11-20' });
+    expect(await codes(closeOption(env, id, { date: '2026-11-21', price: 1 }))).toEqual({ closeDate: 'after_expiry' });
+    expect(await codes(closeOption(env, id, { date: '2026-10-31', price: 1 }))).toEqual({ closeDate: 'before_open' });
+    expect(await codes(closeOption(env, id, { date: '2026-11-20', price: 1, commission: -1 }))).toEqual({ closeCommission: 'not_negative' });
+    await closeOption(env, id, { date: '2026-11-20', price: 1 });
+    expect((await status(id)).close_reason).toBe('CLOSED');
+  });
+
+  it('accepts only a whole number of contracts', async () => {
+    const { acc, usd } = await setup();
+    for (const quantity of [1.5, 0.0000001, -0.4]) {
+      const err = (await createOption(env, { ...optionBase(acc, usd), quantity }).catch((e) => e)) as ValidationError;
+      expect(err.issues.map((i) => [i.path, i.code])).toEqual([['quantity', 'whole_contracts']]);
+    }
+    const sold = await createOption(env, { ...optionBase(acc, usd), side: 'SELL', quantity: -3 });
+    expect((await one('SELECT quantity FROM options WHERE id = ?', [sold])).quantity).toBe(-3);
+  });
+
+  it('refuses to reopen an option that expired while its form was open', async () => {
+    const { acc, usd } = await setup();
+    const id = await createOption(env, { ...optionBase(acc, usd), expiryDate: '2026-11-20' });
+    clock = new Date('2026-11-22T10:00:00Z');
+    await expireOptions(env, '2026-11-22');
+    const err = (await updateOption(env, id, { ...optionBase(acc, usd), expiryDate: '2026-11-20', notes: 'stale' }).catch((e) => e)) as ValidationError;
+    expect(err.issues).toEqual([expect.objectContaining({ path: '', code: 'stale_closed' })]);
+    expect((await status(id)).close_reason).toBe('EXPIRED');
+  });
+
+  it('keeps EXPIRED when the close price of an expired option is edited, and recomputes cash and P/L', async () => {
+    const { acc, usd } = await setup();
+    const id = await createOption(env, { ...optionBase(acc, usd), expiryDate: '2026-11-10' });
+    expect((await cash(acc)).USD).toBe(-200);
+    await updateOption(env, id, { ...optionBase(acc, usd), expiryDate: '2026-11-10', closeDate: '2026-11-10', closePrice: 0.5, closeCommission: 1 });
+    expect(await status(id)).toEqual({ close_price: 0.5, close_date: '2026-11-10', close_reason: 'EXPIRED', close_commission: 1 });
+    expect((await cash(acc)).USD).toBe(-151);
+    expect((await one('SELECT realised_pl FROM v_options WHERE id = ?', [id])).realised_pl).toBe(-151);
+  });
+
+  it('does not let an import overwrite the last option commission', async () => {
+    const { acc, usd } = await setup();
+    await createOption(env, { ...optionBase(acc, usd), openCommission: 2 });
+    await createOption(env, { ...optionBase(acc, usd), openCommission: 9 }, 'IMPORT');
+    expect(await getSetting(db, OPTION_LAST_COMMISSION)).toBe(2);
+  });
+
+  it('expires nothing when nothing is due', async () => {
+    const { acc, usd } = await setup();
+    await createOption(env, optionBase(acc, usd));
+    expect(await expireOptions(env, '2026-12-18')).toEqual([]);
+    expect(await expireOptions(env, '2026-12-18')).toEqual([]);
+  });
+
+  it('deletes a strategy: linked options stay, lose the link, and the audit log records it', async () => {
+    const { acc, usd } = await setup();
+    const wheel = await createStrategy(env, { name: 'Wheel', notes: 'puts then calls' });
+    await createStrategy(env, { name: 'Another' });
+    const a = await createOption(env, { ...optionBase(acc, usd), strategyId: wheel });
+    const b = await createOption(env, { ...optionBase(acc, usd), strategyId: wheel });
+    expect((await loadStrategies(db)).map((s) => s.name)).toEqual(['Another', 'Wheel']);
+    expect(await createStrategy(env, { name: 'Wheel' }).catch((e) => (e as ValidationError).issues[0]?.code)).toBe('duplicate');
+    // Uniqueness ignores case, on create and on rename.
+    expect(await createStrategy(env, { name: 'wHEEL' }).catch((e) => (e as ValidationError).issues[0]?.code)).toBe('duplicate');
+    const another = (await loadStrategies(db)).find((s) => s.name === 'Another')!.id;
+    expect(await updateStrategy(env, another, { name: 'WHEEL' }).catch((e) => (e as ValidationError).issues[0]?.code)).toBe('duplicate');
+    await updateStrategy(env, wheel, { name: 'WHEEL', notes: null });
+    await updateStrategy(env, wheel, { name: 'Wheel', notes: 'puts then calls' });
+
+    expect(await deleteStrategy(env, wheel)).toBe(2);
+    expect((await loadOptions(db)).filter((o) => o.id === a || o.id === b).map((o) => o.strategyId)).toEqual([null, null]);
+    const audit = await db.exec("SELECT table_name, row_id, action FROM audit_log WHERE (table_name = 'options' AND action = 'UPDATE') OR (table_name = 'option_strategies' AND action = 'DELETE') ORDER BY id");
+    expect(audit).toEqual([
+      { table_name: 'options', row_id: a, action: 'UPDATE' },
+      { table_name: 'options', row_id: b, action: 'UPDATE' },
+      { table_name: 'option_strategies', row_id: wheel, action: 'DELETE' },
+    ]);
+    expect((await loadStrategies(db)).map((s) => s.name)).toEqual(['Another']);
   });
 });

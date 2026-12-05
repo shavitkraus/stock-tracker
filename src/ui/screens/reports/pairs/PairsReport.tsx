@@ -532,10 +532,10 @@ function PairsFiltersBar({
           />
         </div>
 
-        <label className="flex w-full flex-col text-xs text-slate-600 sm:w-auto">
-          {t('ticker')}
+        <div className="flex w-full flex-col text-xs text-slate-600 sm:w-auto">
+          <span aria-hidden="true">{t('ticker')}</span>
           <SearchBox value={filters.ticker} onChange={(ticker) => patch({ ticker })} placeholder={t('tickerPlaceholder')} />
-        </label>
+        </div>
 
         <DateRangeFilter value={{ from: filters.from, to: filters.to }} onChange={(r) => patch({ from: r.from, to: r.to })} />
 

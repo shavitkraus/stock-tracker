@@ -92,6 +92,14 @@ export interface OptionPosition {
   closeCommission: number;
   closeReason: 'CLOSED' | 'EXPIRED' | null;
   strategyId: number | null;
+  notes: string | null;
+}
+
+/** A named group of options (SPEC_ADDENDUM §D.4). */
+export interface OptionStrategy {
+  id: number;
+  name: string;
+  notes: string | null;
 }
 
 /** "ALL" = every active account; a number = that account, active or not (spec §8.4). */

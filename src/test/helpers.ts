@@ -72,6 +72,7 @@ export function mkOption(p: Partial<OptionPosition>): OptionPosition {
     closeCommission: 0,
     closeReason: null,
     strategyId: null,
+    notes: null,
     ...p,
   };
 }
