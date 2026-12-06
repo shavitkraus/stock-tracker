@@ -114,6 +114,12 @@ export function App() {
       const { client, info } = await openDb();
       dbRef.current = client;
       await loadUiState(client);
+      // Development only: `?seed=test` fills an empty database with test data (src/dev/testData.ts).
+      if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('seed') === 'test') {
+        const { seedTestData } = await import('./dev/testData');
+        if (!(await seedTestData({ db: client }))) console.warn('Test data not added: the database already has accounts.');
+        window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+      }
       queryClient.clear();
       setState({ kind: 'ready', env: { db: client }, info });
     } catch (err) {
