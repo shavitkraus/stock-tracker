@@ -2,7 +2,9 @@
 // and from the option form ("New strategy").
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import type { OptionStrategy } from '../../../domain/types';
+import { ValidationError } from '../../../services/core';
 import { createStrategy, updateStrategy } from '../../../services/options';
 import { useWrite } from '../../app/env';
 import { Modal } from '../../components/Dialog';
@@ -25,6 +27,9 @@ export function StrategyDialog({
   const [notes, setNotes] = useState(strategy?.notes ?? '');
   const [localError, setLocalError] = useState<string | null>(null);
   const described = error ? describeError(error, t) : null;
+  // The name belongs to a built-in strategy (maybe hidden): offer a link to it.
+  const builtInIssue = error instanceof ValidationError ? error.issues.find((i) => i.code === 'duplicate_builtin') : undefined;
+  const builtInId = typeof builtInIssue?.params?.id === 'number' ? builtInIssue.params.id : null;
 
   async function save() {
     if (!name.trim()) {
@@ -73,6 +78,11 @@ export function StrategyDialog({
         <Field label={t('strategies.fields.name')} error={localError ?? described?.fields.name}>
           {(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} autoFocus data-testid="strategy-name" />}
         </Field>
+        {builtInId !== null && (
+          <Link to={`/options/strategies/${builtInId}`} className="text-sm text-blue-700 underline" onClick={onClose} data-testid="strategy-builtin-link">
+            {t('strategies.list.builtInLink')}
+          </Link>
+        )}
         <Field label={t('strategies.fields.notes')} error={described?.fields.notes}>
           {(p) => <Textarea {...p} value={notes} onChange={(e) => setNotes(e.target.value)} data-testid="strategy-notes" />}
         </Field>

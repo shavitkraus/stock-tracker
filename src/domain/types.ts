@@ -100,6 +100,10 @@ export interface OptionStrategy {
   id: number;
   name: string;
   notes: string | null;
+  /** Key of the built-in catalogue entry (strategyCatalog.ts); null for the owner's own strategies. */
+  catalogKey: string | null;
+  /** Shown in the Strategies list and the option form's strategy list. */
+  visible: boolean;
 }
 
 /** "ALL" = every active account; a number = that account, active or not (spec §8.4). */

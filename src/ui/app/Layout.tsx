@@ -29,6 +29,7 @@ import { formatShortDateTime } from '../format';
 import { useAppData, useEnv } from './env';
 import { useOptionExpiry } from './optionExpiry';
 import { useQuotes, useQuotesPolling } from './quotes';
+import { useStrategyCatalogSync } from './strategyCatalogSync';
 import { NavBadge, NotificationCentre, RemindersProvider, useBrowserNotifications } from './reminders';
 import { useUi } from './uiStore';
 
@@ -163,6 +164,7 @@ function Shell() {
   useQuotesPolling(env);
   const data = useAppData();
   useOptionExpiry(env, data !== undefined);
+  useStrategyCatalogSync(env, data !== undefined);
   const { accountFilter, setAccountFilter, language, setLanguage } = useUi();
   const [menuOpen, setMenuOpen] = useState(false);
 

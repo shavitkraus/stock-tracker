@@ -8,7 +8,7 @@ const securities = new Map([
   [1, { id: 1, name: 'Hewlett Packard Enterprise', ticker: 'HPE' }],
   [2, { id: 2, name: 'Nvidia', ticker: 'NVDA' }],
 ]);
-const strategy: OptionStrategy = { id: 7, name: 'Wheel', notes: null };
+const strategy: OptionStrategy = { id: 7, name: 'Wheel', notes: null, catalogKey: null, visible: true };
 const strategies = new Map([[7, strategy]]);
 const today = '2026-12-04';
 
@@ -111,7 +111,7 @@ describe('optionTotals', () => {
 
 describe('strategyRows', () => {
   it('counts and totals the options of each strategy over every account', () => {
-    const other: OptionStrategy = { id: 8, name: 'Empty', notes: 'x' };
+    const other: OptionStrategy = { id: 8, name: 'Empty', notes: 'x', catalogKey: null, visible: true };
     const options = [
       mkOption({ strategyId: 7, accountId: 1, quantity: 1, openPrice: 2, closePrice: 3, closeDate: '2026-11-10', closeReason: 'CLOSED' }),
       mkOption({ strategyId: 7, accountId: 2, side: 'SELL', quantity: -1, openPrice: 1 }),

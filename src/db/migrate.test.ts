@@ -1,7 +1,7 @@
 import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
 import { describe, expect, it } from 'vitest';
 import { execOn, execScript } from './executor';
-import { LATEST_SCHEMA_VERSION, migrate, needsUpgrade } from './migrate';
+import { LATEST_SCHEMA_VERSION, MIGRATIONS, migrate, needsUpgrade } from './migrate';
 
 describe('migrate', () => {
   it('upgrades a database created by the M0 spike and keeps its settings', async () => {
@@ -20,6 +20,37 @@ describe('migrate', () => {
     expect(execOn(db, "SELECT COUNT(*) AS n FROM sqlite_schema WHERE name = 'transactions'")[0]?.n).toBe(1);
     // Running again is a no-op.
     expect(migrate(target)).toBe(LATEST_SCHEMA_VERSION);
+  });
+
+  it('002 adds the catalogue key (unique when set) and visibility to strategies of a version-1 database', async () => {
+    const sqlite3 = await sqlite3InitModule();
+    const db = new sqlite3.oo1.DB(':memory:');
+    const target = {
+      userVersion: () => Number(execOn(db, 'PRAGMA user_version')[0]?.user_version ?? 0),
+      script: (sql: string) => execScript(db, sql),
+    };
+    // A database at version 1 with one strategy of the owner's.
+    const v1 = MIGRATIONS.find((m) => m.version === 1)!;
+    execScript(db, v1.sql);
+    execScript(db, 'PRAGMA user_version = 1');
+    db.exec("INSERT INTO option_strategies (name, notes, created_at, updated_at) VALUES ('Wheel', 'mine', 'x', 'x')");
+    expect(needsUpgrade(1)).toBe(LATEST_SCHEMA_VERSION > 1);
+
+    migrate(target);
+    expect(target.userVersion()).toBe(LATEST_SCHEMA_VERSION);
+    // The existing row is kept, visible and custom.
+    expect(execOn(db, 'SELECT name, notes, catalog_key, visible FROM option_strategies')).toEqual([
+      { name: 'Wheel', notes: 'mine', catalog_key: null, visible: 1 },
+    ]);
+    // Any number of custom rows (null key); a catalogue key at most once; visible is 0 or 1.
+    db.exec("INSERT INTO option_strategies (name, created_at, updated_at) VALUES ('Other', 'x', 'x')");
+    db.exec("INSERT INTO option_strategies (name, catalog_key, created_at, updated_at) VALUES ('Long Call', 'long-call', 'x', 'x')");
+    expect(() =>
+      db.exec("INSERT INTO option_strategies (name, catalog_key, created_at, updated_at) VALUES ('Long Call 2', 'long-call', 'x', 'x')"),
+    ).toThrow(/UNIQUE/);
+    expect(() => db.exec("UPDATE option_strategies SET visible = 2 WHERE name = 'Other'")).toThrow(/CHECK/);
+    db.exec("UPDATE option_strategies SET visible = 0 WHERE name = 'Other'");
+    expect(execOn(db, "SELECT visible FROM option_strategies WHERE name = 'Other'")[0]?.visible).toBe(0);
   });
 
   it('refuses a database from a newer app version', async () => {

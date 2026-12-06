@@ -177,7 +177,10 @@
     "not_negative": "Must not be negative",
     "invalid_date": "Invalid date",
     "invalid_time": "Invalid time (HH:mm)",
-    "number": "Enter a number"
+    "number": "Enter a number",
+    "duplicate_builtin": "A built-in strategy has this name (it may be hidden). Use it, or choose another name.",
+    "catalog_rename": "A built-in strategy keeps its name",
+    "catalog_delete": "A built-in strategy cannot be deleted. Hide it instead (untick \"Show\")."
   },
   "placeholder": {
     "title": "This screen is built in {{milestone}}",

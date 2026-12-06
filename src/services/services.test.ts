@@ -1,5 +1,5 @@
 // Service and repository tests against in-memory SQLite (same schema and migrations as the app).
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DbClient } from '../db/client';
 import { LATEST_SCHEMA_VERSION } from '../db/migrate';
 import { openMemoryDb } from '../db/testing/memoryDb';
@@ -13,13 +13,22 @@ import {
   createOption,
   createStrategy,
   deleteStrategy,
+  dismissStrategyLinkNotice,
   expireOptions,
+  planCatalogSync,
+  strategyLinkNotice,
+  isCatalogStrategy,
   loadStrategies,
   OPTION_LAST_COMMISSION,
   optionIssues,
+  setStrategiesVisible,
+  setStrategyVisible,
+  syncStrategyCatalog,
   updateOption,
   updateStrategy,
+  updateStrategyNotes,
 } from './options';
+import { STRATEGY_CATALOG } from '../domain/strategyCatalog';
 import { applyQuotes, createSecurity, deleteSecurity, SecurityInUseError, setManualPrice } from './securities';
 import { getSetting } from './settings';
 import {
@@ -579,5 +588,126 @@ describe('options', () => {
       { table_name: 'option_strategies', row_id: wheel, action: 'DELETE' },
     ]);
     expect((await loadStrategies(db)).map((s) => s.name)).toEqual(['Another']);
+  });
+});
+
+describe('strategy catalogue', () => {
+  const first = STRATEGY_CATALOG[0]!;
+  const optionBase = (accountId: number, underlyingSecurityId: number) => ({
+    accountId, underlyingSecurityId, optionType: 'CALL' as const, side: 'BUY' as const, expiryDate: '2026-12-18',
+    strike: 76, delta: 0.4, iv: 30, quantity: 1, openDate: '2026-11-01', openPrice: 2,
+  });
+  const auditCount = async () => Number((await one('SELECT COUNT(*) AS n FROM audit_log')).n);
+
+  it('inserts one visible row per catalogue entry, audited, and is idempotent with no write the second time', async () => {
+    expect(await syncStrategyCatalog(env)).toEqual({ changed: STRATEGY_CATALOG.length, linked: [], skipped: [] });
+    const rows = await loadStrategies(db);
+    expect(rows).toHaveLength(STRATEGY_CATALOG.length);
+    expect(await strategyLinkNotice(db)).toEqual([]);
+    for (const c of STRATEGY_CATALOG) {
+      expect(rows.find((r) => r.catalogKey === c.key)).toMatchObject({ name: c.name, visible: true, notes: null });
+    }
+    const audited = await auditCount();
+    expect(audited).toBe(STRATEGY_CATALOG.length);
+    const changesBefore = Number((await one('SELECT total_changes() AS n')).n);
+    expect((await syncStrategyCatalog(env)).changed).toBe(0);
+    expect(await auditCount()).toBe(audited);
+    expect(Number((await one('SELECT total_changes() AS n')).n)).toBe(changesBefore);
+  });
+
+  it('attaches the key to an existing row with the same name (any case) and keeps its name, notes and options', async () => {
+    const { acc, usd } = await setup();
+    const mine = await createStrategy(env, { name: first.name.toUpperCase(), notes: 'my notes' });
+    const opt = await createOption(env, { ...optionBase(acc, usd), strategyId: mine });
+    expect(await syncStrategyCatalog(env)).toEqual({ changed: STRATEGY_CATALOG.length, linked: [first.name.toUpperCase()], skipped: [] });
+    const rows = await loadStrategies(db);
+    expect(rows).toHaveLength(STRATEGY_CATALOG.length);
+    // The notice lists the linked name until dismissed.
+    expect(await strategyLinkNotice(db)).toEqual([first.name.toUpperCase()]);
+    await dismissStrategyLinkNotice(env);
+    expect(await strategyLinkNotice(db)).toEqual([]);
+    expect(rows.find((r) => r.id === mine)).toMatchObject({ name: first.name.toUpperCase(), notes: 'my notes', catalogKey: first.key, visible: true });
+    expect((await loadOptions(db)).find((o) => o.id === opt)?.strategyId).toBe(mine);
+    expect(await one("SELECT action FROM audit_log WHERE table_name = 'option_strategies' AND row_id = ? ORDER BY id DESC LIMIT 1", [mine])).toEqual({ action: 'UPDATE' });
+  });
+
+  it('only adds entries that are missing, e.g. new ones in a later version', async () => {
+    expect((await syncStrategyCatalog(env, [{ key: 'k-one', name: 'One' }])).changed).toBe(1);
+    expect((await syncStrategyCatalog(env, [{ key: 'k-one', name: 'One renamed' }, { key: 'k-two', name: 'Two' }])).changed).toBe(1);
+    expect((await loadStrategies(db)).map((s) => [s.name, s.catalogKey])).toEqual([
+      ['One', 'k-one'],
+      ['Two', 'k-two'],
+    ]);
+  });
+
+  it('re-links a row whose key left the catalogue, by name', async () => {
+    await syncStrategyCatalog(env, [{ key: 'old-key', name: 'Spread' }]);
+    const id = (await loadStrategies(db))[0]!.id;
+    expect(await syncStrategyCatalog(env, [{ key: 'new-key', name: 'spread' }])).toEqual({ changed: 1, linked: ['Spread'], skipped: [] });
+    expect((await loadStrategies(db)).map((s) => [s.id, s.name, s.catalogKey])).toEqual([[id, 'Spread', 'new-key']]);
+  });
+
+  it('skips an entry whose name belongs to another catalogue row, warns, and opens no write for it', async () => {
+    await syncStrategyCatalog(env, [{ key: 'a', name: 'Same' }]);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const catalog = [{ key: 'a', name: 'Same' }, { key: 'b', name: 'SAME' }];
+    const changesBefore = Number((await one('SELECT total_changes() AS n')).n);
+    expect(await planCatalogSync(db, catalog)).toEqual([{ kind: 'skip', key: 'b', name: 'SAME' }]);
+    expect(await syncStrategyCatalog(env, catalog)).toEqual({ changed: 0, linked: [], skipped: ['b'] });
+    expect(Number((await one('SELECT total_changes() AS n')).n)).toBe(changesBefore);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
+  it('says when a new name belongs to a built-in strategy, even a hidden one', async () => {
+    await syncStrategyCatalog(env);
+    const cat = (await loadStrategies(db)).find((s) => s.catalogKey === first.key)!;
+    await setStrategyVisible(env, cat.id, false);
+    const issue = await createStrategy(env, { name: first.name.toLowerCase() }).catch((e) => (e as ValidationError).issues[0]);
+    expect(issue).toMatchObject({ path: 'name', code: 'duplicate_builtin', params: { id: cat.id } });
+    const mine = await createStrategy(env, { name: 'Mine' });
+    expect(await updateStrategy(env, mine, { name: first.name }).catch((e) => (e as ValidationError).issues[0]?.code)).toBe('duplicate_builtin');
+    await createStrategy(env, { name: 'Other' });
+    expect(await createStrategy(env, { name: 'other' }).catch((e) => (e as ValidationError).issues[0]?.code)).toBe('duplicate');
+  });
+
+  it('shows and hides strategies; only changed rows are written', async () => {
+    await syncStrategyCatalog(env);
+    const custom = await createStrategy(env, { name: 'My own' });
+    const cat = (await loadStrategies(db)).find((s) => s.catalogKey === first.key)!.id;
+    await setStrategyVisible(env, cat, false);
+    expect((await loadStrategies(db)).find((s) => s.id === cat)?.visible).toBe(false);
+    const before = await auditCount();
+    expect(await setStrategiesVisible(env, [cat, custom], false)).toBe(1);
+    expect(await auditCount()).toBe(before + 1);
+    expect((await loadStrategies(db)).filter((s) => !s.visible).map((s) => s.id).sort()).toEqual([cat, custom].sort());
+    expect(await setStrategiesVisible(env, [cat, custom], true)).toBe(2);
+    // Sync never shows a hidden row again.
+    await setStrategyVisible(env, cat, false);
+    expect((await syncStrategyCatalog(env)).changed).toBe(0);
+    expect((await loadStrategies(db)).find((s) => s.id === cat)?.visible).toBe(false);
+    await expect(setStrategyVisible(env, 9999, true)).rejects.toThrow('not found');
+  });
+
+  it('refuses to delete or rename a catalogue strategy, but edits its notes; custom ones keep rename and delete', async () => {
+    await syncStrategyCatalog(env);
+    const cat = (await loadStrategies(db)).find((s) => s.catalogKey === first.key)!;
+    const code = (e: unknown) => (e as ValidationError).issues[0]?.code;
+    expect(await deleteStrategy(env, cat.id).catch(code)).toBe('catalog_delete');
+    expect(await updateStrategy(env, cat.id, { name: `${cat.name} x` }).catch(code)).toBe('catalog_rename');
+    await updateStrategy(env, cat.id, { name: cat.name, notes: 'note A' });
+    expect((await loadStrategies(db)).find((s) => s.id === cat.id)?.notes).toBe('note A');
+    await updateStrategyNotes(env, cat.id, '  note B  ');
+    expect((await loadStrategies(db)).find((s) => s.id === cat.id)).toMatchObject({ name: cat.name, notes: 'note B' });
+    await updateStrategyNotes(env, cat.id, '   ');
+    expect((await loadStrategies(db)).find((s) => s.id === cat.id)?.notes).toBeNull();
+    expect(isCatalogStrategy(cat)).toBe(true);
+
+    const custom = await createStrategy(env, { name: 'Mine' });
+    await updateStrategy(env, custom, { name: 'Mine 2' });
+    expect(await deleteStrategy(env, custom)).toBe(0);
+    // A key no longer in the catalogue counts as custom.
+    expect(isCatalogStrategy({ catalogKey: 'no-such-key' })).toBe(false);
+    expect(isCatalogStrategy({ catalogKey: null })).toBe(false);
   });
 });

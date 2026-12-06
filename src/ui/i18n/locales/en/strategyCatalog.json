@@ -1,0 +1,272 @@
+{
+  "level": {
+    "NOVICE": "Novice",
+    "INTERMEDIATE": "Intermediate",
+    "ADVANCED": "Advanced",
+    "EXPERT": "Expert"
+  },
+  "group": {
+    "basic": "Basic",
+    "income": "Income",
+    "other": "Other",
+    "creditSpreads": "Credit spreads",
+    "neutral": "Neutral",
+    "calendarSpreads": "Calendar spreads",
+    "debitSpreads": "Debit spreads",
+    "directional": "Big move",
+    "naked": "Naked",
+    "ratioSpreads": "Ratio spreads",
+    "ladders": "Ladders",
+    "synthetic": "Synthetic",
+    "arbitrage": "Combos"
+  },
+  "bias": {
+    "BULLISH": "Bullish",
+    "BEARISH": "Bearish",
+    "NEUTRAL": "Neutral",
+    "VOLATILITY": "Volatility",
+    "INCOME": "Income"
+  },
+  "risk": {
+    "limitedProfit": "Limited profit",
+    "unlimitedProfit": "Unlimited profit",
+    "largeProfit": "Large profit – up to a stock price of 0",
+    "limitedLoss": "Limited loss",
+    "unlimitedLoss": "Unlimited loss",
+    "largeLoss": "Large loss – down to a stock price of 0"
+  },
+  "strategy": {
+    "long-call": {
+      "summary": "For a clear bullish view. You buy a call at A and pay the premium up front. Above A plus the premium every dollar of rise is profit, with no ceiling; if the stock is below A at expiry the whole premium is lost. Time decay works against the position every day, and a drop in IV lowers the call's value even if the stock does not move.",
+      "legs": "Buy a call at A"
+    },
+    "long-put": {
+      "summary": "For a clear bearish view, or as a hedge. You buy a put at A. Below A minus the premium the profit grows as the stock falls, up to the point where the stock reaches zero; if the stock is above A at expiry the whole premium is lost. Like any bought option, it loses value with time and with falling IV.",
+      "legs": "Buy a put at A"
+    },
+    "covered-call": {
+      "summary": "For shares you own when you expect a flat or slowly rising price. You hold 100 shares and sell a call at A above the current price, collecting the premium. The premium cushions a small drop and adds income, but you give up any gain above A: if the stock is above A at expiry the shares are called away at A. The downside of the shares remains almost in full.",
+      "legs": "Buy 100 shares · Sell a call at A"
+    },
+    "cash-secured-put": {
+      "summary": "For a stock you would like to buy at a lower price. You sell a put at A below the current price and set aside enough cash to buy 100 shares at A. If the stock stays above A the premium is your profit; if it falls below A you are assigned and buy the shares at A, with the premium lowering the effective cost. The risk is a sharp fall: the loss grows down to a stock price of zero, offset only by the premium.",
+      "legs": "Sell a put at A · Hold cash to buy 100 shares at A"
+    },
+    "protective-put": {
+      "summary": "Insurance for shares you hold, keeping the upside while capping a fall. You own 100 shares and buy a put at A, usually a little below the current price. Below A the put offsets the fall in the shares, so the loss is limited to the drop to A plus the premium; above that the shares keep all their upside, minus the premium. The cost of the insurance is the premium, which is lost if the stock does not fall.",
+      "legs": "Buy 100 shares · Buy a put at A"
+    },
+    "bull-put-spread": {
+      "summary": "For a neutral-to-bullish view. You sell a put at B and buy a cheaper put at A below it, receiving a net credit. If the stock stays above B at expiry both puts expire and the credit is the profit; below A the loss is capped at the distance between the strikes minus the credit. Time decay helps the position; the short put can be assigned early if it goes deep in the money.",
+      "legs": "Buy a put at A · Sell a put at B"
+    },
+    "bear-call-spread": {
+      "summary": "For a neutral-to-bearish view. You sell a call at A and buy a cheaper call at B above it, receiving a net credit. If the stock stays below A at expiry both calls expire and the credit is the profit; above B the loss is capped at the distance between the strikes minus the credit. Time decay helps; watch for early assignment on the short call, especially before an ex-dividend date.",
+      "legs": "Sell a call at A · Buy a call at B"
+    },
+    "iron-butterfly": {
+      "summary": "For a stock you expect to finish very close to one price. You sell a put and a call at the same middle strike B and buy a put at A and a call at C as protection, receiving a large net credit. The maximum profit comes if the stock closes exactly at B and shrinks as it moves away; beyond A or C the loss is capped at the wing width minus the credit. Time decay and falling IV help; a sharp move in either direction hurts.",
+      "legs": "Buy a put at A · Sell a put at B · Sell a call at B · Buy a call at C"
+    },
+    "iron-condor": {
+      "summary": "For a stock you expect to stay within a range. You sell a put at B and a call at C, and buy a put at A and a call at D further out as protection, receiving a net credit. If the stock stays between B and C at expiry everything expires and you keep the credit; beyond A or D the loss is capped at the width of one spread minus the credit. Time decay and falling IV help; a breakout from the range is the main risk.",
+      "legs": "Buy a put at A · Sell a put at B · Sell a call at C · Buy a call at D"
+    },
+    "long-put-butterfly": {
+      "summary": "For a stock you expect to finish near B. You buy a put at A, sell two puts at B and buy a put at C, with equal distances between the strikes, for a small net debit. The profit peaks at B, where it equals the distance between the strikes minus the debit; outside A–C the loss is limited to the debit. It is cheap, but the stock has to land close to B, and most of the gain builds up only near expiry.",
+      "legs": "Buy a put at A · Sell 2 puts at B · Buy a put at C"
+    },
+    "long-call-butterfly": {
+      "summary": "For a stock you expect to finish near B. You buy a call at A, sell two calls at B and buy a call at C, with equal distances between the strikes, for a small net debit. The profit peaks at B, where it equals the distance between the strikes minus the debit; outside A–C the loss is limited to the debit. The payoff matches the put version; the choice between them usually comes down to which prices are better.",
+      "legs": "Buy a call at A · Sell 2 calls at B · Buy a call at C"
+    },
+    "calendar-call-spread": {
+      "summary": "For a stock you expect to stay near A for now. You sell a near-expiry call at A and buy a later-expiry call at the same strike, for a net debit. The near call loses value faster, so the spread is worth the most if the stock is at A when the near call expires; a large move either way shrinks it toward zero, and the most you can lose is the debit. A rise in IV usually helps, since the far call is more sensitive to it.",
+      "legs": "Sell a near-expiry call at A · Buy a far-expiry call at A"
+    },
+    "calendar-put-spread": {
+      "summary": "For a stock you expect to stay near A for now. You sell a near-expiry put at A and buy a later-expiry put at the same strike, for a net debit. The near put loses value faster, so the spread is worth the most if the stock is at A when the near put expires; a large move either way shrinks it toward zero, and the most you can lose is the debit. A rise in IV usually helps, since the far put is more sensitive to it.",
+      "legs": "Sell a near-expiry put at A · Buy a far-expiry put at A"
+    },
+    "diagonal-call-spread": {
+      "summary": "For a moderately bullish view over time. You buy a far-expiry call at A (at or in the money) and sell a near-expiry call at B above it, for a net debit; it behaves like a covered call that uses the long call instead of shares. The best result is a rise toward B by the near expiry, after which you can sell another near call. A sharp rise above B caps the gain and a fall reduces the value of the long call; the most you can lose is the debit.",
+      "legs": "Buy a far-expiry call at A · Sell a near-expiry call at B"
+    },
+    "diagonal-put-spread": {
+      "summary": "For a moderately bearish view over time. You buy a far-expiry put at B (at or in the money) and sell a near-expiry put at A below it, for a net debit. The best result is a drift down toward A by the near expiry, after which you can sell another near put against the long put. A sharp fall below A caps the gain and a rise reduces the value of the long put; the most you can lose is the debit.",
+      "legs": "Sell a near-expiry put at A · Buy a far-expiry put at B"
+    },
+    "bull-call-spread": {
+      "summary": "For a moderately bullish view at a lower cost than a plain call. You buy a call at A and sell a call at B above it, for a net debit. The profit is capped at the distance between the strikes minus the debit, reached above B; below A the loss is limited to the debit. Selling the upper call cuts the cost and the effect of time decay, at the price of giving up gains above B.",
+      "legs": "Buy a call at A · Sell a call at B"
+    },
+    "bear-put-spread": {
+      "summary": "For a moderately bearish view at a lower cost than a plain put. You buy a put at B and sell a put at A below it, for a net debit. The profit is capped at the distance between the strikes minus the debit, reached below A; above B the loss is limited to the debit. Selling the lower put cuts the cost and the effect of time decay, at the price of giving up gains below A.",
+      "legs": "Sell a put at A · Buy a put at B"
+    },
+    "inverse-iron-butterfly": {
+      "summary": "For an expected big move when the direction is unclear. You buy a put and a call at the middle strike B and sell a put at A and a call at C to lower the cost, for a net debit. The loss is largest if the stock closes exactly at B; the profit grows as it moves away and is capped beyond A or C at the wing width minus the debit. It is cheaper than a straddle but its gains are capped, and time decay works against it.",
+      "legs": "Sell a put at A · Buy a put at B · Buy a call at B · Sell a call at C"
+    },
+    "inverse-iron-condor": {
+      "summary": "For an expected move out of a range, in either direction. You buy a put at B and a call at C, and sell a put at A and a call at D further out, for a net debit. If the stock stays between B and C you lose the debit; beyond A or D the profit is capped at the width of one spread minus the debit. Time decay works against the position, so the move needs to come soon.",
+      "legs": "Sell a put at A · Buy a put at B · Buy a call at C · Sell a call at D"
+    },
+    "short-put-butterfly": {
+      "summary": "For an expected move away from B, in either direction. You sell a put at A, buy two puts at B and sell a put at C, with equal distances between the strikes, for a small net credit. If the stock ends below A or above C you keep the credit; the loss is largest at B, where it equals the distance between the strikes minus the credit. The profit is small relative to the risk, and time decay works against the position while the stock stays near B.",
+      "legs": "Sell a put at A · Buy 2 puts at B · Sell a put at C"
+    },
+    "short-call-butterfly": {
+      "summary": "For an expected move away from B, in either direction. You sell a call at A, buy two calls at B and sell a call at C, with equal distances between the strikes, for a small net credit. If the stock ends below A or above C you keep the credit; the loss is largest at B, where it equals the distance between the strikes minus the credit. The profit is small relative to the risk, and time decay works against the position while the stock stays near B.",
+      "legs": "Sell a call at A · Buy 2 calls at B · Sell a call at C"
+    },
+    "straddle": {
+      "summary": "For an expected big move, such as around earnings, when the direction is unclear. You buy a put and a call at the same strike A, usually at the money, paying both premiums. The profit grows as the stock moves away from A by more than the total premium, with no ceiling on the upside; if it ends at A both premiums are lost. Time decay is costly, and IV often drops right after the expected event, so the move has to be larger than the market already priced in.",
+      "legs": "Buy a put at A · Buy a call at A"
+    },
+    "strangle": {
+      "summary": "For an expected big move in either direction, at a lower cost than a straddle. You buy a put at A and a call at B, both out of the money, paying both premiums. The profit grows once the stock moves beyond A or B by more than the total premium; between A and B at expiry both premiums are lost. It needs a larger move than a straddle, and time decay and falling IV work against it.",
+      "legs": "Buy a put at A · Buy a call at B"
+    },
+    "collar": {
+      "summary": "For shares you hold when you want to protect a gain at little or no cost. You own 100 shares, buy a put at A below the price and sell a call at B above it; the call premium pays for most or all of the put. The result is locked between A and B: the loss is limited below A and the gain is capped above B. If the stock rises above B the shares may be called away.",
+      "legs": "Buy 100 shares · Buy a put at A · Sell a call at B"
+    },
+    "short-put": {
+      "summary": "For a neutral-to-bullish view, collecting premium on margin rather than with cash set aside. You sell a put at A, usually out of the money. If the stock stays above A you keep the premium; below A the loss grows with every dollar of fall, and if the stock goes to zero it is the whole strike minus the premium. The margin requirement can jump in a sell-off, and you can be assigned the shares at any time.",
+      "legs": "Sell a put at A"
+    },
+    "short-call": {
+      "summary": "For a neutral-to-bearish view, collecting premium without owning the shares. You sell a call at A, usually out of the money. If the stock stays below A you keep the premium; above A the loss grows with every dollar of rise and has no limit. This is one of the riskiest positions: a gap up, a takeover bid or a short squeeze can cause large losses, and early assignment leaves you short the shares.",
+      "legs": "Sell a call at A"
+    },
+    "short-straddle": {
+      "summary": "For a stock you expect to stay very close to A, typically when IV is high. You sell a put and a call at the same strike A and collect both premiums. The maximum profit is the total premium, if the stock closes exactly at A; beyond A plus or minus the premium you lose, without limit on the upside and down to a stock price of zero on the downside. Time decay and falling IV help, but a sharp move can cause large losses.",
+      "legs": "Sell a put at A · Sell a call at A"
+    },
+    "short-strangle": {
+      "summary": "For a stock you expect to stay within a range, typically when IV is high. You sell a put at A and a call at B, both out of the money, and collect both premiums. Between A and B at expiry you keep the full premium; once the stock moves beyond them by more than the premium the loss grows, without limit on the upside and down to a stock price of zero on the downside. Its profit zone is wider than a short straddle's but it collects less, and a large move can be costly.",
+      "legs": "Sell a put at A · Sell a call at B"
+    },
+    "long-call-condor": {
+      "summary": "For a stock you expect to stay within a range, with limited risk. You buy a call at A, sell calls at B and C, and buy a call at D, with equal distances A–B and C–D, for a net debit. Between B and C at expiry the profit is at its maximum, the A–B distance minus the debit; below A or above D the loss is limited to the debit. It is like an iron condor built from calls only, paid as a debit instead of received as a credit.",
+      "legs": "Buy a call at A · Sell a call at B · Sell a call at C · Buy a call at D"
+    },
+    "long-put-condor": {
+      "summary": "For a stock you expect to stay within a range, with limited risk. You buy a put at A, sell puts at B and C, and buy a put at D, with equal distances A–B and C–D, for a net debit. Between B and C at expiry the profit is at its maximum, the A–B distance minus the debit; below A or above D the loss is limited to the debit. It is like an iron condor built from puts only, paid as a debit instead of received as a credit.",
+      "legs": "Buy a put at A · Sell a put at B · Sell a put at C · Buy a put at D"
+    },
+    "call-ratio-backspread": {
+      "summary": "For an expected strong rise. You sell one call at A and buy two calls at B above it, usually for a small net credit or debit. A big rise brings unlimited profit thanks to the extra long call; if the stock ends below A you keep the small credit (or lose the small debit). The worst case is a modest rise that ends exactly at B, where the loss is the distance between the strikes minus the credit.",
+      "legs": "Sell a call at A · Buy 2 calls at B"
+    },
+    "put-broken-wing": {
+      "summary": "A put butterfly with a wider lower wing, for a neutral-to-bullish view. You buy a put at A, sell two puts at B and buy a put at C, where A is further from B than C is; it is often opened for a small credit. Above C you keep the credit and the profit peaks at B; the risk is on the downside, where below A the loss is capped at the difference between the two wing widths minus the credit. Unlike a regular butterfly, there is no risk if the stock rises.",
+      "legs": "Buy a put at A · Sell 2 puts at B · Buy a put at C"
+    },
+    "inverse-call-broken-wing": {
+      "summary": "The short version of the call broken-wing butterfly, for a bullish view that expects a clear move up. You sell a call at A, buy two calls at B and sell a call at C, where C is further from B than A is, usually for a small debit. Above C the profit is capped at the difference between the wing widths minus the debit; the loss is largest if the stock closes at B, and below A you lose only the debit. It wins on a strong rise and loses most on a small one.",
+      "legs": "Sell a call at A · Buy 2 calls at B · Sell a call at C"
+    },
+    "put-ratio-backspread": {
+      "summary": "For an expected sharp fall. You sell one put at B and buy two puts at A below it, for a small net credit or debit. A big fall brings a large profit that keeps growing down to a stock price of zero; above B you keep the credit or lose the small debit. The worst case is a modest fall that ends exactly at A, where the loss is the distance between the strikes plus the debit (or minus the credit).",
+      "legs": "Buy 2 puts at A · Sell a put at B"
+    },
+    "call-broken-wing": {
+      "summary": "A call butterfly with a wider upper wing, for a neutral-to-bearish view. You buy a call at A, sell two calls at B and buy a call at C, where C is further from B than A is; it is often opened for a small credit. Below A you keep the credit and the profit peaks at B; the risk is on the upside, where above C the loss is capped at the difference between the two wing widths minus the credit. Unlike a regular butterfly, there is no risk if the stock falls.",
+      "legs": "Buy a call at A · Sell 2 calls at B · Buy a call at C"
+    },
+    "inverse-put-broken-wing": {
+      "summary": "The short version of the put broken-wing butterfly, for a bearish view that expects a clear move down. You sell a put at A, buy two puts at B and sell a put at C, where A is further from B than C is, usually for a small debit. Below A the profit is capped at the difference between the wing widths minus the debit; the loss is largest if the stock closes at B, and above C you lose only the debit. It wins on a strong fall and loses most on a small one.",
+      "legs": "Sell a put at A · Buy 2 puts at B · Sell a put at C"
+    },
+    "covered-short-straddle": {
+      "summary": "An aggressive income strategy on shares you own. You hold 100 shares and sell a put and a call at the same strike A, collecting both premiums. Above A the shares are called away and the profit is capped at the premium plus any rise up to A; below A the put can be assigned and you buy another 100 shares, so a fall hurts twice as fast. The premium is large, but so is the downside, and the second lot of shares needs cash or margin.",
+      "legs": "Buy 100 shares · Sell a put at A · Sell a call at A"
+    },
+    "covered-short-strangle": {
+      "summary": "An income strategy on shares you own, with more room than the covered short straddle. You hold 100 shares, sell a put at A below the price and a call at B above it, collecting both premiums. Above B the shares are called away and the profit is capped; below A the put can be assigned and you buy another 100 shares, so the loss grows twice as fast. It suits someone who is happy to sell at B and to buy more at A.",
+      "legs": "Buy 100 shares · Sell a put at A · Sell a call at B"
+    },
+    "short-call-condor": {
+      "summary": "For an expected move out of a range, with limited risk. You sell a call at A, buy calls at B and C, and sell a call at D, for a net credit. Below A or above D you keep the credit; between B and C the loss is at its maximum, the A–B distance minus the credit. The profit is small and capped in both directions, and time decay works against the position while the stock stays in the range.",
+      "legs": "Sell a call at A · Buy a call at B · Buy a call at C · Sell a call at D"
+    },
+    "short-put-condor": {
+      "summary": "For an expected move out of a range, with limited risk. You sell a put at A, buy puts at B and C, and sell a put at D, for a net credit. Below A or above D you keep the credit; between B and C the loss is at its maximum, the A–B distance minus the credit. The profit is small and capped in both directions, and time decay works against the position while the stock stays in the range.",
+      "legs": "Sell a put at A · Buy a put at B · Buy a put at C · Sell a put at D"
+    },
+    "bull-call-ladder": {
+      "summary": "A bull call spread with an extra short call above it, for a view that the stock will rise a little but not much. You buy a call at A and sell calls at B and C, which lowers the cost or even turns it into a credit. The profit peaks between B and C; below A you lose only the small debit, but above C the extra short call makes the loss unlimited. It suits a capped rise and needs close watching if the stock rallies.",
+      "legs": "Buy a call at A · Sell a call at B · Sell a call at C"
+    },
+    "bear-call-ladder": {
+      "summary": "The reverse of the bull call ladder, for a view that the stock will either stay low or rise strongly. You sell a call at A and buy calls at B and C, usually for a small credit. Below A you keep the credit, the loss is largest between B and C, and above C the extra long call brings unlimited profit. It loses when the stock rises only moderately.",
+      "legs": "Sell a call at A · Buy a call at B · Buy a call at C"
+    },
+    "bull-put-ladder": {
+      "summary": "A bull put spread with an extra long put further below, for a view that the stock will either hold up or fall sharply. You sell a put at C and buy puts at B and A, usually for a small credit or debit. Above C you keep the credit, the loss is largest between A and B, and below A the extra long put brings a profit that keeps growing as the stock falls toward zero. It loses when the stock falls only moderately.",
+      "legs": "Buy a put at A · Buy a put at B · Sell a put at C"
+    },
+    "bear-put-ladder": {
+      "summary": "A bear put spread with an extra short put below it, for a view that the stock will fall a little but not much. You buy a put at C and sell puts at B and A, which lowers the cost or even turns it into a credit. The profit peaks between A and B; above C you lose only the small debit, but below A the extra short put brings losses that grow down to a stock price of zero. It suits a limited fall and needs close watching in a sell-off.",
+      "legs": "Sell a put at A · Sell a put at B · Buy a put at C"
+    },
+    "jade-lizard": {
+      "summary": "For a neutral-to-bullish view with no upside risk. You sell a put at A, and above the price sell a call at B and buy a call at C. The total credit is at least the width of the call spread, so even a big rise leaves a small profit. The full credit is kept between A and B; the risk is on the downside, as with a short put, once the stock falls below A minus the credit.",
+      "legs": "Sell a put at A · Sell a call at B · Buy a call at C"
+    },
+    "reverse-jade-lizard": {
+      "summary": "The mirror of the jade lizard, for a neutral-to-bearish view with no downside risk. You sell a call at C, and below the price sell a put at B and buy a put at A. The total credit is at least the width of the put spread, so even a big fall leaves a small profit. The full credit is kept between B and C; the risk is on the upside, as with a naked call, once the stock rises above C plus the credit, and that loss is unlimited.",
+      "legs": "Buy a put at A · Sell a put at B · Sell a call at C"
+    },
+    "call-ratio-spread": {
+      "summary": "For a view that the stock will rise moderately toward B and not much beyond. You buy one call at A and sell two calls at B, usually for a small net debit or credit. The profit peaks at B; below A you lose only the small debit, but above B the extra short call makes the loss grow without limit once the stock passes the upper breakeven. A sharp rally is the main risk.",
+      "legs": "Buy a call at A · Sell 2 calls at B"
+    },
+    "put-ratio-spread": {
+      "summary": "For a view that the stock will fall moderately toward A and not much further. You buy one put at B and sell two puts at A, usually for a small net credit or debit. The profit peaks at A; above B you keep the credit, but below the lower breakeven the extra short put brings losses that grow down to a stock price of zero. A sharp sell-off is the main risk.",
+      "legs": "Sell 2 puts at A · Buy a put at B"
+    },
+    "long-synthetic-future": {
+      "summary": "Replicates owning 100 shares with options. You buy a call and sell a put at the same strike A, usually at or near the money, for a debit or credit close to zero. Every dollar the stock moves above or below A is a dollar of profit or loss per share, as with the shares: unlimited upside and a large downside. It ties up margin instead of the full share price, but the short put can be assigned and no dividends are received.",
+      "legs": "Buy a call at A · Sell a put at A"
+    },
+    "short-synthetic-future": {
+      "summary": "Replicates a short position of 100 shares with options. You sell a call and buy a put at the same strike A, for a debit or credit close to zero. The position gains a dollar per share for each dollar the stock falls below A and loses the same for each dollar above it, with unlimited risk on the upside. It avoids borrowing shares, but the short call can be assigned early.",
+      "legs": "Sell a call at A · Buy a put at A"
+    },
+    "synthetic-put": {
+      "summary": "Replicates a long put by combining a short stock position with a long call. You sell 100 shares short and buy a call at A as protection against a rise. Below A the short shares gain as the stock falls; above A the call offsets the loss, so the risk is limited to the call premium plus any gap between the short-sale price and A. It suits someone already short the shares who wants to cap the risk; borrowing costs and dividends owed on the short shares add to the cost.",
+      "legs": "Sell 100 shares short · Buy a call at A"
+    },
+    "long-combo": {
+      "summary": "A low-cost bullish position that behaves like the shares outside a middle band. You sell a put at A and buy a call at B, both out of the money, often for a small credit. Above B it gains like the shares, without limit; below A it loses like the shares, down to zero; between A and B little changes by expiry. The short put carries assignment risk and margin calls in a sell-off.",
+      "legs": "Sell a put at A · Buy a call at B"
+    },
+    "short-combo": {
+      "summary": "A low-cost bearish position that behaves like a short stock position outside a middle band. You buy a put at A and sell a call at B, both out of the money, for a small debit or credit. Below A it gains as the stock falls; above B it loses like a short position, without limit; between A and B little changes by expiry. The naked short call is the main risk, including early assignment.",
+      "legs": "Buy a put at A · Sell a call at B"
+    },
+    "strip": {
+      "summary": "A straddle tilted to the downside, for an expected big move that is more likely down. You buy one call and two puts at the same strike A. A fall pays twice as fast as a rise; if the stock ends at A all three premiums are lost. It costs more than a straddle, and time decay and falling IV work against it.",
+      "legs": "Buy a call at A · Buy 2 puts at A"
+    },
+    "strap": {
+      "summary": "A straddle tilted to the upside, for an expected big move that is more likely up. You buy two calls and one put at the same strike A. A rise pays twice as fast as a fall, with no ceiling; if the stock ends at A all three premiums are lost. It costs more than a straddle, and time decay and falling IV work against it.",
+      "legs": "Buy a put at A · Buy 2 calls at A"
+    },
+    "guts": {
+      "summary": "A strangle built from in-the-money options, for an expected big move in either direction. You buy a call at A and a put at B, both in the money. At expiry the pair is always worth at least the distance between the strikes, so the maximum loss is the premium paid minus that distance, anywhere between A and B; beyond the breakevens the profit grows with the move. It costs much more than a strangle for a similar payoff, and in-the-money options are often less liquid.",
+      "legs": "Buy a call at A · Buy a put at B"
+    },
+    "short-guts": {
+      "summary": "The short version of guts, for a stock you expect to stay between A and B. You sell a call at A and a put at B, both in the money, and collect a large premium. Between A and B the profit is at its maximum, the premium minus the distance between the strikes; beyond the breakevens the loss grows, without limit on the upside and down to zero on the downside. Short in-the-money options carry a high risk of early assignment.",
+      "legs": "Sell a call at A · Sell a put at B"
+    },
+    "double-diagonal": {
+      "summary": "For a stock you expect to stay within a range, with longer-dated protection. You sell a near-expiry put at B and a near-expiry call at C, and buy a far-expiry put at A and a far-expiry call at D further out. It works like an iron condor whose long options expire later: time decay on the short options is the source of profit, and after the near expiry you can sell new short options against the same long ones. A big move or a fall in IV hurts; the exact risk at the near expiry depends on the far options' remaining value.",
+      "legs": "Buy a far-expiry put at A · Sell a near-expiry put at B · Sell a near-expiry call at C · Buy a far-expiry call at D"
+    }
+  }
+}

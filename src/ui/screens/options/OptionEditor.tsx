@@ -26,6 +26,8 @@ import { buildOptionDraft, initialOptionForm, optionPreview, type OptionFormStat
 import { idParam, rememberSavedOption } from './optionRows';
 import { PlMoney } from './PlMoney';
 import { StrategyDialog } from './StrategyDialog';
+import { useCatalogText } from './catalogText';
+import { strategyChoices, type StrategyChoice } from './strategyList';
 
 /**
  * `<option>` text cannot hold a `<bdi>`: wrap the name in Unicode isolate marks (FSI … PDI) so a
@@ -92,6 +94,11 @@ function OptionEditorBody({ data, option, initial }: { data: AppData; option: Op
     return [...list.filter((a) => a.isActive), ...list.filter((a) => !a.isActive)];
   }, [data.accounts, initial.accountId]);
 
+  // Visible strategies, plus the option's own (or the prefilled one) even when hidden; the owner's
+  // own strategies first, then the catalogue by level.
+  const choices = useMemo(() => strategyChoices(data.strategies, initial.strategyId), [data.strategies, initial.strategyId]);
+  const catalogText = useCatalogText();
+
   const ticker = f.underlyingSecurityId !== null ? (data.securityMap.get(f.underlyingSecurityId)?.ticker ?? null) : null;
   const preview = optionPreview(f, ticker);
 
@@ -142,6 +149,12 @@ function OptionEditorBody({ data, option, initial }: { data: AppData; option: Op
   );
 
   const expired = option?.closeReason === 'EXPIRED';
+  const choiceOption = (c: StrategyChoice) => (
+    <option key={c.id} value={c.id} className={c.hidden ? 'text-slate-400' : undefined}>
+      {isolate(c.name)}
+      {c.hidden ? ` (${t('strategies.list.hidden')})` : ''}
+    </option>
+  );
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-3">
@@ -239,10 +252,13 @@ function OptionEditorBody({ data, option, initial }: { data: AppData; option: Op
                     data-testid="option-strategy"
                   >
                     <option value="">{t('noStrategy')}</option>
-                    {data.strategies.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {isolate(s.name)}
-                      </option>
+                    {choices.custom.length > 0 && (
+                      <optgroup label={t('strategies.list.custom')}>{choices.custom.map(choiceOption)}</optgroup>
+                    )}
+                    {choices.levels.map((l) => (
+                      <optgroup key={l.level} label={catalogText.level(l.level)}>
+                        {l.choices.map(choiceOption)}
+                      </optgroup>
                     ))}
                   </Select>
                   <Button onClick={() => setNewStrategy(true)} aria-label={t('newStrategy')} title={t('newStrategy')} data-testid="option-new-strategy">

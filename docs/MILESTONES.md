@@ -172,3 +172,21 @@ Decisions (confirm or change):
 - A closed option cannot be reopened; its close fields can be edited.
 
 Also in this change: the nested `<label>` around the search box on Stop Loss and both reports was removed (accessibility).
+
+### Strategy catalogue (owner request, 2026-12-05)
+
+Delivered (screens and data; the catalogue content and its texts are a separate change):
+- Migration 002: `option_strategies.catalog_key` (unique when set, partial index) and `visible` (default 1).
+- At app start, after the data loads, `syncStrategyCatalog` adds a visible row for every catalogue entry that has none; a row of the owner's with the same name (case ignored) gets the key instead of a duplicate. Existing rows are never renamed; nothing is written when nothing is missing. Audited like other writes.
+- Catalogue strategies cannot be renamed or deleted (the service refuses with a translated message; the UI does not offer it): hide them instead. Notes can be edited on every strategy.
+- Strategies screen: levels (grid of columns on wide screens, stacked on phones) → groups → strategies, then "My strategies". Each shows its name coloured by outlook plus an outlook icon, a "show" checkbox saved at once, a notes mark, and its option count and realised P/L. Filters: search (name and notes), level (or only my strategies), outlook, "show hidden too" (default off). Show all / hide all per group.
+- Strategy screen: outlook, risk and level tags, summary, legs, payoff diagram at expiry (SVG: green profit, red loss, zero line, strikes, breakevens, axis labels; aria-label summary and a hidden table of key values; a note instead for calendar and diagonal spreads), editable notes, "show in list", options and totals.
+- Option form: the strategy list shows visible strategies grouped (my strategies first, then by level), plus the option's own strategy when hidden, marked "(hidden)".
+
+Decisions (confirm or change):
+- A row whose key is no longer in the catalogue is treated as the owner's own (can be renamed and deleted), and the sync may re-link it by name.
+- When the sync links a strategy of the owner's to a built-in one, the Strategies screen says so once (setting `strategies.linkedNotice`) until dismissed.
+- Risk tags: limited / large (bounded only because the price stops at 0) / unlimited. Max loss is shown as a signed P/L (e.g. -$280) everywhere: worked example, diagram text, "at price 0" note.
+- Strategies hidden from the list stay in place, marked "Hidden", until the filters change or the page is left.
+- "Show all / hide all" applies to the strategies currently shown in that group (after the filters).
+- The strategies list no longer has the Excel export of the old table.

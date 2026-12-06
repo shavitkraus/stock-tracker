@@ -3,15 +3,17 @@ import { z } from 'zod';
 import { isValidDate, nowInJerusalem } from '../domain/dates';
 import { store6, storeMoney } from '../domain/money';
 import { optionsToExpire } from '../domain/options';
+import { catalogByKey, STRATEGY_CATALOG, type CatalogStrategy } from '../domain/strategyCatalog';
 import type { OptionStrategy } from '../domain/types';
 import type { SqlRunner } from '../db/client';
+import type { Row } from '../db/protocol';
 import { auditedDelete, auditedInsert, auditedUpdate, type AuditOrigin, type WriteContext } from '../db/repositories/audit';
 import { loadOptions } from '../db/repositories/read';
 import { optionFromRow } from '../db/repositories/rows';
 import { getRow } from '../db/sql';
 import { NotFoundError, ValidationError, write, type Issue, type ServiceEnv } from './core';
 import { rebuildDerived } from './derived';
-import { setSetting } from './settings';
+import { deleteSetting, getSetting, setSetting } from './settings';
 
 /** Setting with the commission used last on an option (open or close); the forms default to it. */
 export const OPTION_LAST_COMMISSION = 'options.lastCommission';
@@ -268,18 +270,46 @@ function parseStrategy(draft: StrategyDraft) {
   return r.data;
 }
 
+const strOrNull = (v: unknown): string | null => (v === null || v === undefined || v === '' ? null : String(v));
+
 /** Every strategy, by name. */
 export async function loadStrategies(r: SqlRunner): Promise<OptionStrategy[]> {
-  return (await r.exec('SELECT id, name, notes FROM option_strategies ORDER BY name COLLATE NOCASE')).map((row) => ({
+  return (await r.exec('SELECT id, name, notes, catalog_key, visible FROM option_strategies ORDER BY name COLLATE NOCASE')).map((row) => ({
     id: Number(row.id),
     name: String(row.name),
-    notes: row.notes === null || row.notes === undefined || row.notes === '' ? null : String(row.notes),
+    notes: strOrNull(row.notes),
+    catalogKey: strOrNull(row.catalog_key),
+    visible: Number(row.visible ?? 1) !== 0,
   }));
 }
 
+/**
+ * A strategy of the built-in catalogue: it cannot be renamed or deleted (it is hidden instead).
+ * A row whose key is no longer in the catalogue counts as the owner's own.
+ */
+export function isCatalogStrategy(s: { catalogKey: string | null }): boolean {
+  return s.catalogKey !== null && catalogByKey.has(s.catalogKey);
+}
+
+const catalogRow = (row: Row): boolean => isCatalogStrategy({ catalogKey: strOrNull(row.catalog_key) });
+
+/**
+ * Names are unique ignoring case. When the name belongs to a built-in strategy (which may be
+ * hidden), the issue says so (code duplicate_builtin, params.id = that strategy).
+ */
 async function assertUniqueStrategy(tx: SqlRunner, name: string, exceptId?: number) {
-  const rows = await tx.exec('SELECT id FROM option_strategies WHERE name = ? COLLATE NOCASE AND id IS NOT ?', [name, exceptId ?? null]);
-  if (rows.length) throw new ValidationError([{ path: 'name', code: 'duplicate', message: 'A strategy with this name exists' }]);
+  const rows = await tx.exec('SELECT id, catalog_key FROM option_strategies WHERE name = ? COLLATE NOCASE AND id IS NOT ? ORDER BY id', [
+    name,
+    exceptId ?? null,
+  ]);
+  if (!rows.length) return;
+  const builtIn = rows.find(catalogRow);
+  if (builtIn) {
+    throw new ValidationError([
+      { path: 'name', code: 'duplicate_builtin', message: 'A built-in strategy (maybe hidden) has this name', params: { id: Number(builtIn.id) } },
+    ]);
+  }
+  throw new ValidationError([{ path: 'name', code: 'duplicate', message: 'A strategy with this name exists' }]);
 }
 
 export async function createStrategy(env: ServiceEnv, draft: StrategyDraft): Promise<number> {
@@ -290,23 +320,165 @@ export async function createStrategy(env: ServiceEnv, draft: StrategyDraft): Pro
   });
 }
 
+/** Renames and sets the notes. A catalogue strategy keeps its name (only the notes change). */
 export async function updateStrategy(env: ServiceEnv, id: number, draft: StrategyDraft): Promise<void> {
   const s = parseStrategy(draft);
   return write(env, 'APP', async (ctx) => {
-    if (!(await getRow(ctx.tx, 'option_strategies', id))) throw new NotFoundError('Strategy', id);
+    const before = await getRow(ctx.tx, 'option_strategies', id);
+    if (!before) throw new NotFoundError('Strategy', id);
+    if (catalogRow(before) && s.name !== String(before.name)) {
+      throw new ValidationError([{ path: 'name', code: 'catalog_rename', message: 'A built-in strategy cannot be renamed' }]);
+    }
     await assertUniqueStrategy(ctx.tx, s.name, id);
     await auditedUpdate(ctx, 'option_strategies', id, { name: s.name, notes: s.notes || null });
   });
 }
 
+/** Sets only the notes (any strategy, built-in or the owner's own). Empty text clears them. */
+export function updateStrategyNotes(env: ServiceEnv, id: number, notes: string | null): Promise<void> {
+  const value = notes?.trim() || null;
+  return write(env, 'APP', async (ctx) => {
+    if (!(await getRow(ctx.tx, 'option_strategies', id))) throw new NotFoundError('Strategy', id);
+    await auditedUpdate(ctx, 'option_strategies', id, { notes: value });
+  });
+}
+
+/**
+ * Shows or hides strategies in the list and the option form. Rows already in that state are
+ * left alone (no audit entry). Resolves to the number of rows changed.
+ */
+export function setStrategiesVisible(env: ServiceEnv, ids: readonly number[], visible: boolean): Promise<number> {
+  return write(env, 'APP', async (ctx) => {
+    let changed = 0;
+    for (const id of ids) {
+      const row = await getRow(ctx.tx, 'option_strategies', id);
+      if (!row) throw new NotFoundError('Strategy', id);
+      if ((Number(row.visible) !== 0) === visible) continue;
+      await auditedUpdate(ctx, 'option_strategies', id, { visible: visible ? 1 : 0 });
+      changed++;
+    }
+    return changed;
+  });
+}
+
+export async function setStrategyVisible(env: ServiceEnv, id: number, visible: boolean): Promise<void> {
+  await setStrategiesVisible(env, [id], visible);
+}
+
+/**
+ * Setting with the names of the owner's strategies that the catalogue sync linked to built-in
+ * ones (string[]); the Strategies screen shows them once, until dismissed.
+ */
+export const STRATEGY_LINK_NOTICE = 'strategies.linkedNotice';
+
+export type CatalogSyncAction =
+  | { kind: 'insert'; key: string; name: string }
+  /** Link an existing row (the owner's own, or one whose key left the catalogue) with the same name. */
+  | { kind: 'link'; key: string; name: string; id: number; rowName: string }
+  /** The name belongs to another catalogue row: nothing is done. */
+  | { kind: 'skip'; key: string; name: string };
+
+/** SQLite's NOCASE folds ASCII letters only. */
+const nocase = (s: string) => s.replace(/[A-Z]/g, (c) => c.toLowerCase());
+
+/** What the sync would do (read only). Entries that already have a row need nothing. */
+export async function planCatalogSync(r: SqlRunner, catalog: readonly Pick<CatalogStrategy, 'key' | 'name'>[] = STRATEGY_CATALOG): Promise<CatalogSyncAction[]> {
+  const keys = new Set(catalog.map((c) => c.key));
+  const rows = (await r.exec('SELECT id, name, catalog_key FROM option_strategies ORDER BY id')).map((row) => ({
+    id: Number(row.id),
+    name: String(row.name),
+    key: strOrNull(row.catalog_key),
+  }));
+  const have = new Set(rows.map((row) => row.key).filter((k): k is string => k !== null));
+  const out: CatalogSyncAction[] = [];
+  for (const c of catalog) {
+    if (have.has(c.key)) continue;
+    const same = rows.filter((row) => nocase(row.name) === nocase(c.name));
+    const free = same.find((row) => row.key === null || !keys.has(row.key));
+    if (free) {
+      out.push({ kind: 'link', key: c.key, name: c.name, id: free.id, rowName: free.name });
+      free.key = c.key;
+    } else if (same.length === 0) {
+      out.push({ kind: 'insert', key: c.key, name: c.name });
+      rows.push({ id: -1, name: c.name, key: c.key });
+    } else {
+      out.push({ kind: 'skip', key: c.key, name: c.name });
+    }
+    have.add(c.key);
+  }
+  return out;
+}
+
+export interface CatalogSyncResult {
+  /** Rows inserted or linked. */
+  changed: number;
+  /** Names of the owner's rows linked to a built-in strategy. */
+  linked: string[];
+  /** Catalogue keys left without a row (their name is taken by another catalogue row). */
+  skipped: string[];
+}
+
+/**
+ * Makes sure every catalogue entry has a row: a missing one gets a new visible row named as in
+ * the catalogue, or, when a row of the owner's (or one whose key is no longer in the catalogue)
+ * already has that name (ignoring case), the key is attached to it and its name is added to the
+ * STRATEGY_LINK_NOTICE setting. Existing rows are never renamed. Reads first, and writes nothing
+ * when there is nothing to insert or link. Run at app start.
+ */
+export async function syncStrategyCatalog(
+  env: ServiceEnv,
+  catalog: readonly Pick<CatalogStrategy, 'key' | 'name'>[] = STRATEGY_CATALOG,
+): Promise<CatalogSyncResult> {
+  const skippedOf = (plan: CatalogSyncAction[]) => plan.filter((a) => a.kind === 'skip').map((a) => a.key);
+  const plan = await planCatalogSync(env.db, catalog);
+  const result: CatalogSyncResult = { changed: 0, linked: [], skipped: skippedOf(plan) };
+  if (plan.some((a) => a.kind !== 'skip')) {
+    await write(env, 'APP', async (ctx) => {
+      // Plan again inside the transaction: another tab may have synced meanwhile.
+      const actions = await planCatalogSync(ctx.tx, catalog);
+      result.skipped = skippedOf(actions);
+      for (const a of actions) {
+        if (a.kind === 'insert') {
+          await auditedInsert(ctx, 'option_strategies', { name: a.name, notes: null, catalog_key: a.key, visible: 1 });
+          result.changed++;
+        } else if (a.kind === 'link') {
+          await auditedUpdate(ctx, 'option_strategies', a.id, { catalog_key: a.key });
+          result.changed++;
+          result.linked.push(a.rowName);
+        }
+      }
+      if (result.linked.length) {
+        const before = (await getSetting<string[]>(ctx.tx, STRATEGY_LINK_NOTICE)) ?? [];
+        await setSetting(ctx.tx, STRATEGY_LINK_NOTICE, [...new Set([...(Array.isArray(before) ? before : []), ...result.linked])], ctx.now);
+      }
+    });
+  }
+  if (result.skipped.length) console.warn('Strategy catalogue: name taken by another built-in strategy, not added:', result.skipped.join(', '));
+  return result;
+}
+
+/** Names in the "matched to built-in strategies" notice (empty when none or dismissed). */
+export async function strategyLinkNotice(r: SqlRunner): Promise<string[]> {
+  const v = await getSetting<unknown>(r, STRATEGY_LINK_NOTICE);
+  return Array.isArray(v) ? v.map(String) : [];
+}
+
+export function dismissStrategyLinkNotice(env: ServiceEnv): Promise<void> {
+  return write(env, 'APP', (ctx) => deleteSetting(ctx.tx, STRATEGY_LINK_NOTICE));
+}
+
 /**
  * Deleting a strategy keeps its options; they lose the link. The schema would clear the link by
  * itself (ON DELETE SET NULL), but each option is unlinked here first so the audit log records it.
- * Resolves to the number of options unlinked.
+ * Resolves to the number of options unlinked. A catalogue strategy cannot be deleted (hide it).
  */
 export function deleteStrategy(env: ServiceEnv, id: number): Promise<number> {
   return write(env, 'APP', async (ctx) => {
-    if (!(await getRow(ctx.tx, 'option_strategies', id))) throw new NotFoundError('Strategy', id);
+    const before = await getRow(ctx.tx, 'option_strategies', id);
+    if (!before) throw new NotFoundError('Strategy', id);
+    if (catalogRow(before)) {
+      throw new ValidationError([{ path: '', code: 'catalog_delete', message: 'A built-in strategy cannot be deleted; hide it instead' }]);
+    }
     const linked = await ctx.tx.exec('SELECT id FROM options WHERE strategy_id = ? ORDER BY id', [id]);
     for (const r of linked) await auditedUpdate(ctx, 'options', Number(r.id), { strategy_id: null });
     await auditedDelete(ctx, 'option_strategies', id);
