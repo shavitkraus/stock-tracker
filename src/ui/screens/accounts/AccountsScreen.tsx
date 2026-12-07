@@ -11,7 +11,7 @@ import { useUi } from '../../app/uiStore';
 import { DataTable, type Column } from '../../components/DataTable';
 import { useConfirm } from '../../components/Dialog';
 import { ColorDot, Money } from '../../components/display';
-import { Alert, Button, IconButton, ScreenHeader } from '../../components/ui';
+import { Alert, Button, IconButton, Ltr, ScreenHeader } from '../../components/ui';
 import { describeError } from '../../errors';
 import { formatMoney } from '../../format';
 import { buildAccountRows, type AccountListRow } from './accountRows';
@@ -62,6 +62,20 @@ export function AccountsScreen() {
         header: t('col.tradingPlatform'),
         cell: (r) => r.account.tradingPlatform ?? '',
         sortValue: (r) => r.account.tradingPlatform,
+      },
+      {
+        id: 'accountNumber',
+        header: t('col.accountNumber'),
+        cell: (r) => <Ltr>{r.account.accountNumber ?? ''}</Ltr>,
+        sortValue: (r) => r.account.accountNumber,
+        exportValue: (r) => r.account.accountNumber,
+      },
+      {
+        id: 'userNumber',
+        header: t('col.userNumber'),
+        cell: (r) => <Ltr>{r.account.userNumber ?? ''}</Ltr>,
+        sortValue: (r) => r.account.userNumber,
+        exportValue: (r) => r.account.userNumber,
       },
       {
         id: 'active',

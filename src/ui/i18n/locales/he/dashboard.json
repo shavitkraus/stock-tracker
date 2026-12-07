@@ -15,8 +15,7 @@
     "cashUsd": "מזומן בדולרים",
     "needsRate": "נדרש שער דולר שקל",
     "inIlsSecurities": "ניירות בשקלים",
-    "inUsdSecurities": "ניירות בדולרים",
-    "rateHint": "משמש לכל סכום מומר במסך זה."
+    "inUsdSecurities": "ניירות בדולרים"
   },
   "allocation": {
     "title": "פיזור התיק",

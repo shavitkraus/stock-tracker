@@ -554,6 +554,8 @@ function accountDraft(m: RowValues): AccountDraft {
   return {
     name: str(m.name) ?? '',
     tradingPlatform: str(m.trading_platform),
+    accountNumber: str(m.account_number),
+    userNumber: str(m.user_number),
     color: str(m.color) ?? undefined,
     isActive,
     notes: str(m.notes),

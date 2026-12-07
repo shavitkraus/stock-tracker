@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import type { ServiceEnv } from '../../services/core';
 import { syncStrategyCatalog } from '../../services/options';
 import { queryClient } from './env';
+import { useIsLeader } from './instanceRole';
 import { EXPIRY_CHECK_MS } from './optionExpiry';
 
 export interface CatalogSyncRunner {
@@ -45,11 +46,12 @@ const runners = new WeakMap<ServiceEnv, CatalogSyncRunner>();
 /**
  * Runs the catalogue sync once per database connection, once `ready` (the app data loaded). After
  * a failure it is retried every minute and when the tab becomes visible, like the option expiry
- * (a call after a successful run does nothing).
+ * (a call after a successful run does nothing). Leader tab only.
  */
 export function useStrategyCatalogSync(env: ServiceEnv, ready: boolean): void {
+  const leader = useIsLeader();
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !leader) return;
     let r = runners.get(env);
     if (!r) {
       r = createCatalogSyncRunner(
@@ -71,5 +73,5 @@ export function useStrategyCatalogSync(env: ServiceEnv, ready: boolean): void {
       clearInterval(id);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [env, ready]);
+  }, [env, ready, leader]);
 }

@@ -83,3 +83,7 @@ Items 7 (Trailing Stop Loss definition), 8 (transfers of securities between acco
 
 - CSP: add `style-src 'self' 'unsafe-inline'` (needed by Radix and Recharts inline styles); scripts stay `'self'`.
 - The GitHub token is stripped from the "Download database" `.sqlite` file as well as from backups.
+
+## G. Several tabs (owner, 2026-12-07; supersedes §3.4)
+
+The app may be open in several tabs or windows at once. `opfs-sahpool` still allows one connection, so one tab owns the database (the first to hold the Web Lock `stock-tracker-db`) and the other tabs read and write through it over a BroadcastChannel. Each operation holds the cross-tab lock `stock-tracker-db-op`, so transactions from different tabs never interleave. When the owner tab closes, another open tab takes the database over by itself; an operation in flight at that moment fails with a message and is not saved. After a write in one tab, the other tabs refresh their screens. Background jobs (price polling, option expiry, strategy catalogue sync, OS notifications) run in the owner tab only; "Update now" works in any tab. The "already open in another tab" / "Use here" screen is gone. Implementation: `src/db/tabs.ts`.

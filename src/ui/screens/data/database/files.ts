@@ -42,8 +42,9 @@ export interface DbErrorText {
   code: string | null;
 }
 
-/** Namespace and key of a DbError code: console.* → sqlConsole, restore.* / others → backup. */
+/** Namespace and key of a DbError code: console.* → sqlConsole, instance.* (tabs) → common, restore.* / others → backup. */
 export function dbErrorKey(code: string): string {
+  if (code.startsWith('instance.')) return `common:error.${code}`;
   return code.startsWith('console.') ? `sqlConsole:error.${code}` : `backup:error.${code}`;
 }
 

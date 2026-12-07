@@ -13,8 +13,7 @@
     "cashUsd": "Cash USD",
     "needsRate": "Needs a USD/ILS rate",
     "inIlsSecurities": "ILS securities",
-    "inUsdSecurities": "USD securities",
-    "rateHint": "Used for every converted figure on this screen."
+    "inUsdSecurities": "USD securities"
   },
   "allocation": {
     "title": "Allocation",

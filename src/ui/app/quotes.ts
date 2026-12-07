@@ -1,11 +1,13 @@
 // Price polling and "Update now" for the UI (spec §6.4): poll at start, every
-// quotes.pollMinutes, and when the tab becomes visible after more than 10 minutes.
+// quotes.pollMinutes, and when the tab becomes visible after more than 10 minutes. Polling runs in
+// the leader tab only (src/db/tabs.ts); "Update now" works in any tab.
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import type { ServiceEnv } from '../../services/core';
 import { getSetting } from '../../services/settings';
 import { loadGithubConfig, pollQuotes, refreshRateFromFrankfurter, SETTING, syncSymbols, updatePricesNow, type QuotesSyncResult } from '../../services/quotesSync';
 import { queryClient } from './env';
+import { useInstanceRole, useIsLeader } from './instanceRole';
 
 interface QuotesState {
   generatedAt: string | null;
@@ -60,14 +62,31 @@ async function run(env: ServiceEnv, mode: 'poll' | 'now'): Promise<void> {
 export const pollNow = (env: ServiceEnv) => run(env, 'poll');
 export const updateNowAll = (env: ServiceEnv) => run(env, 'now');
 
-/** Starts polling for the lifetime of the app shell. */
+/**
+ * Starts polling for the lifetime of the app shell, in the leader tab only (several tabs must not
+ * poll at once). Every tab shows the stored `generatedAt`, re-read after another tab wrote.
+ */
 export function useQuotesPolling(env: ServiceEnv): void {
+  const leader = useIsLeader();
+  const changes = useInstanceRole((s) => s.changes);
   useEffect(() => {
+    let cancelled = false;
+    void getSetting<string>(env.db, SETTING.generatedAt).then(
+      (stored) => {
+        if (stored && !cancelled) useQuotes.setState({ generatedAt: stored });
+      },
+      () => undefined,
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [env, changes]);
+
+  useEffect(() => {
+    if (!leader) return;
     let timer: ReturnType<typeof setInterval> | undefined;
     let cancelled = false;
     void (async () => {
-      const stored = await getSetting<string>(env.db, SETTING.generatedAt);
-      if (stored) useQuotes.setState({ generatedAt: stored });
       const minutes = Number((await getSetting<number>(env.db, SETTING.pollMinutes)) ?? 60) || 60;
       if (cancelled) return;
       void pollNow(env);
@@ -82,7 +101,7 @@ export function useQuotesPolling(env: ServiceEnv): void {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [env]);
+  }, [env, leader]);
 }
 
 /**

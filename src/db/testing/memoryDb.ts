@@ -2,7 +2,7 @@
 // including the console checks, the token-free export, snapshots (kept in memory, same retention
 // policy) and restore.
 import sqlite3InitModule, { type Sqlite3Static } from '@sqlite.org/sqlite-wasm';
-import { createDbClient, type DbClient } from '../client';
+import { createDbClient, createMemoryLock, type DbClient } from '../client';
 import { inspectConsoleStatement, runConsoleStatement } from '../console';
 import { execOn, execScript } from '../executor';
 import { LATEST_SCHEMA_VERSION, migrate } from '../migrate';
@@ -117,7 +117,7 @@ export async function openMemoryDb(opts: MemoryDbOptions = {}): Promise<DbClient
       dropPending();
       db.close();
     },
-  });
+  }, { withLock: createMemoryLock() }); // in-process only: tests must not share a lock across databases
   rawImages.set(client, () => exportImage(sqlite3, db));
   return client;
 }

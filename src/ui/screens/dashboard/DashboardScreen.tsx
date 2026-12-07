@@ -14,7 +14,6 @@ import { useUi } from '../../app/uiStore';
 import { DataTable, type Column } from '../../components/DataTable';
 import { AccountChip, Money, Pct, PriceDisplay } from '../../components/display';
 import { AccountSelect } from '../../components/filters';
-import { RateDisplay } from '../../components/RateDisplay';
 import { Alert, Card, cx, Ltr, ScreenHeader } from '../../components/ui';
 import { formatDate } from '../../format';
 import { AllocationChart } from './AllocationChart';
@@ -229,11 +228,6 @@ export function DashboardScreen() {
           <Big>
             <Money value={totals.cash.USD} currency="USD" />
           </Big>
-        </StatCard>
-
-        <StatCard title={t('common:rate.label')} testId="card-rate">
-          <RateDisplay compact />
-          {!rateMissing && <p className="text-xs text-slate-500">{t('card.rateHint')}</p>}
         </StatCard>
       </div>
 

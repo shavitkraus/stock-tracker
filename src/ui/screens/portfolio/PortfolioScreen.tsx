@@ -18,7 +18,6 @@ import { useSavedState } from '../../app/uiStore';
 import { DataTable, type Column, type TotalsRow } from '../../components/DataTable';
 import { AccountChip, Money, Pct, PriceDisplay, Quantity, SecurityPrice } from '../../components/display';
 import { SearchBox } from '../../components/filters';
-import { RateDisplay } from '../../components/RateDisplay';
 import { Alert, Card, IconButton, Ltr, ScreenHeader, cx } from '../../components/ui';
 import { formatDate, formatDateTime } from '../../format';
 import { holdingKey, stopLossByHolding } from './stopLoss';
@@ -286,7 +285,6 @@ export function PortfolioScreen() {
             </>
           )}
         </div>
-        <RateDisplay />
       </Card>
 
       {view.rateMissing && <Alert kind="warning">{t('rateMissing')}</Alert>}

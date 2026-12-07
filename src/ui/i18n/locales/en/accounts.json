@@ -7,6 +7,8 @@
     "color": "Colour",
     "name": "Name",
     "tradingPlatform": "Trading environment",
+    "accountNumber": "Account number",
+    "userNumber": "User number",
     "active": "Active",
     "cashIls": "Cash ₪",
     "cashUsd": "Cash $",
@@ -18,6 +20,8 @@
   "fields": {
     "name": "Name",
     "tradingPlatform": "Trading environment",
+    "accountNumber": "Account number",
+    "userNumber": "User number",
     "color": "Colour",
     "isActive": "Active account",
     "notes": "Notes",
@@ -33,7 +37,8 @@
   "hint": {
     "doubleClick": "Double-click an account to open My Portfolio for it.",
     "noRate": "No USD/ILS rate — USD totals cannot be computed.",
-    "inactive": "An inactive account is hidden from the transaction form and totals unless explicitly selected."
+    "inactive": "An inactive account is hidden from the transaction form and totals unless explicitly selected.",
+    "alphanumeric": "Letters (A–Z) and digits only. Optional."
   },
   "action": {
     "edit": "Edit account",

@@ -1,6 +1,7 @@
 // Turns service errors into plain-language messages (spec §9.4: show the real reason, never a
 // generic "save failed").
 import type { TFunction } from 'i18next';
+import { DbError } from '../db/protocol';
 import { NotFoundError, ValidationError } from '../services/core';
 import { SecurityInUseError } from '../services/securities';
 import { HoldingIntegrityError } from '../services/transactions';
@@ -54,6 +55,8 @@ export function describeError(err: unknown, t: TFunction, names?: NameLookup): D
     return { message: t('common:error.in_use', { details }), fields: {} };
   }
   if (err instanceof NotFoundError) return { message: t('common:error.notFound'), fields: {} };
+  // Errors of the multi-tab link (src/db/tabs.ts), e.g. the tab that owned the database closed.
+  if (err instanceof DbError && err.code.startsWith('instance.')) return { message: issueText(t, err.code, err.message), fields: {} };
   const message = err instanceof Error ? err.message : String(err);
   return { message: t('common:error.unknown', { message }), fields: {} };
 }

@@ -85,56 +85,125 @@ export interface DbTransport {
   close(): Promise<void>;
 }
 
-/** Wraps a transport with a mutex so a transaction is never interleaved with other statements. */
-export function createDbClient(transport: DbTransport): DbClient {
-  let queue: Promise<unknown> = Promise.resolve();
+/** Runs `fn` while holding an exclusive lock; resolves or rejects with its result. */
+export type WithLock = <T>(fn: () => Promise<T>) => Promise<T>;
 
-  function exclusive<T>(fn: () => Promise<T>): Promise<T> {
+/** Name of the cross-tab Web Lock held for every exclusive database operation. */
+export const DB_OP_LOCK = 'stock-tracker-db-op';
+
+/** An in-tab promise queue: serialises calls within one JavaScript realm only. */
+export function createMemoryLock(): WithLock {
+  let queue: Promise<unknown> = Promise.resolve();
+  return <T>(fn: () => Promise<T>): Promise<T> => {
     const run = queue.then(fn, fn);
     queue = run.catch(() => undefined);
     return run;
-  }
+  };
+}
+
+/** The cross-tab Web Lock when the platform has one, else an in-tab queue (e.g. Node tests). */
+function defaultLock(): WithLock {
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+  if (!locks) return createMemoryLock();
+  return <T>(fn: () => Promise<T>) => locks.request(DB_OP_LOCK, () => fn()) as Promise<T>;
+}
+
+/** What a successful write changed: ordinary data, or the whole database (restore). */
+export type WriteKind = 'data' | 'restore';
+
+export interface DbClientOptions {
+  /** Serialises operations (default: the cross-tab Web Lock DB_OP_LOCK, else an in-tab queue). */
+  withLock?: WithLock;
+  /** Called after a successful write: a committed transaction, a writing exec, snapshot changes, restore. */
+  onWrite?: (kind: WriteKind) => void;
+}
+
+/** Statements that only read; everything else run through `exec` counts as a write. */
+const READ_ONLY_SQL = /^\s*(SELECT|PRAGMA|EXPLAIN|VALUES)\b/i;
+
+/**
+ * Wraps a transport with a lock so a transaction is never interleaved with other statements,
+ * neither from this tab nor (with the Web Lock) from another tab of the app.
+ */
+export function createDbClient(transport: DbTransport, options: DbClientOptions = {}): DbClient {
+  const exclusive = options.withLock ?? defaultLock();
+  const wrote = (kind: WriteKind) => {
+    try {
+      options.onWrite?.(kind);
+    } catch (err) {
+      console.warn('onWrite failed', err);
+    }
+  };
 
   const tx: TxRunner = {
     exec: <T extends Row = Row>(sql: string, params?: SqlValue[]) => transport.exec(sql, params) as Promise<T[]>,
     console: (req) => transport.console(req),
   };
 
+  // Rows changed on the connection so far. Read under the lock, so the difference across an
+  // operation is that operation's own changes. Only real changes are announced to other tabs:
+  // announcing reads (e.g. the read transaction of loadAppData) made tabs refresh each other
+  // in an endless loop.
+  const totalChanges = async () => Number((await transport.exec('SELECT total_changes() AS n'))[0]?.n ?? 0);
+
   return {
     exec: <T extends Row = Row>(sql: string, params?: SqlValue[]) =>
-      exclusive(() => transport.exec(sql, params) as Promise<T[]>),
+      exclusive(async () => {
+        if (READ_ONLY_SQL.test(sql)) return (await transport.exec(sql, params)) as T[];
+        const before = await totalChanges();
+        const rows = (await transport.exec(sql, params)) as T[];
+        if ((await totalChanges()) !== before) wrote('data');
+        return rows;
+      }),
     transaction: <T>(fn: (runner: TxRunner) => Promise<T>) =>
       exclusive(async () => {
+        const before = await totalChanges();
         await transport.exec('BEGIN IMMEDIATE');
+        let result: T;
         try {
-          const result = await fn(tx);
+          result = await fn(tx);
           await transport.exec('COMMIT');
-          return result;
         } catch (err) {
           await transport.exec('ROLLBACK').catch(() => undefined);
           throw err;
         }
+        if ((await totalChanges()) !== before) wrote('data');
+        return result;
       }),
     info: () => exclusive(() => transport.info()),
     exportClean: (settings) => exclusive(() => transport.exportClean(settings)),
     vacuum: () => exclusive(() => transport.vacuum()),
-    snapshot: (reason) => exclusive(() => transport.snapshot(reason)),
-    dropSnapshot: (name) => exclusive(() => transport.dropSnapshot(name)),
+    snapshot: (reason) =>
+      exclusive(async () => {
+        const info = await transport.snapshot(reason);
+        wrote('data');
+        return info;
+      }),
+    dropSnapshot: (name) =>
+      exclusive(async () => {
+        await transport.dropSnapshot(name);
+        wrote('data');
+      }),
     listSnapshots: () => exclusive(() => transport.listSnapshots()),
     consoleInspect: (sql, mode) => exclusive(() => transport.consoleInspect(sql, mode)),
     console: (req) => exclusive(() => transport.console(req)),
     restorePreview: (source) => exclusive(() => transport.restorePreview(source)),
-    restoreCommit: (token) => exclusive(() => transport.restoreCommit(token)),
+    restoreCommit: (token) =>
+      exclusive(async () => {
+        const result = await transport.restoreCommit(token);
+        wrote('restore');
+        return result;
+      }),
     restoreCancel: (token) => exclusive(() => transport.restoreCancel(token)),
     close: () => exclusive(() => transport.close()),
   };
 }
 
 // Distributive, so each request variant keeps its own fields.
-type RequestBody = DbRequest extends infer R ? (R extends DbRequest ? Omit<R, 'id'> : never) : never;
+export type RequestBody = DbRequest extends infer R ? (R extends DbRequest ? Omit<R, 'id'> : never) : never;
 
-/** Opens the browser database in its dedicated worker. */
-export async function openDb(): Promise<{ client: DbClient; info: DbInfo }> {
+/** Opens the browser database in its dedicated worker (only the leader tab does this, see tabs.ts). */
+export async function openWorkerTransport(): Promise<{ transport: DbTransport; info: DbInfo }> {
   const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
   const pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
   let nextId = 1;
@@ -191,7 +260,7 @@ export async function openDb(): Promise<{ client: DbClient; info: DbInfo }> {
 
   try {
     const info = await call<DbInfo>({ op: 'open' });
-    return { client: createDbClient(transport), info };
+    return { transport, info };
   } catch (err) {
     worker.terminate();
     throw err;

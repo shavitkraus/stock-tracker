@@ -1,17 +1,18 @@
-// Boot: single-tab guard (spec §3.4), open the database, load UI settings, then the routed app.
+// Boot: join the tabs of the app (src/db/tabs.ts; owner decision 2026-12-07, supersedes the
+// single-tab guard of spec §3.4): the first tab owns the database, later tabs go through it.
+// Then load the UI settings and show the routed app.
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, HashRouter, Route, Routes } from 'react-router-dom';
-import { openDb, type DbClient } from './db/client';
-import { takeOverInstance, tryAcquireInstance, type InstanceHandle } from './db/instanceGuard';
-import type { DbInfo } from './db/protocol';
+import { openWorkerTransport, type DbTransport } from './db/client';
+import { startTab } from './db/tabs';
 import type { ServiceEnv } from './services/core';
 import { EnvProvider, queryClient } from './ui/app/env';
+import { noteRemoteChange, useInstanceRole } from './ui/app/instanceRole';
 import { Layout } from './ui/app/Layout';
 import { loadUiState } from './ui/app/uiStore';
 import { ConfirmProvider } from './ui/components/Dialog';
-import { Button } from './ui/components/ui';
 import './ui/i18n';
 import { AccountForm } from './ui/screens/accounts/AccountForm';
 import { AccountsScreen } from './ui/screens/accounts/AccountsScreen';
@@ -45,12 +46,15 @@ import { TransactionsScreen } from './ui/screens/transactions/TransactionsScreen
 // still holds the OPFS files (opfs-sahpool allows one). Reload the page instead.
 import.meta.hot?.accept(() => window.location.reload());
 
+/** A follower waiting this long for the tab that owns the database shows a hint (and keeps waiting). */
+const SLOW_START_MS = 10_000;
+const OPEN_ATTEMPTS = 10;
+const OPEN_RETRY_MS = 500;
+
 type State =
   | { kind: 'starting' }
-  | { kind: 'blocked' }
-  | { kind: 'released' }
   | { kind: 'error'; message: string }
-  | { kind: 'ready'; env: ServiceEnv; info: DbInfo };
+  | { kind: 'ready'; env: ServiceEnv };
 
 function AppRoutes() {
   return (
@@ -100,63 +104,73 @@ function AppRoutes() {
   );
 }
 
+/** Opens the worker; retries for a while, since a leader that just closed may still hold the OPFS files. */
+async function openWithRetry(): Promise<DbTransport> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return (await openWorkerTransport()).transport;
+    } catch (err) {
+      if (attempt >= OPEN_ATTEMPTS) throw err;
+      await new Promise((resolve) => setTimeout(resolve, OPEN_RETRY_MS));
+    }
+  }
+}
+
 export function App() {
   const { t } = useTranslation();
   const [state, setState] = useState<State>({ kind: 'starting' });
-  const dbRef = useRef<DbClient | null>(null);
-  const handleRef = useRef<InstanceHandle | null>(null);
+  const [slow, setSlow] = useState(false);
 
-  const onTakeoverRequested = useCallback(() => {
-    const db = dbRef.current;
-    dbRef.current = null;
-    void (async () => {
-      try {
-        await db?.close();
-      } finally {
-        handleRef.current?.release();
-        handleRef.current = null;
-        setState({ kind: 'released' });
-      }
-    })();
-  }, []);
-
-  const start = useCallback(async (handle: InstanceHandle) => {
-    handleRef.current = handle;
+  const start = useCallback(async () => {
+    const fail = (err: unknown) => setState({ kind: 'error', message: err instanceof Error ? err.message : String(err) });
+    const tab = startTab(
+      {
+        channel: (name) => new BroadcastChannel(name),
+        lock: (name, fn) => navigator.locks.request(name, () => fn()),
+        open: openWithRetry,
+      },
+      {
+        onRole: (role) => useInstanceRole.setState({ role }),
+        onRemoteWrite: (kind) => {
+          noteRemoteChange();
+          void queryClient.invalidateQueries();
+          // A restore replaced everything, the UI settings included.
+          if (kind === 'restore') void loadUiState(tab.client).catch((err: unknown) => console.warn('Reloading UI settings failed', err));
+        },
+        onError: fail,
+      },
+    );
+    const slowTimer = setTimeout(() => setSlow(true), SLOW_START_MS);
     try {
-      const { client, info } = await openDb();
-      dbRef.current = client;
-      await loadUiState(client);
+      // Waits until some tab (this one or another) serves the database.
+      await loadUiState(tab.client);
       // Development only: `?seed=test` fills an empty database with test data (src/dev/testData.ts).
       if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('seed') === 'test') {
-        const { seedTestData } = await import('./dev/testData');
-        if (!(await seedTestData({ db: client }))) console.warn('Test data not added: the database already has accounts.');
+        if (tab.role() === 'leader') {
+          const { seedTestData } = await import('./dev/testData');
+          if (!(await seedTestData({ db: tab.client }))) console.warn('Test data not added: the database already has accounts.');
+        } else {
+          console.warn('Test data not added: ?seed=test works only in the tab that owns the database.');
+        }
         window.history.replaceState(null, '', window.location.pathname + window.location.hash);
       }
       queryClient.clear();
-      setState({ kind: 'ready', env: { db: client }, info });
+      setState({ kind: 'ready', env: { db: tab.client } });
     } catch (err) {
-      handle.release();
-      handleRef.current = null;
-      setState({ kind: 'error', message: err instanceof Error ? err.message : String(err) });
+      fail(err);
+    } finally {
+      clearTimeout(slowTimer);
     }
   }, []);
 
-  // The connection lives for the whole page lifetime, so start exactly once
+  // The tab takes part for the whole page lifetime, so start exactly once
   // (StrictMode runs effects twice in development).
   const startedRef = useRef(false);
   useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
-    void tryAcquireInstance(onTakeoverRequested).then((handle) => {
-      if (handle) void start(handle);
-      else setState({ kind: 'blocked' });
-    });
-  }, [onTakeoverRequested, start]);
-
-  const useHere = useCallback(() => {
-    setState({ kind: 'starting' });
-    void takeOverInstance(onTakeoverRequested).then(start);
-  }, [onTakeoverRequested, start]);
+    void start();
+  }, [start]);
 
   if (state.kind === 'ready') {
     return (
@@ -174,14 +188,7 @@ export function App() {
     <main className="mx-auto max-w-xl p-6">
       <h1 className="text-2xl font-semibold">{t('appName')}</h1>
       {state.kind === 'starting' && <p className="mt-6">{t('boot.starting')}</p>}
-      {(state.kind === 'blocked' || state.kind === 'released') && (
-        <section className="mt-6 rounded border border-amber-400 bg-amber-50 p-4">
-          <p>{state.kind === 'blocked' ? t('boot.blocked') : t('boot.released')}</p>
-          <Button variant="primary" className="mt-3" onClick={useHere}>
-            {t('boot.useHere')}
-          </Button>
-        </section>
-      )}
+      {state.kind === 'starting' && slow && <p className="mt-2 text-sm text-slate-600">{t('boot.waitingForTab')}</p>}
       {state.kind === 'error' && (
         <section className="mt-6 rounded border border-red-400 bg-red-50 p-4" role="alert">
           <p className="font-medium">{t('boot.failed')}</p>

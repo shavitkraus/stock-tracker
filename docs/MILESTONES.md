@@ -4,7 +4,7 @@
 
 Verified:
 - Build and 28 unit tests pass locally and in GitHub Actions (`deploy` workflow).
-- SQLite 3.54.1 on the `opfs-sahpool` VFS in a Web Worker, under the CSP, on the local production build: data survives reload; the single-tab guard and "Use here" work.
+- SQLite 3.54.1 on the `opfs-sahpool` VFS in a Web Worker, under the CSP, on the local production build: data survives reload; the single-tab guard and "Use here" work. (Superseded 2026-12-07: the app now works in several tabs, see SPEC_ADDENDUM §G.)
 - Live responses checked on 2026-11-15: Yahoo chart (NVDA, SPY, TEVA.TA in ILA, a missing symbol → 404), Bank of Israel PublicApi and SDMX, Frankfurter, CORS on `raw.githubusercontent.com` and Frankfurter.
 - On the real Pages site (owner, 2026-12-03): token, `symbols.json` write, workflow dispatch and "Update now" returned fresh prices and the BOI rate.
 

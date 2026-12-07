@@ -17,6 +17,7 @@ import { PriceDisplay } from '../components/display';
 import { cx, Ltr } from '../components/ui';
 import { formatDate } from '../format';
 import { useAppData } from './env';
+import { useIsLeader } from './instanceRole';
 
 export const REMINDER_INTERVAL_MS = 15 * 60_000;
 
@@ -113,15 +114,20 @@ export function reminderText(r: Reminder, data: AppData, t: TFunction): string {
 
 const notified = new Set<string>();
 
-/** Raises a browser notification once per reminder per app session, when permitted. */
+/**
+ * Raises a browser notification once per reminder per app session, when permitted. Only the leader
+ * tab raises them (src/db/tabs.ts), so several open tabs do not notify twice; the tag lets the OS
+ * replace a repeat after a new leader takes over.
+ */
 export function useBrowserNotifications(): void {
   const { t } = useTranslation();
   const data = useAppData();
   const { reminders } = useReminders();
   const permission = useNotificationPermission((s) => s.permission);
+  const leader = useIsLeader();
   useEffect(() => {
     // Re-runs when permission is granted, so pending reminders are raised at once.
-    if (!data || permission !== 'granted') return;
+    if (!data || permission !== 'granted' || !leader) return;
     for (const r of reminders) {
       if (notified.has(r.key)) continue;
       notified.add(r.key);
@@ -131,7 +137,7 @@ export function useBrowserNotifications(): void {
         // Some browsers (e.g. Chrome on Android) only allow notifications from a service worker.
       }
     }
-  }, [reminders, data, t, permission]);
+  }, [reminders, data, t, permission, leader]);
 }
 
 function Badge({ count, className }: { count: number; className?: string }) {

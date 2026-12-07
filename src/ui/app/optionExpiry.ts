@@ -7,6 +7,7 @@ import { nowInJerusalem } from '../../domain/dates';
 import type { ServiceEnv } from '../../services/core';
 import { expireOptions } from '../../services/options';
 import { queryClient } from './env';
+import { useIsLeader } from './instanceRole';
 
 export const EXPIRY_CHECK_MS = 60_000;
 
@@ -73,10 +74,11 @@ function runnerFor(env: ServiceEnv): ExpiryRunner {
   return r;
 }
 
-/** Starts the expiry check for the lifetime of the app shell, once `ready` (the app data loaded). */
+/** Starts the expiry check for the lifetime of the app shell, once `ready` (the app data loaded); leader tab only. */
 export function useOptionExpiry(env: ServiceEnv, ready: boolean): void {
+  const leader = useIsLeader();
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !leader) return;
     const runner = runnerFor(env);
     const tick = () => void runner.check(nowInJerusalem().date);
     tick();
@@ -89,5 +91,5 @@ export function useOptionExpiry(env: ServiceEnv, ready: boolean): void {
       clearInterval(id);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [env, ready]);
+  }, [env, ready, leader]);
 }

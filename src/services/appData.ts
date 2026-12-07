@@ -20,6 +20,8 @@ export interface AccountRow {
   id: number;
   name: string;
   tradingPlatform: string | null;
+  accountNumber: string | null;
+  userNumber: string | null;
   color: string;
   isActive: boolean;
   notes: string | null;
@@ -70,6 +72,8 @@ export function accountRowFrom(r: Row): AccountRow {
     id: Number(r.id),
     name: String(r.name),
     tradingPlatform: str(r.trading_platform),
+    accountNumber: str(r.account_number),
+    userNumber: str(r.user_number),
     color: String(r.color ?? '#3b82f6'),
     isActive: Number(r.is_active) === 1,
     notes: str(r.notes),

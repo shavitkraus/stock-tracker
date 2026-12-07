@@ -11,7 +11,11 @@ import { formatDate, formatRate, parseNumberInput } from '../format';
 import { Modal } from './Dialog';
 import { Alert, Button, Field, IconButton, Input, Ltr } from './ui';
 
-export function RateDisplay({ compact = false }: { compact?: boolean }) {
+/**
+ * `compact` drops the label. `header` is the app-header form (shown on every screen): the label
+ * and the date appear from the sm breakpoint up, so it stays one short item on a phone.
+ */
+export function RateDisplay({ compact = false, header = false }: { compact?: boolean; header?: boolean }) {
   const { t } = useTranslation();
   const data = useAppData();
   const rate = data?.rate ?? null;
@@ -49,11 +53,11 @@ export function RateDisplay({ compact = false }: { compact?: boolean }) {
 
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5 text-sm" data-testid="rate-display">
-      {!compact && <span className="text-slate-600">{t('rate.label')}:</span>}
+      {!compact && <span className={header ? 'hidden text-slate-600 sm:inline' : 'text-slate-600'}>{t('rate.label')}:</span>}
       {rate ? (
         <>
           <Ltr className="font-medium tabular-nums">{t('rate.value', { rate: formatRate(rate.rate) })}</Ltr>
-          <span className="text-xs text-slate-500">
+          <span className={header ? 'hidden text-xs text-slate-500 sm:inline' : 'text-xs text-slate-500'}>
             <Ltr>{formatDate(rate.date)}</Ltr>
           </span>
           {rate.isManual && <span className="rounded bg-amber-100 px-1.5 text-xs text-amber-800">{t('rate.manual')}</span>}

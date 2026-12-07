@@ -34,6 +34,7 @@ import { useOptionExpiry } from './optionExpiry';
 import { useQuotes, useQuotesPolling } from './quotes';
 import { useStrategyCatalogSync } from './strategyCatalogSync';
 import { NavBadge, NotificationCentre, RemindersProvider, useBrowserNotifications } from './reminders';
+import { RateDisplay } from '../components/RateDisplay';
 import { useUi } from './uiStore';
 
 interface NavItem {
@@ -184,7 +185,18 @@ function Shell() {
         >
           <Menu className="size-5" />
         </button>
-        <span className="font-semibold">{t('appName')}</span>
+        {/* The USD/ILS rate is used on every screen, so it sits in a raised box under the title (owner, 2026-12-07). */}
+        <div className="flex flex-col items-start gap-1">
+          <span className="font-semibold">{t('appName')}</span>
+          {data && (
+            <div
+              className="rounded-lg border border-slate-300 bg-linear-to-b from-white to-slate-100 px-2.5 py-0.5 shadow-[0_2px_4px_rgba(15,23,42,0.15),0_4px_10px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.9)]"
+              data-testid="header-rate-box"
+            >
+              <RateDisplay header />
+            </div>
+          )}
+        </div>
         <div className="ms-auto flex flex-wrap items-center gap-2">
           <QuotesIndicator />
           {data && <NotificationCentre />}

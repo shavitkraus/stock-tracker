@@ -28,6 +28,8 @@ function AccountFormBody({ account }: { account: AccountRow | null }) {
   const [draft, setDraft] = useState({
     name: account?.name ?? '',
     tradingPlatform: account?.tradingPlatform ?? '',
+    accountNumber: account?.accountNumber ?? '',
+    userNumber: account?.userNumber ?? '',
     color: account?.color ?? '#3b82f6',
     isActive: account?.isActive ?? true,
     notes: account?.notes ?? '',
@@ -40,6 +42,8 @@ function AccountFormBody({ account }: { account: AccountRow | null }) {
     const payload: AccountDraft = {
       name: draft.name,
       tradingPlatform: draft.tradingPlatform.trim() || null,
+      accountNumber: draft.accountNumber.trim() || null,
+      userNumber: draft.userNumber.trim() || null,
       color: draft.color,
       isActive: draft.isActive,
       notes: draft.notes.trim() || null,
@@ -70,6 +74,18 @@ function AccountFormBody({ account }: { account: AccountRow | null }) {
           <Field label={t('fields.tradingPlatform')} error={fieldError('tradingPlatform')}>
             {(p) => <Input {...p} value={draft.tradingPlatform} onChange={(e) => set('tradingPlatform', e.target.value)} data-testid="account-platform" />}
           </Field>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label={t('fields.accountNumber')} hint={t('hint.alphanumeric')} error={fieldError('accountNumber')}>
+              {(p) => (
+                <Input {...p} dir="ltr" autoComplete="off" spellCheck={false} value={draft.accountNumber} onChange={(e) => set('accountNumber', e.target.value)} data-testid="account-number" />
+              )}
+            </Field>
+            <Field label={t('fields.userNumber')} hint={t('hint.alphanumeric')} error={fieldError('userNumber')}>
+              {(p) => (
+                <Input {...p} dir="ltr" autoComplete="off" spellCheck={false} value={draft.userNumber} onChange={(e) => set('userNumber', e.target.value)} data-testid="account-user-number" />
+              )}
+            </Field>
+          </div>
           <Field label={t('fields.color')} error={fieldError('color')}>
             {(p) => (
               <Input

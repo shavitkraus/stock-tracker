@@ -6,9 +6,19 @@ import { getRow } from '../db/sql';
 import { NotFoundError, ValidationError, write, type ServiceEnv } from './core';
 import { rebuildDerived } from './derived';
 
+/** Optional broker identifier: Latin letters and digits only; '' means none. */
+const alphanumeric = z
+  .string()
+  .trim()
+  .refine((v) => /^[A-Za-z0-9]*$/.test(v), { message: 'Letters and digits only', params: { code: 'alphanumeric' } })
+  .nullable()
+  .default(null);
+
 export const accountSchema = z.object({
   name: z.string().trim().min(1, 'Required'),
   tradingPlatform: z.string().trim().nullable().default(null),
+  accountNumber: alphanumeric,
+  userNumber: alphanumeric,
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Colour must be #rrggbb').default('#3b82f6'),
   isActive: z.boolean().default(true),
   notes: z.string().trim().nullable().default(null),
@@ -18,7 +28,7 @@ export type AccountDraft = z.input<typeof accountSchema>;
 function parse(draft: AccountDraft) {
   const r = accountSchema.safeParse(draft);
   if (!r.success) {
-    throw new ValidationError(r.error.issues.map((i) => ({ path: i.path.join('.'), code: 'invalid', message: i.message })));
+    throw new ValidationError(r.error.issues.map((i) => ({ path: i.path.join('.'), code: i.code === 'custom' && typeof i.params?.code === 'string' ? i.params.code : 'invalid', message: i.message })));
   }
   return r.data;
 }
@@ -26,6 +36,8 @@ function parse(draft: AccountDraft) {
 const values = (a: ReturnType<typeof parse>) => ({
   name: a.name,
   trading_platform: a.tradingPlatform || null,
+  account_number: a.accountNumber || null,
+  user_number: a.userNumber || null,
   color: a.color,
   is_active: a.isActive,
   notes: a.notes || null,

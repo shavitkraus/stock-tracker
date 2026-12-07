@@ -143,9 +143,7 @@
   },
   "boot": {
     "starting": "Opening the database…",
-    "blocked": "The app is already open in another tab.",
-    "released": "The app moved to another tab. The database is closed in this tab.",
-    "useHere": "Use here",
+    "waitingForTab": "Waiting for the other tab of the app, which holds the database. If it does not respond, open it or close it.",
     "failed": "Opening the database failed"
   },
   "error": {
@@ -172,6 +170,7 @@
     "after_expiry": "Must not be after the expiry date",
     "in_future": "Must not be in the future",
     "whole_contracts": "Enter a whole number of contracts (1 or more)",
+    "alphanumeric": "Letters (A–Z) and digits only, no spaces or symbols",
     "stale_closed": "This option was closed in the meantime (for example, it expired). Reload the page and edit it again.",
     "not_zero": "Must not be zero",
     "not_negative": "Must not be negative",
@@ -180,7 +179,11 @@
     "number": "Enter a number",
     "duplicate_builtin": "A built-in strategy has this name (it may be hidden). Use it, or choose another name.",
     "catalog_rename": "A built-in strategy keeps its name",
-    "catalog_delete": "A built-in strategy cannot be deleted. Hide it instead (untick \"Show\")."
+    "catalog_delete": "A built-in strategy cannot be deleted. Hide it instead (untick \"Show\").",
+    "instance": {
+      "leaderChanged": "The tab that held the data closed in the middle of the operation. The operation was not saved — try again.",
+      "noReply": "The other tab of the app is not responding. Open it or close it and try again."
+    }
   },
   "placeholder": {
     "title": "This screen is built in {{milestone}}",

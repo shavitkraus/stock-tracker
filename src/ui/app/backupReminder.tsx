@@ -83,7 +83,7 @@ export function BackupReminderBanner() {
   return (
     <div role="status" className="flex flex-wrap items-center gap-2 border-b border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="backup-banner">
       <HardDriveDownload className="size-4 shrink-0" aria-hidden />
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-[1_1_14rem]">
         {last ? t('banner.overdue', { days: status.data.reminderDays, count: status.data.reminderDays }) : t('banner.never')}
         {error && <span className="ms-2 text-red-700">{error}</span>}
       </span>
