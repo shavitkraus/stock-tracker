@@ -1,0 +1,78 @@
+{
+  "title": "SQL console",
+  "side": {
+    "label": "Side panel",
+    "saved": "Saved queries",
+    "schema": "Schema"
+  },
+  "write": {
+    "switch": "Write mode",
+    "offNote": "Read-only: one SELECT (or WITH … SELECT, or a schema PRAGMA) at a time. Nothing can change.",
+    "onNote": "Write mode is on: INSERT, UPDATE and DELETE run against your real data. Each write first saves an automatic snapshot and is recorded in the audit log.",
+    "confirmTitle": "Turn on write mode?",
+    "confirm1": "Statements will change your data directly, without the business rules the screens apply (for example, a sale larger than the holding is not refused).",
+    "confirm2": "Before each write the app saves an automatic snapshot (the last 5 are kept) that you can restore in Data → Database. Every write is recorded in the audit log.",
+    "confirm3": "Creating or dropping tables, transactions and writing to the settings or the audit log are always refused.",
+    "confirmButton": "Turn on write mode"
+  },
+  "editor": {
+    "label": "Query",
+    "hint": "Ctrl+Enter (⌘+Enter on Mac) runs the query, or only the selected text",
+    "run": "Run",
+    "runWrite": "Run (write)",
+    "running": "Running…",
+    "save": "Save query"
+  },
+  "result": {
+    "rows_one": "row",
+    "rows_other": "rows",
+    "noRows": "No rows",
+    "gridLabel": "Query result",
+    "null": "NULL",
+    "truncated_one": "Showing the first {{shown}} of {{total}} row. Exports contain the rows shown; add LIMIT / WHERE to narrow the query.",
+    "truncated_other": "Showing the first {{shown}} of {{total}} rows. Exports contain the rows shown; add LIMIT / WHERE to narrow the query.",
+    "changes_one": "One row changed",
+    "changes_other": "{{count}} rows changed",
+    "tables": "Tables written:",
+    "snapshot": "Snapshot taken before the write:",
+    "snapshotRestore": "restore it in Data → Database if needed.",
+    "noSnapshot": "No snapshot is kept by this storage engine.",
+    "audited": "The statement was recorded in the audit log (origin SQL_CONSOLE), and holdings and balances were recomputed."
+  },
+  "schema": {
+    "filter": "Filter tables and columns",
+    "tables": "Tables",
+    "views": "Views",
+    "insert": "Insert into the query",
+    "pk": "Primary key",
+    "notNull": "Required (NOT NULL)",
+    "foreignKeys": "Foreign keys",
+    "indexes": "Indexes"
+  },
+  "saved": {
+    "none": "No saved queries.",
+    "open": "Open in the editor",
+    "run": "Run \"{{name}}\"",
+    "rename": "Rename \"{{name}}\"",
+    "delete": "Delete \"{{name}}\"",
+    "confirmDelete": "Delete the saved query \"{{name}}\"?",
+    "saveTitle": "Save query",
+    "renameTitle": "Rename saved query",
+    "name": "Name",
+    "saveAsNew": "Save as new",
+    "saveOver": "Replace",
+    "replaceHint": "\"Replace\" overwrites the saved query you opened; \"Save as new\" keeps it and adds another."
+  },
+  "error": {
+    "console": {
+      "empty": "The query is empty.",
+      "multiple_statements": "Only one statement can run at a time. Remove everything after the first statement (or select it and press Ctrl+Enter).",
+      "read_only": "Read-only mode accepts only SELECT, WITH … SELECT and schema PRAGMAs. To change data, turn on write mode.",
+      "not_allowed": "This statement is not allowed in the console (for example CREATE, DROP, ALTER, ATTACH, BEGIN / COMMIT, other PRAGMAs, or writing to the settings or the audit log).",
+      "syntax": "SQLite could not understand the statement.",
+      "params": "The statement's ? placeholders do not match the parameters.",
+      "runtime": "The statement failed while running.",
+      "no_transaction": "A write must run inside a transaction (internal error)."
+    }
+  }
+}

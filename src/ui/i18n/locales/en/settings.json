@@ -48,7 +48,6 @@
     "file": "File",
     "schema": "Schema version",
     "version": "App version",
-    "backupLater": "Backup and restore arrive here in M6.",
     "rebuild": "Rebuild derived data",
     "rebuilt": "Holdings and balances were recomputed."
   }

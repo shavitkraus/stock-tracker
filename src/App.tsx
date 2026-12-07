@@ -16,6 +16,11 @@ import './ui/i18n';
 import { AccountForm } from './ui/screens/accounts/AccountForm';
 import { AccountsScreen } from './ui/screens/accounts/AccountsScreen';
 import { DashboardScreen } from './ui/screens/dashboard/DashboardScreen';
+import { AuditLogScreen } from './ui/screens/data/audit/AuditLogScreen';
+import { DataScreen } from './ui/screens/data/DataScreen';
+import { DatabaseScreen } from './ui/screens/data/database/DatabaseScreen';
+import { SqlConsoleScreen } from './ui/screens/data/sql/SqlConsoleScreen';
+import { TablesScreen } from './ui/screens/data/tables/TablesScreen';
 import { ImportScreen } from './ui/screens/import/ImportScreen';
 import { Placeholder } from './ui/screens/Placeholder';
 import { OptionEditor } from './ui/screens/options/OptionEditor';
@@ -79,7 +84,14 @@ function AppRoutes() {
           <Route path="accounts/:id" element={<AccountForm />} />
           <Route path="prices" element={<PriceUpdateScreen />} />
           <Route path="import" element={<ImportScreen />} />
-          <Route path="data" element={<Placeholder milestone="M6" />} />
+          <Route path="data" element={<DataScreen />}>
+            <Route index element={<Navigate to="/data/tables" replace />} />
+            <Route path="tables/:table?" element={<TablesScreen />} />
+            <Route path="sql" element={<SqlConsoleScreen />} />
+            <Route path="database" element={<DatabaseScreen />} />
+            <Route path="audit" element={<AuditLogScreen />} />
+            <Route path="*" element={<Navigate to="/data/tables" replace />} />
+          </Route>
           <Route path="settings" element={<SettingsScreen />} />
           <Route path="*" element={<Placeholder milestone="—" />} />
         </Route>

@@ -1,13 +1,15 @@
 // Settings (spec §9.12): language, page size, price polling, GitHub connection and token,
 // symbol list status with the manual fallback, storage persistence, rebuild derived data,
-// app and schema version. Backup / restore arrive in M6, notifications in M4.
+// app and schema version, backup and restore (BackupSection, spec §13).
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2, ExternalLink, RefreshCw, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router-dom';
+import { BackupSection } from './BackupSection';
 import { rebuildDerived } from '../../../services/derived';
 import { buildSymbolsFile, detectRepoFromUrl, testConnection, type ConnectionTest } from '../../../services/github';
-import { currentSymbols, SETTING, syncSymbols } from '../../../services/quotesSync';
+import { currentSymbols, setGithubToken, SETTING, syncSymbols } from '../../../services/quotesSync';
 import { getSetting, setSetting } from '../../../services/settings';
 import { useEnv, useRefresh } from '../../app/env';
 import { pollNow, updateNowAll, useQuotes } from '../../app/quotes';
@@ -112,14 +114,15 @@ function GithubSection() {
     await setSetting(env.db, SETTING.owner, owner.trim(), now);
     await setSetting(env.db, SETTING.repo, repo.trim(), now);
     if (newToken.trim()) {
-      await setSetting(env.db, SETTING.token, newToken.trim(), now);
+      // Through setGithubToken: it also vacuums, so the previous token's bytes leave the file.
+      await setGithubToken(env, newToken);
       setHasToken(true);
       setNewToken('');
     }
   }
 
   async function removeToken() {
-    await setSetting(env.db, SETTING.token, '', new Date().toISOString());
+    await setGithubToken(env, null);
     setHasToken(false);
   }
 
@@ -317,7 +320,6 @@ function StorageSection() {
           <Ltr>{__APP_VERSION__}</Ltr>
         </dd>
       </dl>
-      <p className="text-sm text-slate-600">{t('storage.backupLater')}</p>
       <div>
         <Button onClick={() => void rebuild()}>{t('storage.rebuild')}</Button>
       </div>
@@ -328,15 +330,19 @@ function StorageSection() {
 
 export function SettingsScreen() {
   const { t } = useTranslation(NS);
+  const { hash } = useLocation();
   useEffect(() => {
-    if (window.location.hash.endsWith('#quotes')) document.getElementById('quotes')?.scrollIntoView();
-  }, []);
+    // `#/settings#quotes`, `#/settings#backup`: scroll to that section.
+    const id = /^#(quotes|backup)$/.exec(hash)?.[1];
+    if (id) document.getElementById(id)?.scrollIntoView();
+  }, [hash]);
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-4">
+    <div className="mx-auto flex max-w-4xl min-w-0 flex-col gap-4">
       <ScreenHeader title={t('title')} />
       <GeneralSection />
       <QuotesSection />
       <GithubSection />
+      <BackupSection />
       <StorageSection />
     </div>
   );

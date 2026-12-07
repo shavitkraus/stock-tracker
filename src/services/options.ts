@@ -312,18 +312,18 @@ async function assertUniqueStrategy(tx: SqlRunner, name: string, exceptId?: numb
   throw new ValidationError([{ path: 'name', code: 'duplicate', message: 'A strategy with this name exists' }]);
 }
 
-export async function createStrategy(env: ServiceEnv, draft: StrategyDraft): Promise<number> {
+export async function createStrategy(env: ServiceEnv, draft: StrategyDraft, origin: AuditOrigin = 'APP'): Promise<number> {
   const s = parseStrategy(draft);
-  return write(env, 'APP', async (ctx) => {
+  return write(env, origin, async (ctx) => {
     await assertUniqueStrategy(ctx.tx, s.name);
     return auditedInsert(ctx, 'option_strategies', { name: s.name, notes: s.notes || null });
   });
 }
 
 /** Renames and sets the notes. A catalogue strategy keeps its name (only the notes change). */
-export async function updateStrategy(env: ServiceEnv, id: number, draft: StrategyDraft): Promise<void> {
+export async function updateStrategy(env: ServiceEnv, id: number, draft: StrategyDraft, origin: AuditOrigin = 'APP'): Promise<void> {
   const s = parseStrategy(draft);
-  return write(env, 'APP', async (ctx) => {
+  return write(env, origin, async (ctx) => {
     const before = await getRow(ctx.tx, 'option_strategies', id);
     if (!before) throw new NotFoundError('Strategy', id);
     if (catalogRow(before) && s.name !== String(before.name)) {
@@ -347,8 +347,13 @@ export function updateStrategyNotes(env: ServiceEnv, id: number, notes: string |
  * Shows or hides strategies in the list and the option form. Rows already in that state are
  * left alone (no audit entry). Resolves to the number of rows changed.
  */
-export function setStrategiesVisible(env: ServiceEnv, ids: readonly number[], visible: boolean): Promise<number> {
-  return write(env, 'APP', async (ctx) => {
+export function setStrategiesVisible(
+  env: ServiceEnv,
+  ids: readonly number[],
+  visible: boolean,
+  origin: AuditOrigin = 'APP',
+): Promise<number> {
+  return write(env, origin, async (ctx) => {
     let changed = 0;
     for (const id of ids) {
       const row = await getRow(ctx.tx, 'option_strategies', id);
@@ -472,8 +477,8 @@ export function dismissStrategyLinkNotice(env: ServiceEnv): Promise<void> {
  * itself (ON DELETE SET NULL), but each option is unlinked here first so the audit log records it.
  * Resolves to the number of options unlinked. A catalogue strategy cannot be deleted (hide it).
  */
-export function deleteStrategy(env: ServiceEnv, id: number): Promise<number> {
-  return write(env, 'APP', async (ctx) => {
+export function deleteStrategy(env: ServiceEnv, id: number, origin: AuditOrigin = 'APP'): Promise<number> {
+  return write(env, origin, async (ctx) => {
     const before = await getRow(ctx.tx, 'option_strategies', id);
     if (!before) throw new NotFoundError('Strategy', id);
     if (catalogRow(before)) {

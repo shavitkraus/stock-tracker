@@ -1,6 +1,9 @@
 import type { SqlRunner } from '../client';
-import type { Row } from '../protocol';
+import { GITHUB_TOKEN_KEY, MASK, type Row } from '../protocol';
+import { decodeTokenSetting, maskTokenText } from '../secrets';
 import { deleteRow, getRow, insertRow, updateRow, type Values } from '../sql';
+
+export { MASK };
 
 export type AuditOrigin = 'APP' | 'DATA_AREA' | 'SQL_CONSOLE' | 'IMPORT' | 'RESTORE';
 
@@ -12,24 +15,45 @@ export interface WriteContext {
   now: string;
 }
 
-export const MASK = '••••••••';
-const SECRET_SETTING_KEYS = new Set(['github.token']);
+const SECRET_SETTING_KEYS = new Set([GITHUB_TOKEN_KEY]);
 
-/** Never let a secret reach the audit log, an export or a grid. */
-export function maskSecrets(table: string, row: Row | Values | undefined): Row | Values | undefined {
-  if (!row || table !== 'settings') return row;
-  return SECRET_SETTING_KEYS.has(String(row.key)) ? { ...row, value: MASK } : row;
+/**
+ * Never let a secret reach the audit log, an export or a grid: the token setting by key, and,
+ * when the current token is given, any text value containing it.
+ */
+export function maskSecrets(table: string, row: Row | Values | undefined, token: string | null = null): Row | Values | undefined {
+  if (!row) return row;
+  const byValue = maskTokenText(row, token);
+  if (table !== 'settings') return byValue;
+  return SECRET_SETTING_KEYS.has(String(row.key)) ? { ...byValue, value: MASK } : byValue;
+}
+
+async function currentToken(r: SqlRunner): Promise<string | null> {
+  return decodeTokenSetting((await r.exec('SELECT value FROM settings WHERE key = ?', [GITHUB_TOKEN_KEY]))[0]?.value);
+}
+
+/** Writes one audit_log entry (secrets masked). Used directly for rows without an integer id. */
+export async function writeAudit(
+  ctx: WriteContext,
+  table: string,
+  rowId: number | null,
+  action: 'INSERT' | 'UPDATE' | 'DELETE' | 'BULK',
+  before: Row | Values | undefined,
+  after: Row | Values | undefined,
+): Promise<void> {
+  return log(ctx, table, rowId, action, before, after);
 }
 
 async function log(
   ctx: WriteContext,
   table: string,
   rowId: number | null,
-  action: 'INSERT' | 'UPDATE' | 'DELETE',
+  action: 'INSERT' | 'UPDATE' | 'DELETE' | 'BULK',
   before: Row | Values | undefined,
   after: Row | Values | undefined,
 ): Promise<void> {
-  const json = (v: Row | Values | undefined) => (v === undefined ? null : JSON.stringify(maskSecrets(table, v)));
+  const token = await currentToken(ctx.tx);
+  const json = (v: Row | Values | undefined) => (v === undefined ? null : JSON.stringify(maskSecrets(table, v, token)));
   await insertRow(ctx.tx, 'audit_log', {
     ts: ctx.now,
     origin: ctx.origin,

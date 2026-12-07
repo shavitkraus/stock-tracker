@@ -20,13 +20,16 @@ import {
   Tags,
   X,
 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { useState, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { loadAppData } from '../../services/appData';
 import { AccountSelect } from '../components/filters';
 import { cx } from '../components/ui';
 import { formatShortDateTime } from '../format';
-import { useAppData, useEnv } from './env';
+import { BackupReminderBanner } from './backupReminder';
+import { APP_DATA_KEY, useEnv } from './env';
 import { useOptionExpiry } from './optionExpiry';
 import { useQuotes, useQuotesPolling } from './quotes';
 import { useStrategyCatalogSync } from './strategyCatalogSync';
@@ -162,7 +165,9 @@ function Shell() {
   const { t } = useTranslation();
   const env = useEnv();
   useQuotesPolling(env);
-  const data = useAppData();
+  const appData = useQuery({ queryKey: APP_DATA_KEY, queryFn: () => loadAppData(env) });
+  const data = appData.data;
+  const inDataArea = useLocation().pathname.startsWith('/data');
   useOptionExpiry(env, data !== undefined);
   useStrategyCatalogSync(env, data !== undefined);
   const { accountFilter, setAccountFilter, language, setLanguage } = useUi();
@@ -221,7 +226,20 @@ function Shell() {
         )}
 
         <main className="min-w-0 flex-1 p-3 pb-24 sm:p-4 md:pb-4">
-          {data ? <Outlet /> : <p className="text-slate-500">{t('common.loading')}</p>}
+          <BackupReminderBanner />
+          {/* The Data area reads the database directly, so it opens even when the business read model fails (spec §11, §15). */}
+          {data || inDataArea ? (
+            <Outlet />
+          ) : appData.error ? (
+            <div role="alert" className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+              <p>{t('error.unknown', { message: appData.error instanceof Error ? appData.error.message : String(appData.error) })}</p>
+              <Link to="/data" className="mt-1 inline-flex min-h-11 items-center font-medium underline">
+                {t('nav.data')}
+              </Link>
+            </div>
+          ) : (
+            <p className="text-slate-500">{t('common.loading')}</p>
+          )}
         </main>
       </div>
 

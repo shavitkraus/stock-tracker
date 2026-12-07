@@ -32,6 +32,18 @@ export async function loadGithubConfig(r: SqlRunner, href: string = globalThis.l
   return { owner, repo, token: token || undefined };
 }
 
+/**
+ * Saves (or, with null / empty, removes) the GitHub token, then rebuilds the database file so the
+ * old value leaves no trace in free pages (secure_delete already overwrites deleted cells; the
+ * VACUUM is the second safeguard). Use this rather than setSetting for the token.
+ */
+export async function setGithubToken(env: ServiceEnv, token: string | null): Promise<void> {
+  const value = token?.trim() ?? '';
+  if (value) await setSetting(env.db, SETTING.token, value, new Date().toISOString());
+  else await env.db.exec('DELETE FROM settings WHERE key = ?', [SETTING.token]);
+  await env.db.vacuum();
+}
+
 /** The quote symbols the workflow should fetch: every non-custom security with a symbol. */
 export async function currentSymbols(r: SqlRunner): Promise<string[]> {
   const rows = await r.exec('SELECT DISTINCT quote_symbol AS s FROM securities WHERE is_custom = 0 AND quote_symbol IS NOT NULL ORDER BY s');
