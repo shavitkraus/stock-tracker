@@ -1,28 +1,28 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T05:00:25.648Z",
+  "generatedAt": "2026-12-08T16:42:41.606Z",
   "fx": {
     "pair": "USD/ILS",
-    "rate": 3.289,
-    "rateDate": "2026-12-07",
+    "rate": 3.269,
+    "rateDate": "2026-12-08",
     "source": "BOI",
     "status": "OK"
   },
   "quotes": {
     "GOOGL": {
       "status": "OK",
-      "price": 287.75,
+      "price": 285.12,
       "currency": "USD",
-      "asOf": "2026-12-07T21:00:01.000Z",
+      "asOf": "2026-12-08T16:42:37.000Z",
       "name": "Alphabet Inc.",
       "exchange": "NMS",
       "instrumentType": "EQUITY"
     },
     "PLTR": {
       "status": "OK",
-      "price": 177.56,
+      "price": 183.72,
       "currency": "USD",
-      "asOf": "2026-12-07T21:00:00.000Z",
+      "asOf": "2026-12-08T16:42:39.000Z",
       "name": "Palantir Technologies Inc.",
       "exchange": "NMS",
       "instrumentType": "EQUITY"
