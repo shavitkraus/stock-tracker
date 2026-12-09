@@ -19,7 +19,7 @@ import {
 import { useAppData, useWrite } from '../../app/env';
 import { DataTable, type Column } from '../../components/DataTable';
 import { useConfirm } from '../../components/Dialog';
-import { Money, PriceDisplay, Quantity } from '../../components/display';
+import { DateTimeCell, Money, PriceDisplay, Quantity } from '../../components/display';
 import { Alert, Button, Card, Checkbox, Field, Input, Ltr, Select } from '../../components/ui';
 import { describeError } from '../../errors';
 import { formatAmount, formatDate, formatPrice, formatQuantity, parseNumberInput } from '../../format';
@@ -190,7 +190,7 @@ export function TransactionsImport() {
         r.selectable ? (
           <input
             type="checkbox"
-            className="size-5 accent-blue-600"
+            className="size-5 accent-petrol"
             aria-label={`${t('col.include')} ${r.line}`}
             checked={r.selected}
             onChange={(e) => choose('include', r.index, e.target.checked)}
@@ -199,8 +199,22 @@ export function TransactionsImport() {
         ) : null,
     },
     { id: 'line', header: t('col.line'), cell: (r) => <Ltr>{r.line}</Ltr>, sortValue: (r) => r.line },
-    { id: 'date', header: t('col.date'), cell: (r) => <Ltr>{r.tx ? formatDate(r.tx.tradeDate) : r.file.date}</Ltr>, sortValue: (r) => r.seq },
-    { id: 'time', header: t('col.time'), cell: (r) => <Ltr>{r.file.time}</Ltr> },
+    {
+      // Date and time on two lines.
+      id: 'date',
+      header: `${t('col.date')} / ${t('col.time')}`,
+      cell: (r) =>
+        r.tx ? (
+          <DateTimeCell date={r.tx.tradeDate} time={r.file.time} />
+        ) : (
+          <span className="inline-flex flex-col leading-tight">
+            <Ltr>{r.file.date}</Ltr>
+            {r.file.time && <Ltr className="text-xs text-slate-500">{r.file.time}</Ltr>}
+          </span>
+        ),
+      sortValue: (r) => r.seq,
+    },
+    { id: 'time', header: t('col.time'), cell: () => null, exportOnly: true },
     { id: 'account', header: t('col.account'), cell: (r) => r.accountName, sortValue: (r) => r.accountName },
     {
       id: 'action',
@@ -208,7 +222,7 @@ export function TransactionsImport() {
       cell: (r) => (
         <span>
           {r.file.action}
-          {r.tx && r.fileType !== r.tx.type && <span className="text-blue-800"> → {t(`common:txType.${r.tx.type}`)}</span>}
+          {r.tx && r.fileType !== r.tx.type && <span className="text-petrol-800"> → {t(`common:txType.${r.tx.type}`)}</span>}
         </span>
       ),
       sortValue: (r) => r.file.action,
@@ -434,7 +448,7 @@ export function TransactionsImport() {
               </Select>
             </label>
           </div>
-          <DataTable screen="import.transactions" rows={shown} columns={columns} rowKey={(r) => r.index} testId="tx-preview" />
+          <DataTable screen="import.transactions" columnChooser={false} rows={shown} columns={columns} rowKey={(r) => r.index} testId="tx-preview" />
 
           <Reconciliation plan={plan} tickerOf={tickerOf} />
 

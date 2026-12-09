@@ -99,7 +99,7 @@ export function SecurityPicker({ securities, value, onChange, extra, id, placeho
         disabled={disabled}
         placeholder={placeholder ?? t('filter.search')}
         className={cx(
-          'min-h-11 w-full rounded-md border border-slate-300 bg-white ps-3 pe-16 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 focus:outline-none disabled:bg-slate-100',
+          'min-h-11 w-full rounded-md border border-slate-300 bg-white ps-3 pe-16 text-sm focus:border-petrol-500 focus:ring-2 focus:ring-petrol-200 focus:outline-none disabled:bg-slate-100',
           invalid && 'border-red-500',
         )}
         value={shown}
@@ -136,7 +136,7 @@ export function SecurityPicker({ securities, value, onChange, extra, id, placeho
         <ul
           id={listId}
           role="listbox"
-          className="absolute z-30 mt-1 max-h-72 w-full overflow-auto rounded-md border border-slate-200 bg-white py-1 shadow-lg"
+          className="absolute z-30 mt-1 max-h-72 w-full overflow-auto rounded-md border border-line bg-white py-1 shadow-float"
         >
           {options.length === 0 && <li className="px-3 py-2 text-sm text-slate-500">{t('table.empty')}</li>}
           {options.map((s, i) => (
@@ -144,7 +144,7 @@ export function SecurityPicker({ securities, value, onChange, extra, id, placeho
               key={s.id}
               role="option"
               aria-selected={s.id === value}
-              className={cx('flex min-h-10 cursor-pointer items-center justify-between gap-3 px-3 py-1.5 text-sm', i === active && 'bg-blue-50')}
+              className={cx('flex min-h-10 cursor-pointer items-center justify-between gap-3 px-3 py-1.5 text-sm', i === active && 'bg-petrol-50')}
               onMouseEnter={() => setActive(i)}
               onMouseDown={(e) => {
                 e.preventDefault();

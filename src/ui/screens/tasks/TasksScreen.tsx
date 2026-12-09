@@ -12,11 +12,11 @@ import { useAppData, useWrite } from '../../app/env';
 import { useSavedState, useUi } from '../../app/uiStore';
 import { DataTable, type Column } from '../../components/DataTable';
 import { Modal, useConfirm } from '../../components/Dialog';
-import { AccountChip } from '../../components/display';
+import { AccountChip, DateTimeCell, SecurityCell } from '../../components/display';
 import { AccountSelect, DateRangeFilter, SearchBox } from '../../components/filters';
-import { Alert, Button, Field, IconButton, Input, Ltr, ScreenHeader, Textarea } from '../../components/ui';
+import { Alert, Button, Field, Input, Ltr, ScreenHeader, Textarea } from '../../components/ui';
 import { describeError } from '../../errors';
-import { formatDate, formatDateTime } from '../../format';
+import { formatDate } from '../../format';
 import {
   defaultClosedTaskFilters,
   defaultOpenTaskFilters,
@@ -36,9 +36,17 @@ function useTaskColumns(data: AppData | undefined) {
     if (!data) return null;
     const sec = (k: Task) => data.securityMap.get(k.securityId);
     const account = (k: Task) => (k.accountId === null ? undefined : data.accountMap.get(k.accountId));
-    const cols: Record<'name' | 'ticker' | 'account' | 'description', Column<Task>> = {
-      name: { id: 'name', header: t('col.name'), cell: (k) => <span className="font-medium">{sec(k)?.name ?? ''}</span>, sortValue: (k) => sec(k)?.name },
-      ticker: { id: 'ticker', header: t('col.ticker'), cell: (k) => <Ltr>{sec(k)?.ticker ?? ''}</Ltr>, sortValue: (k) => sec(k)?.ticker },
+    const cols: Record<'security' | 'name' | 'ticker' | 'account' | 'description', Column<Task>> = {
+      // Ticker and name share one column on screen; the export keeps them apart.
+      security: {
+        id: 'security',
+        header: `${t('col.ticker')} / ${t('col.name')}`,
+        cell: (k) => (sec(k) ? <SecurityCell ticker={sec(k)!.ticker} name={sec(k)!.name} /> : ''),
+        sortValue: (k) => sec(k)?.ticker,
+        noExport: true,
+      },
+      name: { id: 'name', header: t('col.name'), cell: () => null, sortValue: (k) => sec(k)?.name, exportOnly: true },
+      ticker: { id: 'ticker', header: t('col.ticker'), cell: () => null, sortValue: (k) => sec(k)?.ticker, exportOnly: true },
       account: {
         id: 'account',
         header: t('col.account'),
@@ -49,8 +57,9 @@ function useTaskColumns(data: AppData | undefined) {
       description: {
         id: 'description',
         header: t('col.description'),
-        cell: (k) => <span className="block max-w-96 min-w-40 whitespace-pre-line">{k.description}</span>,
+        cell: (k) => <span className="whitespace-pre-line">{k.description}</span>,
         sortValue: (k) => k.description,
+        wrap: true,
       },
     };
     return cols;
@@ -100,6 +109,7 @@ export function TasksScreen() {
         sortValue: (k) => `${k.dueDate} ${String(k.id).padStart(12, '0')}`,
         exportValue: (k) => ({ date: k.dueDate }),
       },
+      shared.security,
       shared.name,
       shared.ticker,
       shared.account,
@@ -163,19 +173,11 @@ export function TasksScreen() {
         rowClassName={(k) => (dueState(k, today) === 'overdue' ? 'bg-red-50! text-red-700 hover:bg-red-100!' : undefined)}
         rowTitle={(k) => (dueState(k, today) === 'overdue' ? t('due.overdue') : undefined)}
         onRowDoubleClick={(k) => navigate(`/tasks/${k.id}`)}
-        actions={(k) => (
-          <div className="flex items-center gap-0.5">
-            <IconButton label={t('action.edit')} onClick={() => navigate(`/tasks/${k.id}`)} data-testid={`task-edit-${k.id}`}>
-              <Pencil className="size-4" />
-            </IconButton>
-            <IconButton label={t('action.done')} className="text-emerald-700" onClick={() => setCompleting(k)} data-testid={`task-done-${k.id}`}>
-              <CircleCheck className="size-4" />
-            </IconButton>
-            <IconButton label={t('action.delete')} className="text-red-600" onClick={() => void remove(k)} data-testid={`task-delete-${k.id}`}>
-              <Trash2 className="size-4" />
-            </IconButton>
-          </div>
-        )}
+        rowActions={(k) => [
+          { id: 'edit', label: t('action.edit'), icon: <Pencil className="size-4" />, onSelect: () => navigate(`/tasks/${k.id}`), testId: `task-edit-${k.id}`, primary: true },
+          { id: 'done', label: t('action.done'), icon: <CircleCheck className="size-4 text-gain" />, onSelect: () => setCompleting(k), testId: `task-done-${k.id}` },
+          { id: 'delete', label: t('action.delete'), icon: <Trash2 className="size-4" />, onSelect: () => void remove(k), testId: `task-delete-${k.id}`, destructive: true },
+        ]}
       />
 
       {completing && <MarkDoneDialog task={completing} data={data} onClose={() => setCompleting(null)} />}
@@ -275,7 +277,7 @@ function CompletedTasks({ data, onClose }: { data: AppData; onClose: () => void 
         header: t('col.doneAt'),
         cell: (k) =>
           k.doneAt ? (
-            <Ltr className="whitespace-nowrap">{formatDateTime(k.doneAt)}</Ltr>
+            <DateTimeCell iso={k.doneAt} />
           ) : (
             <span className="text-slate-400">{t('common:common.none')}</span>
           ),
@@ -297,6 +299,7 @@ function CompletedTasks({ data, onClose }: { data: AppData; onClose: () => void 
         ),
         sortValue: statusText,
       },
+      shared.security,
       shared.name,
       shared.ticker,
       shared.account,
@@ -304,8 +307,9 @@ function CompletedTasks({ data, onClose }: { data: AppData; onClose: () => void 
       {
         id: 'doneNote',
         header: t('col.doneNote'),
-        cell: (k) => <span className="block max-w-96 min-w-32 whitespace-pre-line">{k.doneNote ?? ''}</span>,
+        cell: (k) => <span className="whitespace-pre-line">{k.doneNote ?? ''}</span>,
         sortValue: (k) => k.doneNote,
+        wrap: true,
       },
       { id: 'dueDate', header: t('col.dueDate'), cell: (k) => <Ltr>{formatDate(k.dueDate)}</Ltr>, sortValue: (k) => k.dueDate },
     ];
@@ -335,11 +339,15 @@ function CompletedTasks({ data, onClose }: { data: AppData; onClose: () => void 
             paged={false}
             defaultSort={null}
             rowClassName={(k) => (k.status === 'CANCELLED' ? 'text-slate-500' : undefined)}
-            actions={(k) => (
-              <IconButton label={t('action.reopen')} onClick={() => void run((env) => reopenTask(env, k.id))} data-testid={`task-reopen-${k.id}`}>
-                <RotateCcw className="size-4" />
-              </IconButton>
-            )}
+            rowActions={(k) => [
+              {
+                id: 'reopen',
+                label: t('action.reopen'),
+                icon: <RotateCcw className="size-4" />,
+                onSelect: () => void run((env) => reopenTask(env, k.id)),
+                testId: `task-reopen-${k.id}`,
+              },
+            ]}
           />
         </div>
       </div>

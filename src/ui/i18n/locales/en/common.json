@@ -13,7 +13,18 @@
     "accounts": "Accounts",
     "data": "Data",
     "settings": "Settings",
-    "menu": "Menu"
+    "menu": "Menu",
+    "more": "More",
+    "short": {
+      "transactions": "Activity"
+    },
+    "group": {
+      "overview": "Overview",
+      "trading": "Trading",
+      "records": "Records",
+      "system": "System"
+    },
+    "sections": "App sections"
   },
   "quick": {
     "open": "Quick actions",
@@ -68,7 +79,16 @@
     "empty": "Nothing to show",
     "total": "Total",
     "sortHint": "Click to sort",
-    "export": "Export to Excel"
+    "export": "Export to Excel",
+    "columns": "Columns",
+    "columnsTitle": "Visible columns",
+    "columnsCompact": "In the narrow view",
+    "columnsWide": "In the wide view",
+    "columnsHint": "The Excel export includes every column",
+    "columnsRestore": "Restore default",
+    "moreActions": "More actions",
+    "yes": "Yes",
+    "no": "No"
   },
   "txType": {
     "DEPOSIT": "Deposit",
@@ -237,5 +257,15 @@
     "enableBrowser": "Enable browser notifications",
     "browserDenied": "Browser notifications are blocked in the browser settings.",
     "whileOpen": "Reminders appear only while the app is open."
+  },
+  "fees": {
+    "fromDefaults": "From the account’s fees",
+    "recalc": "Recalculate from account fees",
+    "recalcTitle": "Replace the commission with the account’s default fee"
+  },
+  "currencySymbol": {
+    "ILS": "₪",
+    "USD": "$",
+    "ILA": "ag."
   }
 }

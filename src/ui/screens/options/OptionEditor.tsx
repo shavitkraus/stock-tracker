@@ -11,12 +11,15 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { nowInJerusalem } from '../../../domain/dates';
+import { accountDefaultCommission, feeCurrencyOf } from '../../../domain/fees';
 import type { OptionPosition } from '../../../domain/types';
 import type { AppData } from '../../../services/appData';
 import { createOption, OPTION_LAST_COMMISSION, updateOption } from '../../../services/options';
 import { useAppData, useEnv, useWrite } from '../../app/env';
 import { useGoBack } from '../../app/navigation';
 import { useUi } from '../../app/uiStore';
+import { CommissionDefaultNote, useAutoCommission } from '../../components/CommissionDefault';
+import { feeQuantity } from '../../components/commissionRules';
 import { Money, Quantity } from '../../components/display';
 import { SecurityPicker } from '../../components/SecurityPicker';
 import { Alert, Button, Card, Field, Input, Ltr, ScreenHeader, Select, Textarea } from '../../components/ui';
@@ -35,7 +38,7 @@ import { strategyChoices, type StrategyChoice } from './strategyList';
  */
 const isolate = (name: string) => `⁨${name}⁩`;
 
-type NumberField = 'strike' | 'delta' | 'iv' | 'quantity' | 'openPrice' | 'openCommission' | 'closePrice' | 'closeCommission';
+type NumberField = 'strike' | 'delta' | 'iv' | 'quantity' | 'openPrice' | 'openCommission' | 'closePrice' | 'closeCommission' | 'lastPrice';
 
 export function OptionEditor() {
   const { t } = useTranslation('options');
@@ -87,6 +90,9 @@ function OptionEditorBody({ data, option, initial }: { data: AppData; option: Op
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
   const [newStrategy, setNewStrategy] = useState(false);
   const set = (p: Partial<OptionFormState>) => setF((prev) => ({ ...prev, ...p }));
+  // A new option's open commission follows the account's default fees for options until the
+  // owner types one; an edited option keeps its stored commissions (recalculate control only).
+  const [commissionAuto, setCommissionAuto] = useState(option === null);
 
   // Active accounts, plus the option's own when inactive; inactive last.
   const accounts = useMemo(() => {
@@ -101,6 +107,29 @@ function OptionEditorBody({ data, option, initial }: { data: AppData; option: Op
 
   const ticker = f.underlyingSecurityId !== null ? (data.securityMap.get(f.underlyingSecurityId)?.ticker ?? null) : null;
   const preview = optionPreview(f, ticker);
+
+  // Fee set: options in the underlying's money currency (agorot → ₪), per contract.
+  const underlying = f.underlyingSecurityId !== null ? data.securityMap.get(f.underlyingSecurityId) : undefined;
+  const feeQty = feeQuantity(f.quantity);
+  const feeDefault =
+    f.accountId !== null && underlying && feeQty !== null
+      ? accountDefaultCommission(data.accountFees.get(f.accountId), 'OPTION', underlying.currency, feeQty)
+      : null;
+  const feeCurrency = feeCurrencyOf(underlying?.currency ?? 'USD');
+  useAutoCommission(commissionAuto, f.openCommission, feeDefault, (v) => set({ openCommission: v }));
+  const commissionNote = (key: 'openCommission' | 'closeCommission') =>
+    feeDefault === null ? undefined : (
+      <CommissionDefaultNote
+        commission={f[key]}
+        computed={feeDefault}
+        currency={feeCurrency}
+        testId={`option-${key}`}
+        onRecalc={() => {
+          set({ [key]: String(feeDefault) });
+          if (key === 'openCommission' && !option) setCommissionAuto(true);
+        }}
+      />
+    );
 
   const names = {
     account: (aid: number) => data.accountMap.get(aid)?.name,
@@ -130,7 +159,21 @@ function OptionEditorBody({ data, option, initial }: { data: AppData; option: Op
   }
 
   const numberInput = (key: NumberField) => (
-    <Field label={t(`fields.${key}`)} error={fieldError(key)} hint={key === 'openPrice' ? t('hint.price') : key === 'quantity' ? t('hint.quantity') : undefined}>
+    <Field
+      label={t(`fields.${key}`)}
+      error={fieldError(key)}
+      hint={
+        key === 'openPrice'
+          ? t('hint.price')
+          : key === 'lastPrice'
+            ? t('hint.lastPrice')
+            : key === 'quantity'
+              ? t('hint.quantity')
+              : key === 'openCommission' || key === 'closeCommission'
+                ? commissionNote(key)
+                : undefined
+      }
+    >
       {(p) => (
         <Input
           {...p}
@@ -140,6 +183,7 @@ function OptionEditorBody({ data, option, initial }: { data: AppData; option: Op
           value={f[key]}
           onChange={(e) => {
             const value = e.target.value;
+            if (key === 'openCommission') setCommissionAuto(false);
             setF((prev) => ({ ...prev, [key]: value }) as OptionFormState);
           }}
           data-testid={`option-${key}`}
@@ -241,6 +285,8 @@ function OptionEditorBody({ data, option, initial }: { data: AppData; option: Op
               {(p) => <Input {...p} type="time" className="sm:w-36" value={f.openTime} onChange={(e) => set({ openTime: e.target.value })} data-testid="option-open-time" />}
             </Field>
             {numberInput('openCommission')}
+            {/* Manual price, meaningful for open positions only (SPEC_ADDENDUM §D.7). */}
+            {!f.closed && numberInput('lastPrice')}
             <Field label={t('fields.strategyId')} error={fieldError('strategyId')}>
               {(p) => (
                 <div className="flex items-center gap-2">
@@ -275,7 +321,7 @@ function OptionEditorBody({ data, option, initial }: { data: AppData; option: Op
           </Field>
 
           {f.closed && (
-            <fieldset className="flex min-w-0 flex-col gap-3 rounded-md border border-slate-200 p-3" data-testid="option-close-fields">
+            <fieldset className="flex min-w-0 flex-col gap-3 rounded-md border border-line p-3" data-testid="option-close-fields">
               <legend className="px-1 text-sm font-semibold">{t('section.close')}</legend>
               <p className="text-xs text-slate-600">{expired ? t('hint.expired') : t('hint.closed')}</p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

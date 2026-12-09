@@ -320,7 +320,7 @@ export function TableBrowser({ info, editMode, focus }: { info: TableInfo; editM
         <Button size="sm" aria-expanded={showFilters} onClick={() => setShowFilters((v) => !v)} data-testid="toggle-filters">
           <Filter className="size-4" />
           {t('tables.filters')}
-          {filters.length > 0 && <span className="rounded-full bg-blue-600 px-1.5 text-xs text-white">{filters.length}</span>}
+          {filters.length > 0 && <span className="rounded-full bg-petrol-600 px-1.5 text-xs text-white">{filters.length}</span>}
         </Button>
         <Button size="sm" aria-expanded={showColumns} onClick={() => setShowColumns((v) => !v)} data-testid="toggle-columns">
           <Columns3 className="size-4" />
@@ -358,17 +358,17 @@ export function TableBrowser({ info, editMode, focus }: { info: TableInfo; editM
 
       {query.error && <Alert kind="error">{t('tables.readError', { message: errorText(query.error) })}</Alert>}
 
-      <div className="max-h-[70vh] overflow-auto rounded-lg border border-slate-200 bg-white" aria-busy={query.isFetching}>
+      <div className="max-h-[70vh] overflow-auto rounded-lg border border-line bg-white" aria-busy={query.isFetching}>
         <table className="min-w-full border-collapse text-sm">
           <caption className="sr-only">
             {info.name} — {t('tables.sortHint')}
           </caption>
           <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600">
             <tr>
-              <th scope="col" className="w-10 border-b border-slate-200 px-2">
-                <input type="checkbox" className="size-4 accent-blue-600" aria-label={t('tables.selectPage')} checked={allOnPage} onChange={togglePage} disabled={rows.length === 0} />
+              <th scope="col" className="w-10 border-b border-line px-2">
+                <input type="checkbox" className="size-4 accent-petrol" aria-label={t('tables.selectPage')} checked={allOnPage} onChange={togglePage} disabled={rows.length === 0} />
               </th>
-              <th scope="col" className="border-b border-slate-200 px-1">
+              <th scope="col" className="border-b border-line px-1">
                 <span className="sr-only">{t('tables.details')}</span>
               </th>
               {visible.map((name) => {
@@ -378,12 +378,12 @@ export function TableBrowser({ info, editMode, focus }: { info: TableInfo; editM
                   <th
                     key={name}
                     scope="col"
-                    className="border-b border-slate-200 px-2 py-1 text-start font-medium whitespace-nowrap"
+                    className="border-b border-line px-2 py-1 text-start font-medium whitespace-nowrap"
                     aria-sort={idx === 0 && s ? (s.dir === 'asc' ? 'ascending' : 'descending') : undefined}
                   >
                     <button
                       type="button"
-                      className="inline-flex min-h-9 items-center gap-1 rounded px-1 font-mono hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-500"
+                      className="inline-flex min-h-9 items-center gap-1 rounded px-1 font-mono hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-petrol"
                       onClick={(e) => setSort(toggleSort(sort, name, e.shiftKey))}
                       title={t('tables.sortHint')}
                     >
@@ -396,7 +396,7 @@ export function TableBrowser({ info, editMode, focus }: { info: TableInfo; editM
                 );
               })}
               {editable && (
-                <th scope="col" className="border-b border-slate-200 px-1">
+                <th scope="col" className="border-b border-line px-1">
                   <span className="sr-only">{t('tables.actions')}</span>
                 </th>
               )}
@@ -415,9 +415,9 @@ export function TableBrowser({ info, editMode, focus }: { info: TableInfo; editM
               const selected = selection.has(id);
               const label = info.keyColumn ? id : String(page * pageSize + i + 1);
               return (
-                <tr key={id} className={cx('border-b border-slate-100 last:border-0', selected ? 'bg-blue-50' : 'bg-white hover:bg-slate-50')}>
+                <tr key={id} className={cx('border-b border-slate-100 last:border-0', selected ? 'bg-petrol-50' : 'bg-white hover:bg-slate-50')}>
                   <td className="px-2">
-                    <input type="checkbox" className="size-4 accent-blue-600" aria-label={t('tables.selectRow', { key: label })} checked={selected} onChange={() => toggleRow(r)} />
+                    <input type="checkbox" className="size-4 accent-petrol" aria-label={t('tables.selectRow', { key: label })} checked={selected} onChange={() => toggleRow(r)} />
                   </td>
                   <td className="px-1">
                     <IconButton label={t('tables.detailsOfRow', { key: label })} onClick={() => setDetail(r)}>

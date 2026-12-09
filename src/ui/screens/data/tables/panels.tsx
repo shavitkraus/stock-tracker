@@ -23,7 +23,7 @@ export function FilterPanel({ columns, drafts, onChange }: { columns: readonly C
   const nextId = drafts.reduce((m, d) => Math.max(m, d.id), 0) + 1;
   const update = (id: number, patch: Partial<FilterDraft>) => onChange(drafts.map((d) => (d.id === id ? { ...d, ...patch } : d)));
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3" data-testid="filter-panel">
+    <div className="flex flex-col gap-2 rounded-lg border border-line bg-white p-3" data-testid="filter-panel">
       {drafts.length === 0 && <p className="text-sm text-slate-500">{t('tables.noFilters')}</p>}
       {drafts.map((d, i) => {
         const col = columns.find((c) => c.name === d.column);
@@ -108,7 +108,7 @@ export function ColumnsPanel({ all, prefs, onChange }: { all: readonly string[];
   const ordered = orderedColumns(all, prefs);
   const visible = visibleColumns(all, prefs);
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3" data-testid="columns-panel">
+    <div className="flex flex-col gap-2 rounded-lg border border-line bg-white p-3" data-testid="columns-panel">
       <ul className="flex flex-col">
         {ordered.map((name, i) => {
           const shown = visible.includes(name);

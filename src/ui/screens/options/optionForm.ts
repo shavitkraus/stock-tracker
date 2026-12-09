@@ -31,6 +31,8 @@ export interface OptionFormState {
   closeTime: string;
   closePrice: string;
   closeCommission: string;
+  /** Manual last price (USD per unit), open options only (SPEC_ADDENDUM §D.7); empty = none. */
+  lastPrice: string;
 }
 
 const text = (n: number | null | undefined): string => (n === null || n === undefined ? '' : String(n));
@@ -61,6 +63,7 @@ export function initialOptionForm(
       closeTime: option.closeTime ?? '',
       closePrice: text(option.closePrice),
       closeCommission: text(option.closeCommission),
+      lastPrice: text(option.lastPrice),
     };
   }
   return {
@@ -84,6 +87,7 @@ export function initialOptionForm(
     closeTime: '',
     closePrice: '',
     closeCommission: '',
+    lastPrice: '',
   };
 }
 
@@ -112,6 +116,8 @@ export function buildOptionDraft(f: OptionFormState): { draft: OptionDraft | nul
   const openCommission = num('openCommission', f.openCommission, 0);
   const closePrice = f.closed ? num('closePrice', f.closePrice, undefined) : null;
   const closeCommission = f.closed ? num('closeCommission', f.closeCommission, 0) : 0;
+  // Open options only: empty clears the price (or keeps none); a closed option's prices are left as stored.
+  const lastPrice = f.closed ? undefined : num('lastPrice', f.lastPrice, undefined);
 
   const candidate = {
     accountId: f.accountId ?? undefined,
@@ -133,6 +139,7 @@ export function buildOptionDraft(f: OptionFormState): { draft: OptionDraft | nul
     closeTime: f.closed ? f.closeTime || null : null,
     closePrice: f.closed ? closePrice : null,
     closeCommission: f.closed ? closeCommission : 0,
+    ...(f.closed ? {} : { lastPrice: parseNumberInput(f.lastPrice) === null ? null : lastPrice }),
   };
   // A field with a local issue keeps that one; the schema reports the rest.
   const seen = new Set(local.map((i) => i.path));

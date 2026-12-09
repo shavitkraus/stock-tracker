@@ -9,11 +9,10 @@ import { EXCHANGES, setManualPrice } from '../../../services/securities';
 import { useAppData, useWrite } from '../../app/env';
 import { useSavedState, useUi } from '../../app/uiStore';
 import { DataTable, type Column } from '../../components/DataTable';
-import { ManualIcon, SecurityPrice } from '../../components/display';
+import { DateTimeCell, ManualIcon, SecurityCell, SecurityPrice } from '../../components/display';
 import { AccountSelect, DateRangeFilter, defaultDateRange, inDateRange, SearchBox, type DateRange } from '../../components/filters';
 import { Alert, Checkbox, Ltr, ScreenHeader, Select } from '../../components/ui';
 import { describeError } from '../../errors';
-import { formatDateTime } from '../../format';
 import { matchesSearch } from '../securities/securityFilters';
 import { NewPriceInput } from './NewPriceInput';
 
@@ -115,26 +114,37 @@ export function PriceUpdateScreen() {
 
   const columns = useMemo<Column<SecurityRow>[]>(
     () => [
-      { id: 'name', header: t('col.name'), cell: (s) => <span className="font-medium">{s.name}</span>, sortValue: (s) => s.name },
-      { id: 'ticker', header: t('col.ticker'), cell: (s) => <Ltr>{s.ticker}</Ltr>, sortValue: (s) => s.ticker },
-      { id: 'exchange', header: t('col.exchange'), cell: (s) => t(`common:exchange.${s.exchange}`), sortValue: (s) => t(`common:exchange.${s.exchange}`) },
-      { id: 'industry', header: t('col.industry'), cell: (s) => s.industry ?? '', sortValue: (s) => s.industry },
+      // Ticker and name share one column on screen; the export keeps them apart.
+      {
+        id: 'security',
+        header: `${t('col.ticker')} / ${t('col.name')}`,
+        cell: (s) => <SecurityCell ticker={s.ticker} name={s.name} />,
+        sortValue: (s) => s.ticker,
+        noExport: true,
+      },
+      { id: 'name', header: t('col.name'), cell: () => null, sortValue: (s) => s.name, exportOnly: true },
+      { id: 'ticker', header: t('col.ticker'), cell: () => null, sortValue: (s) => s.ticker, exportOnly: true },
+      {
+        id: 'exchange',
+        header: t('col.exchange'),
+        cell: (s) => t(`common:exchange.${s.exchange}`),
+        sortValue: (s) => t(`common:exchange.${s.exchange}`),
+        compact: 'hide',
+      },
+      { id: 'industry', header: t('col.industry'), cell: (s) => s.industry ?? '', sortValue: (s) => s.industry, wrap: true, compact: 'hide' },
       {
         id: 'updatedAt',
         header: t('col.updatedAt'),
         cell: (s) =>
           s.priceUpdatedAt ? (
-            <span className="inline-flex items-center gap-1">
-              <Ltr>{formatDateTime(s.priceUpdatedAt)}</Ltr>
-              {s.priceSource === 'MANUAL' && <ManualIcon title={t('common:price.manual')} />}
-            </span>
+            <DateTimeCell iso={s.priceUpdatedAt} extra={s.priceSource === 'MANUAL' && <ManualIcon title={t('common:price.manual')} />} />
           ) : (
             ''
           ),
         sortValue: (s) => s.priceUpdatedAt,
         exportValue: (s) => (s.priceUpdatedAt ? { dateTime: s.priceUpdatedAt } : null),
       },
-      { id: 'referenceNo', header: t('col.referenceNo'), cell: (s) => <Ltr>{s.referenceNo ?? ''}</Ltr>, sortValue: (s) => s.referenceNo },
+      { id: 'referenceNo', header: t('col.referenceNo'), cell: (s) => <Ltr>{s.referenceNo ?? ''}</Ltr>, sortValue: (s) => s.referenceNo, compact: 'hide' },
       {
         id: 'price',
         header: t('col.price'),

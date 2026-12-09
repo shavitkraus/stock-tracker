@@ -75,6 +75,12 @@ The owner's two files are imported early so the app shows real data from M3 on:
 
 Tasks are not tied to the holding in an account. A sale that closes a position does not cancel any task. If the security has active Stop Loss orders in that account, they are closed (cancelled) with the sale, as the orphan-order rule already requires. A task is closed only by the owner: Done, with a note.
 
+## D.7 Manual option prices (owner, 2026-12-09)
+
+Option prices are **entered by hand only**; the app never fetches them. An open option has a last price (USD per unit), the previous price entered and the time the last one was set (`options.last_price`, `prev_price`, `last_price_at`, migration 006). Entering a new price moves the current one to "previous"; the daily change is measured against that previous manual price, not against a market close. The price is set from the options table ("Update price" row action) or the option form; the Price Update screen stays securities-only.
+
+The options table shows broker-style columns: instrument (`QQQ Jan15'27 600 Put`, underlying name below), position (signed), last, change % = (last − previous) ÷ previous, cost basis = quantity × open price × 100, market value = quantity × last × 100, average price (open price), daily P&L = quantity × (last − previous) × 100 and unrealised P/L = market value − cost basis (open options only, commissions not included). "—" where no price was entered. This does **not** change §D.3: options stay out of holdings market value and "% of portfolio".
+
 ## E. Open questions carried over from §19
 
 Items 7 (Trailing Stop Loss definition), 8 (transfers of securities between accounts) and 16 (2,365.6 in the partial-sale note) still await the owner's answer. None blocks M0.

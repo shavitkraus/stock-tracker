@@ -43,7 +43,7 @@ function TableList({ tables, current }: { tables: readonly TableInfo[]; current:
         </Select>
       </label>
       {/* Wide screens: a sidebar. */}
-      <nav aria-label={t('tables.list')} className="hidden w-60 shrink-0 self-start rounded-lg border border-slate-200 bg-white p-2 lg:block">
+      <nav aria-label={t('tables.list')} className="hidden w-60 shrink-0 self-start rounded-lg border border-line bg-white p-2 lg:block">
         {groups(tables).map(([kind, list]) => (
           <section key={kind} className="mb-2 last:mb-0">
             <h2 className="px-2 py-1 text-xs font-semibold tracking-wide text-slate-500 uppercase">{t(`kind.${kind}`)}</h2>
@@ -55,7 +55,7 @@ function TableList({ tables, current }: { tables: readonly TableInfo[]; current:
                     className={({ isActive }) =>
                       cx(
                         'flex min-h-9 items-center justify-between gap-2 rounded-md px-2 text-sm',
-                        isActive ? 'bg-blue-50 font-medium text-blue-700' : 'text-slate-700 hover:bg-slate-100',
+                        isActive ? 'bg-petrol-50 font-medium text-petrol-700' : 'text-slate-700 hover:bg-slate-100',
                       )
                     }
                     data-testid={`table-link-${x.name}`}
@@ -79,13 +79,13 @@ function TableList({ tables, current }: { tables: readonly TableInfo[]; current:
 function EditSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
   const { t } = useTranslation('dataArea');
   return (
-    <div className={cx('flex flex-col gap-2 rounded-lg border p-3', on ? 'border-amber-400 bg-amber-50' : 'border-slate-200 bg-white')}>
+    <div className={cx('flex flex-col gap-2 rounded-lg border p-3', on ? 'border-amber-400 bg-amber-50' : 'border-line bg-white')}>
       <button
         type="button"
         role="switch"
         aria-checked={on}
         onClick={() => onChange(!on)}
-        className="inline-flex min-h-11 items-center gap-3 self-start rounded-md text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+        className="inline-flex min-h-11 items-center gap-3 self-start rounded-md text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-petrol"
         data-testid="edit-mode"
       >
         <span className={cx('relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors', on ? 'bg-amber-500' : 'bg-slate-300')}>

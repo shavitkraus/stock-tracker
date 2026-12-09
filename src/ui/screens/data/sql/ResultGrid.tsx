@@ -30,15 +30,15 @@ export function ResultGrid({ result }: { result: ResultTable }) {
   return (
     <div className="flex min-w-0 flex-col gap-2">
       {pages > 1 && <Pager page={current} pages={pages} count={result.rows.length} onPage={setPage} />}
-      <div className="max-h-[60vh] overflow-auto rounded-lg border border-slate-200 bg-white" dir="ltr" tabIndex={0} aria-label={t('result.gridLabel')} data-testid="sql-result-grid">
+      <div className="max-h-[60vh] overflow-auto rounded-lg border border-line bg-white" dir="ltr" tabIndex={0} aria-label={t('result.gridLabel')} data-testid="sql-result-grid">
         <table className="min-w-full border-collapse font-mono text-xs">
           <thead className="sticky top-0 z-10 bg-slate-100 text-slate-700">
             <tr>
-              <th scope="col" className="border-b border-slate-200 px-2 py-1.5 text-end font-normal text-slate-400">
+              <th scope="col" className="border-b border-line px-2 py-1.5 text-end font-normal text-slate-400">
                 #
               </th>
               {result.columns.map((c, i) => (
-                <th key={i} scope="col" className="border-b border-slate-200 px-2 py-1.5 text-start font-semibold whitespace-nowrap" title={c.declaredType ?? undefined}>
+                <th key={i} scope="col" className="border-b border-line px-2 py-1.5 text-start font-semibold whitespace-nowrap" title={c.declaredType ?? undefined}>
                   {c.name}
                 </th>
               ))}

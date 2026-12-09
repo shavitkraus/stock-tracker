@@ -2,7 +2,19 @@
 // name, signed total, state and realised P/L; filters by expiry range, underlying, type, side and
 // state (default: not expired). Pure, so it is tested without the UI.
 import { dec, roundMoney, ZERO, type Decimal } from '../../../domain/money';
-import { isPastExpiry, optionDisplayName, optionRealisedPl, optionState, optionTotal, type OptionState } from '../../../domain/options';
+import {
+  isPastExpiry,
+  optionBrokerName,
+  optionChangePct,
+  optionDailyPl,
+  optionDisplayName,
+  optionMarketValue,
+  optionRealisedPl,
+  optionState,
+  optionTotal,
+  optionUnrealisedPl,
+  type OptionState,
+} from '../../../domain/options';
 import type { OptionPosition, OptionStrategy, Security } from '../../../domain/types';
 import { resolveRange, type DateRange } from '../../components/filters';
 
@@ -40,6 +52,19 @@ export interface OptionRow {
   /** Open + close commission. */
   commissions: Decimal;
   strategy: OptionStrategy | undefined;
+  /** Broker-style instrument name: `QQQ Jan15'27 600 Put`. */
+  brokerName: string;
+  // Manual prices (SPEC_ADDENDUM §D.7), open options only; null = no price entered (shown "—").
+  /** Last price per share, USD. */
+  lastPrice: number | null;
+  /** (last − previous) ÷ previous, percent. */
+  changePct: Decimal | null;
+  /** quantity × last × 100, signed. */
+  marketValue: Decimal | null;
+  /** quantity × (last − previous) × 100. */
+  dailyPl: Decimal | null;
+  /** Market value − cost basis (`total`). */
+  unrealisedPl: Decimal | null;
 }
 
 export function optionRow(
@@ -50,7 +75,15 @@ export function optionRow(
 ): OptionRow {
   const underlying = securities.get(o.underlyingSecurityId);
   const pl = optionRealisedPl(o);
+  const open = o.closePrice === null;
+  const lastPrice = open ? (o.lastPrice ?? null) : null;
   return {
+    brokerName: optionBrokerName(underlying?.ticker ?? '?', o.expiryDate, o.strike, o.optionType),
+    lastPrice,
+    changePct: open ? optionChangePct(o) : null,
+    marketValue: open ? optionMarketValue(o) : null,
+    dailyPl: optionDailyPl(o),
+    unrealisedPl: optionUnrealisedPl(o),
     option: o,
     underlying,
     name: optionDisplayName(underlying?.ticker ?? '?', o.expiryDate, o.strike, o.optionType),
@@ -116,7 +149,13 @@ export interface OptionTotals {
   commissions: Decimal;
   /** Number of closed options in the realised sum. */
   closedCount: number;
+  /** Sums over the open options that have a price (null when none has one). */
+  marketValue: Decimal | null;
+  dailyPl: Decimal | null;
+  unrealisedPl: Decimal | null;
 }
+
+const addOrNull = (sum: Decimal | null, v: Decimal | null): Decimal | null => (v === null ? sum : (sum ?? ZERO).plus(v));
 
 /** Totals over all filtered rows (not just the page), in USD. */
 export function optionTotals(rows: readonly OptionRow[]): OptionTotals {
@@ -124,6 +163,9 @@ export function optionTotals(rows: readonly OptionRow[]): OptionTotals {
   let realisedPl = ZERO;
   let commissions = ZERO;
   let closedCount = 0;
+  let marketValue: Decimal | null = null;
+  let dailyPl: Decimal | null = null;
+  let unrealisedPl: Decimal | null = null;
   for (const r of rows) {
     premium = premium.plus(r.total);
     commissions = commissions.plus(r.commissions);
@@ -131,8 +173,20 @@ export function optionTotals(rows: readonly OptionRow[]): OptionTotals {
       realisedPl = realisedPl.plus(r.realisedPl);
       closedCount++;
     }
+    marketValue = addOrNull(marketValue, r.marketValue);
+    dailyPl = addOrNull(dailyPl, r.dailyPl);
+    unrealisedPl = addOrNull(unrealisedPl, r.unrealisedPl);
   }
-  return { premium: roundMoney(premium), realisedPl: roundMoney(realisedPl), commissions: roundMoney(commissions), closedCount };
+  const round = (d: Decimal | null) => (d === null ? null : roundMoney(d));
+  return {
+    premium: roundMoney(premium),
+    realisedPl: roundMoney(realisedPl),
+    commissions: roundMoney(commissions),
+    closedCount,
+    marketValue: round(marketValue),
+    dailyPl: round(dailyPl),
+    unrealisedPl: round(unrealisedPl),
+  };
 }
 
 export interface StrategyRow {

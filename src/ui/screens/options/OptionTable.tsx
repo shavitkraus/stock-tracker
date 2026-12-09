@@ -1,7 +1,8 @@
 // The options table shared by the Options screen and a strategy's screen (SPEC_ADDENDUM §D.3):
 // every column of an option, totals in USD over all filtered rows, and the row actions Close,
-// Edit and Delete (with confirmation).
-import { AlertTriangle, CircleX, Pencil, Trash2 } from 'lucide-react';
+// Update price (manual, SPEC_ADDENDUM §D.7), Edit and Delete (with confirmation). Broker-style columns:
+// position, last price, change %, cost basis, market value, average price, daily and unrealised P/L.
+import { AlertTriangle, CircleX, Pencil, Tag, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
@@ -10,11 +11,12 @@ import { deleteOption } from '../../../services/options';
 import { useAppData, useWrite } from '../../app/env';
 import { DataTable, type Column } from '../../components/DataTable';
 import { useConfirm } from '../../components/Dialog';
-import { AccountChip, Money, PriceDisplay, Quantity } from '../../components/display';
-import { Alert, cx, IconButton, Ltr } from '../../components/ui';
+import { AccountChip, DateTimeCell, Money, Pct, PriceDisplay, Quantity, SecurityCell } from '../../components/display';
+import { Alert, cx, Ltr } from '../../components/ui';
 import { describeError } from '../../errors';
 import { formatDate, formatQuantity } from '../../format';
 import { CloseOptionDialog } from './CloseOptionDialog';
+import { OptionPriceDialog } from './OptionPriceDialog';
 import { displayState, optionTotals, type OptionRow } from './optionRows';
 import { PlMoney } from './PlMoney';
 
@@ -23,6 +25,8 @@ const PRICE_FMT = '#,##0.00####';
 const QTY_FMT = '#,##0.######';
 
 const num = (d: Decimal | null): number | null => (d === null ? null : d.toNumber());
+/** No manual price entered (SPEC_ADDENDUM §D.7). */
+const DASH = <span className="text-slate-400">—</span>;
 
 export function OptionTable({
   rows,
@@ -45,6 +49,7 @@ export function OptionTable({
   const { run, error, setError } = useWrite();
   const [closing, setClosing] = useState<OptionRow | null>(null);
   const [closedName, setClosedName] = useState<string | null>(null);
+  const [pricing, setPricing] = useState<OptionRow | null>(null);
 
   const totals = useMemo(() => optionTotals(rows), [rows]);
 
@@ -56,11 +61,14 @@ export function OptionTable({
       {
         id: 'name',
         header: t('col.name'),
-        cell: (r) => <Ltr className="font-medium">{r.name}</Ltr>,
-        sortValue: (r) => r.name,
+        // Broker-style name, the underlying's name below in small type.
+        cell: (r) => <SecurityCell ticker={r.brokerName} name={r.underlying?.name} />,
+        sortValue: (r) => r.brokerName,
+        title: (r) => r.underlying?.name,
         footer: t('totalsLabel'),
         exportFooter: t('totalsLabel'),
       },
+      { id: 'underlying', header: t('col.underlying'), cell: () => null, sortValue: (r) => r.underlying?.name, exportOnly: true },
       {
         id: 'account',
         header: t('col.account'),
@@ -70,6 +78,7 @@ export function OptionTable({
       {
         id: 'type',
         header: t('col.type'),
+        compact: 'hide',
         cell: (r) => <Ltr>{t(`type.${r.option.optionType}`)}</Ltr>,
         sortValue: (r) => r.option.optionType,
         exportValue: (r) => t(`type.${r.option.optionType}`),
@@ -77,36 +86,36 @@ export function OptionTable({
       {
         id: 'side',
         header: t('col.side'),
+        // The position's sign already says it.
+        compact: 'hide',
         cell: (r) => t(`side.${r.option.side}`),
         sortValue: (r) => t(`side.${r.option.side}`),
       },
       {
         id: 'quantity',
         header: t('col.quantity'),
-        // Signed: the minus of a written option shows to the left of the number (LTR).
+        // Signed: + bought, − sold; the minus shows to the left of the number (LTR).
         cell: (r) => <Quantity value={r.option.quantity} />,
         sortValue: (r) => r.option.quantity,
         exportFormat: QTY_FMT,
         align: 'end',
       },
       {
-        id: 'openDate',
-        header: t('col.openDate'),
-        cell: (r) => (
-          <Ltr className="tabular-nums">
-            {formatDate(r.option.openDate)}
-            {r.option.openTime && <span className="ms-1 text-xs text-slate-500">{r.option.openTime}</span>}
-          </Ltr>
-        ),
-        sortValue: (r) => `${r.option.openDate} ${r.option.openTime ?? ''}`,
-        exportValue: (r) => ({ date: r.option.openDate }),
+        id: 'last',
+        header: t('col.last'),
+        cell: (r) => (r.lastPrice === null ? DASH : <PriceDisplay price={r.lastPrice} unit="USD" />),
+        sortValue: (r) => r.lastPrice,
+        exportFormat: PRICE_FMT,
+        align: 'end',
       },
       {
-        id: 'openPrice',
-        header: t('col.openPrice'),
-        cell: (r) => <PriceDisplay price={r.option.openPrice} unit="USD" />,
-        sortValue: (r) => r.option.openPrice,
-        exportFormat: PRICE_FMT,
+        id: 'changePct',
+        header: t('col.changePct'),
+        cell: (r) => (r.changePct === null ? DASH : <Pct value={r.changePct} change />),
+        sortValue: (r) => num(r.changePct),
+        // A percentage number (12.5 = 12.5 %), like the other % columns.
+        exportValue: (r) => (r.changePct === null ? null : r.changePct.toDecimalPlaces(2).toNumber()),
+        exportFormat: '0.00',
         align: 'end',
       },
       {
@@ -120,8 +129,71 @@ export function OptionTable({
         align: 'end',
       },
       {
+        id: 'marketValue',
+        header: t('col.marketValue'),
+        cell: (r) => (r.marketValue === null ? DASH : <Money value={r.marketValue} currency="USD" />),
+        sortValue: (r) => num(r.marketValue),
+        exportFormat: MONEY_FMT,
+        footer: totals.marketValue === null ? null : <Money value={totals.marketValue} currency="USD" />,
+        exportFooter: num(totals.marketValue),
+        align: 'end',
+      },
+      {
+        id: 'openPrice',
+        header: t('col.openPrice'),
+        cell: (r) => <PriceDisplay price={r.option.openPrice} unit="USD" />,
+        sortValue: (r) => r.option.openPrice,
+        exportFormat: PRICE_FMT,
+        align: 'end',
+      },
+      {
+        id: 'dailyPl',
+        header: t('col.dailyPl'),
+        cell: (r) => (r.dailyPl === null ? DASH : <PlMoney value={r.dailyPl} />),
+        sortValue: (r) => num(r.dailyPl),
+        exportFormat: MONEY_FMT,
+        footer: totals.dailyPl === null ? null : <PlMoney value={totals.dailyPl} className="font-semibold" />,
+        exportFooter: num(totals.dailyPl),
+        align: 'end',
+      },
+      {
+        id: 'unrealisedPl',
+        header: t('col.unrealisedPl'),
+        cell: (r) => (r.unrealisedPl === null ? DASH : <PlMoney value={r.unrealisedPl} />),
+        sortValue: (r) => num(r.unrealisedPl),
+        exportFormat: MONEY_FMT,
+        footer: totals.unrealisedPl === null ? null : <PlMoney value={totals.unrealisedPl} className="font-semibold" />,
+        exportFooter: num(totals.unrealisedPl),
+        align: 'end',
+      },
+      {
+        id: 'openDate',
+        header: t('col.openDate'),
+        compact: 'hide',
+        cell: (r) => <DateTimeCell date={r.option.openDate} time={r.option.openTime} />,
+        sortValue: (r) => `${r.option.openDate} ${r.option.openTime ?? ''}`,
+        exportValue: (r) => ({ date: r.option.openDate }),
+      },
+      {
+        id: 'prevPrice',
+        header: t('col.prevPrice'),
+        compact: 'hide',
+        cell: (r) => (r.state === 'OPEN' ? <PriceDisplay price={r.option.prevPrice} unit="USD" /> : null),
+        sortValue: (r) => (r.state === 'OPEN' ? (r.option.prevPrice ?? null) : null),
+        exportFormat: PRICE_FMT,
+        align: 'end',
+      },
+      {
+        id: 'lastPriceAt',
+        header: t('col.lastPriceAt'),
+        compact: 'hide',
+        cell: (r) => (r.lastPrice === null ? null : <DateTimeCell iso={r.option.lastPriceAt} />),
+        sortValue: (r) => (r.lastPrice === null ? null : (r.option.lastPriceAt ?? null)),
+      },
+      {
         id: 'delta',
         header: t('col.delta'),
+        compact: 'hide',
         cell: (r) => <Ltr className="tabular-nums">{formatQuantity(r.option.delta)}</Ltr>,
         sortValue: (r) => r.option.delta,
         align: 'end',
@@ -129,6 +201,7 @@ export function OptionTable({
       {
         id: 'iv',
         header: t('col.iv'),
+        compact: 'hide',
         // The value is a percentage (45 = 45 %); the export keeps the number, the header says "%".
         cell: (r) => <Ltr className="tabular-nums">{`${formatQuantity(r.option.iv)}%`}</Ltr>,
         sortValue: (r) => r.option.iv,
@@ -145,9 +218,11 @@ export function OptionTable({
       showStrategy && {
         id: 'strategy',
         header: t('col.strategy'),
+        compact: 'hide',
+        wrap: true,
         cell: (r) =>
           r.strategy ? (
-            <Link to={`/options/strategies/${r.strategy.id}`} className="text-blue-700 hover:underline" data-testid={`option-strategy-${r.option.id}`}>
+            <Link to={`/options/strategies/${r.strategy.id}`} className="text-petrol-700 hover:underline" data-testid={`option-strategy-${r.option.id}`}>
               <Ltr>{r.strategy.name}</Ltr>
             </Link>
           ) : null,
@@ -170,12 +245,14 @@ export function OptionTable({
       {
         id: 'closeDate',
         header: t('col.closeDate'),
+        compact: 'hide',
         cell: (r) => <Ltr className="tabular-nums">{formatDate(r.option.closeDate)}</Ltr>,
         sortValue: (r) => r.option.closeDate,
       },
       {
         id: 'closePrice',
         header: t('col.closePrice'),
+        compact: 'hide',
         cell: (r) => <PriceDisplay price={r.option.closePrice} unit="USD" />,
         sortValue: (r) => r.option.closePrice,
         exportFormat: PRICE_FMT,
@@ -194,6 +271,7 @@ export function OptionTable({
       {
         id: 'commissions',
         header: t('col.commissions'),
+        compact: 'hide',
         cell: (r) => <Money value={r.commissions} currency="USD" />,
         sortValue: (r) => r.commissions.toNumber(),
         exportFormat: MONEY_FMT,
@@ -204,8 +282,9 @@ export function OptionTable({
       {
         id: 'notes',
         header: t('col.notes'),
-        className: 'max-w-64 truncate',
-        cell: (r) => <span title={r.option.notes ?? undefined}>{r.option.notes}</span>,
+        compact: 'hide',
+        wrap: true,
+        cell: (r) => r.option.notes,
         sortValue: (r) => r.option.notes,
       },
     ];
@@ -269,28 +348,34 @@ export function OptionTable({
         defaultSort={{ id: 'expiry', desc: false }}
         rowClassName={(r) => (r.state === 'OPEN' ? undefined : 'text-slate-600')}
         onRowDoubleClick={(r) => navigate(`/options/${r.option.id}`)}
-        actions={(r) => (
-          <span className="inline-flex">
-            {r.state === 'OPEN' && (
-              <IconButton
-                label={t('action.close')}
-                onClick={() => {
-                  setClosedName(null);
-                  setClosing(r);
-                }}
-                data-testid={`option-close-${r.option.id}`}
-              >
-                <CircleX className="size-4 text-blue-700" />
-              </IconButton>
-            )}
-            <IconButton label={t('action.edit')} onClick={() => navigate(`/options/${r.option.id}`)} data-testid={`option-edit-${r.option.id}`}>
-              <Pencil className="size-4" />
-            </IconButton>
-            <IconButton label={t('action.delete')} onClick={() => void onDelete(r)} data-testid={`option-delete-${r.option.id}`}>
-              <Trash2 className="size-4 text-red-600" />
-            </IconButton>
-          </span>
-        )}
+        rowActions={(r) => [
+          ...(r.state === 'OPEN'
+            ? [
+                {
+                  id: 'close',
+                  label: t('action.close'),
+                  icon: <CircleX className="size-4 text-petrol-700" />,
+                  onSelect: () => {
+                    setClosedName(null);
+                    setClosing(r);
+                  },
+                  testId: `option-close-${r.option.id}`,
+                },
+                {
+                  id: 'updatePrice',
+                  label: t('action.updatePrice'),
+                  icon: <Tag className="size-4 text-petrol-700" />,
+                  onSelect: () => {
+                    setClosedName(null);
+                    setPricing(r);
+                  },
+                  testId: `option-price-${r.option.id}`,
+                },
+              ]
+            : []),
+          { id: 'edit', label: t('action.edit'), icon: <Pencil className="size-4" />, onSelect: () => navigate(`/options/${r.option.id}`), testId: `option-edit-${r.option.id}`, primary: true },
+          { id: 'delete', label: t('action.delete'), icon: <Trash2 className="size-4 text-loss" />, onSelect: () => void onDelete(r), testId: `option-delete-${r.option.id}`, destructive: true },
+        ]}
       />
       {closing && (
         <CloseOptionDialog
@@ -303,6 +388,7 @@ export function OptionTable({
           }}
         />
       )}
+      {pricing && <OptionPriceDialog row={pricing} onClose={() => setPricing(null)} onDone={() => setPricing(null)} />}
     </>
   );
 }

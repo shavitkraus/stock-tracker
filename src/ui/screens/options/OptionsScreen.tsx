@@ -74,7 +74,7 @@ export function OptionsScreen() {
         </Alert>
       )}
 
-      <div className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-3" data-testid="options-filters">
+      <div className="flex flex-wrap items-end gap-3 rounded-lg border border-line bg-white p-3" data-testid="options-filters">
         {/* Not a <label>: SearchBox has its own label. */}
         <div className="flex w-full flex-col text-xs text-slate-600 sm:w-auto">
           <span aria-hidden>{t('filter.underlying')}</span>

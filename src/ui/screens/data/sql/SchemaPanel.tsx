@@ -16,7 +16,7 @@ function NameButton({ name, onInsert, className, label }: { name: string; onInse
   return (
     <button
       type="button"
-      className={`min-h-7 rounded px-1 text-start font-mono text-xs break-all hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-blue-500 ${className ?? ''}`}
+      className={`min-h-7 rounded px-1 text-start font-mono text-xs break-all hover:bg-petrol-50 hover:text-petrol-800 focus-visible:outline-2 focus-visible:outline-petrol ${className ?? ''}`}
       onClick={() => onInsert(sqlIdent(name))}
       title={label}
       aria-label={`${label}: ${name}`}

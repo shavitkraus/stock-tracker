@@ -101,7 +101,7 @@ export function StrategyScreen() {
               }
               data-testid="strategy-delete"
             >
-              <Trash2 className="size-4 text-red-600" />
+              <Trash2 className="size-4 text-loss" />
               {t('strategies.detail.delete')}
             </Button>
           </>
@@ -183,7 +183,7 @@ function CatalogPart({ entry, name }: { entry: CatalogStrategy; name: string }) 
             {text.risk(r)}
           </Tag>
         ))}
-        <Tag className="border-slate-200 bg-slate-50 text-slate-600">
+        <Tag className="border-line bg-slate-50 text-slate-600">
           {text.level(entry.level)} · {text.group(entry.group)}
         </Tag>
         <span className="text-xs text-slate-500">{t('strategies.detail.builtIn')}</span>
@@ -223,7 +223,7 @@ function WorkedExample({ entry, breakevens }: { entry: CatalogStrategy; breakeve
       </h3>
       <div className="max-w-full overflow-x-auto">
         <table className="text-sm" data-testid="strategy-example-legs">
-          <thead className="border-b border-slate-200">
+          <thead className="border-b border-line">
             <tr>
               <th scope="col" className={th}>{t('strategies.example.colSide')}</th>
               <th scope="col" className={th}>{t('strategies.example.colQty')}</th>
@@ -325,7 +325,7 @@ function NotesEditor({ strategy }: { strategy: OptionStrategy }) {
         </Field>
         <div className="flex flex-wrap items-center justify-end gap-2">
           {saved && !changed && (
-            <span role="status" className="text-xs text-emerald-700">
+            <span role="status" className="text-xs text-gain">
               {t('strategies.detail.notesSaved')}
             </span>
           )}

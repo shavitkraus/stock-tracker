@@ -64,3 +64,44 @@ export function optionsToExpire(options: readonly OptionPosition[], today: strin
 export function closingSide(side: 'BUY' | 'SELL'): 'BUY' | 'SELL' {
   return side === 'BUY' ? 'SELL' : 'BUY';
 }
+
+// ---- Manual prices, broker-style figures (SPEC_ADDENDUM §D.7) ----
+// All in USD, signed by the quantity (a written option has a negative cost basis and value).
+// Commissions are left out, as on the broker's screen. Null when the inputs are missing.
+
+type Priced = Pick<OptionPosition, 'quantity' | 'openPrice' | 'closePrice' | 'lastPrice' | 'prevPrice'>;
+const has = (n: number | null | undefined): n is number => n !== null && n !== undefined;
+
+/** Cost basis = quantity × open price × 100 (signed). */
+export function optionCostBasis(o: Pick<OptionPosition, 'quantity' | 'openPrice'>): Decimal {
+  return roundMoney(dec(o.quantity).times(o.openPrice).times(CONTRACT_MULTIPLIER));
+}
+
+/** Market value = quantity × last price × 100 (signed); null without a price. */
+export function optionMarketValue(o: Pick<OptionPosition, 'quantity' | 'lastPrice'>): Decimal | null {
+  return has(o.lastPrice) ? roundMoney(dec(o.quantity).times(o.lastPrice).times(CONTRACT_MULTIPLIER)) : null;
+}
+
+/** Change of the price in percent: (last − previous) ÷ previous × 100; null without both, or previous 0. */
+export function optionChangePct(o: Pick<OptionPosition, 'lastPrice' | 'prevPrice'>): Decimal | null {
+  if (!has(o.lastPrice) || !has(o.prevPrice) || o.prevPrice === 0) return null;
+  return dec(o.lastPrice).minus(o.prevPrice).div(o.prevPrice).times(100);
+}
+
+/** Daily P&L = quantity × (last − previous) × 100; null without both prices or once closed. */
+export function optionDailyPl(o: Priced): Decimal | null {
+  if (o.closePrice !== null || !has(o.lastPrice) || !has(o.prevPrice)) return null;
+  return roundMoney(dec(o.quantity).times(dec(o.lastPrice).minus(o.prevPrice)).times(CONTRACT_MULTIPLIER));
+}
+
+/** Unrealised P/L = market value − cost basis, open options only; null without a price. */
+export function optionUnrealisedPl(o: Priced): Decimal | null {
+  if (o.closePrice !== null) return null;
+  const mv = optionMarketValue(o);
+  return mv === null ? null : mv.minus(optionCostBasis(o));
+}
+
+/** Instrument name in the broker's style: `QQQ Jan15'27 600 Put`. */
+export function optionBrokerName(ticker: string, expiryDate: string, strike: number, type: 'CALL' | 'PUT'): string {
+  return optionDisplayName(ticker, expiryDate, strike, type).replace(/ [CP]$/, type === 'CALL' ? ' Call' : ' Put');
+}

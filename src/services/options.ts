@@ -49,6 +49,11 @@ export const optionSchema = z.object({
   closeTime: time,
   closePrice: z.number().min(0).nullable().default(null),
   closeCommission: z.number().min(0).default(0),
+  /**
+   * Manual last price per share in USD (SPEC_ADDENDUM §D.7). Omitted = keep the stored prices;
+   * null = clear them; a new value moves the stored last price into prev_price.
+   */
+  lastPrice: z.number().min(0).nullable().optional(),
 });
 export type OptionDraft = z.input<typeof optionSchema>;
 
@@ -164,7 +169,10 @@ export async function createOption(env: ServiceEnv, draft: OptionDraft, origin: 
   const today = todayOf(env);
   return write(env, origin, async (ctx) => {
     await checkRefs(ctx.tx, o);
-    const id = await auditedInsert(ctx, 'options', values(o, null));
+    const id = await auditedInsert(ctx, 'options', {
+      ...values(o, null),
+      ...(o.lastPrice === undefined ? {} : (lastPriceValues({}, o.lastPrice, ctx.now) ?? {})),
+    });
     await rebuildDerived(ctx.tx, [o.accountId]);
     await expireIn(ctx, today, [id]);
     if (origin === 'APP') await setSetting(ctx.tx, OPTION_LAST_COMMISSION, storeMoney(o.openCommission), ctx.now);
@@ -188,7 +196,10 @@ export async function updateOption(env: ServiceEnv, id: number, draft: OptionDra
     }
     await checkRefs(ctx.tx, o);
     const reason = before.close_reason === 'EXPIRED' ? 'EXPIRED' : 'CLOSED';
-    await auditedUpdate(ctx, 'options', id, values(o, reason));
+    await auditedUpdate(ctx, 'options', id, {
+      ...values(o, reason),
+      ...(o.lastPrice === undefined ? {} : (lastPriceValues(before, o.lastPrice, ctx.now) ?? {})),
+    });
     await rebuildDerived(ctx.tx, [o.accountId, Number(before.account_id)]);
     await expireIn(ctx, today, [id]);
   });
@@ -224,6 +235,43 @@ export function closeOption(
     });
     await rebuildDerived(ctx.tx, [o.accountId]);
     await setSetting(ctx.tx, OPTION_LAST_COMMISSION, storeMoney(commission), ctx.now);
+  });
+}
+
+/**
+ * Columns for a new manual last price (SPEC_ADDENDUM §D.7): the stored last price becomes the
+ * previous one, and the time is recorded. Null clears all three. Returns null when the price is
+ * unchanged (nothing to write, the previous price stays).
+ */
+function lastPriceValues(
+  before: { last_price?: unknown },
+  price: number | null,
+  now: string,
+): { last_price: number | null; prev_price: number | null; last_price_at: string | null } | null {
+  const old = before.last_price === null || before.last_price === undefined ? null : Number(before.last_price);
+  if (price === null) return old === null ? null : { last_price: null, prev_price: null, last_price_at: null };
+  const next = store6(price);
+  if (old !== null && old === next) return null;
+  return { last_price: next, prev_price: old, last_price_at: now };
+}
+
+/**
+ * Sets the manual last price of an open option (USD per share; option prices are never fetched).
+ * The previous last price is kept as prev_price, against which the daily change is measured.
+ * Null clears the prices. Audited like every write.
+ */
+export function setOptionLastPrice(env: ServiceEnv, id: number, price: number | null, origin: AuditOrigin = 'APP'): Promise<void> {
+  if (price !== null && !(Number.isFinite(price) && price >= 0)) {
+    return Promise.reject(new ValidationError([{ path: 'lastPrice', code: 'not_negative', message: 'Invalid price' }]));
+  }
+  return write(env, origin, async (ctx) => {
+    const row = await getRow(ctx.tx, 'options', id);
+    if (!row) throw new NotFoundError('Option', id);
+    if (row.close_price !== null && row.close_price !== undefined) {
+      throw new ValidationError([{ path: '', code: 'already_closed', message: 'Already closed' }]);
+    }
+    const v = lastPriceValues(row, price, ctx.now);
+    if (v) await auditedUpdate(ctx, 'options', id, v);
   });
 }
 

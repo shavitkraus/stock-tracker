@@ -93,6 +93,13 @@ export interface OptionPosition {
   closeReason: 'CLOSED' | 'EXPIRED' | null;
   strategyId: number | null;
   notes: string | null;
+  /**
+   * Manual prices (SPEC_ADDENDUM §D.7): the latest price per share in USD, the one entered before
+   * it, and when the latest was set (ISO). Absent or null = no price entered.
+   */
+  lastPrice?: number | null;
+  prevPrice?: number | null;
+  lastPriceAt?: string | null;
 }
 
 /** A named group of options (SPEC_ADDENDUM §D.4). */

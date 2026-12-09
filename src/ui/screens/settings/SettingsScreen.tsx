@@ -239,7 +239,7 @@ function QuotesSection() {
         <dt className="text-slate-600">{t('quotes.symbols')}</dt>
         <dd>
           {data ? t('quotes.symbolCount', { count: data.current.length }) : '…'}{' '}
-          {data && (inSync ? <span className="text-emerald-700">({t('quotes.inSync')})</span> : <span className="text-amber-700">({t('quotes.notSynced')})</span>)}
+          {data && (inSync ? <span className="text-gain">({t('quotes.inSync')})</span> : <span className="text-amber-700">({t('quotes.notSynced')})</span>)}
         </dd>
       </dl>
       {quotes.error && <Alert>{t('common:quotes.failed', { message: quotes.error })}</Alert>}
@@ -262,7 +262,7 @@ function QuotesSection() {
           <p className="text-sm text-slate-700">{t('quotes.manualIntro')}</p>
           <textarea readOnly dir="ltr" className="h-40 w-full rounded-md border border-slate-300 bg-slate-50 p-2 font-mono text-xs" value={buildSymbolsFile(data.current)} />
           {editUrl && (
-            <a className="inline-flex items-center gap-1 text-sm text-blue-700 underline" href={editUrl} target="_blank" rel="noreferrer">
+            <a className="inline-flex items-center gap-1 text-sm text-petrol-700 underline" href={editUrl} target="_blank" rel="noreferrer">
               <ExternalLink className="size-4" />
               {t('quotes.editOnGithub')}
             </a>

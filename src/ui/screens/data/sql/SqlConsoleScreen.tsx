@@ -185,8 +185,8 @@ export function SqlConsoleScreen() {
                 aria-selected={side === k}
                 tabIndex={side === k ? 0 : -1}
                 className={cx(
-                  'inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md text-sm font-medium focus-visible:outline-2 focus-visible:outline-blue-500',
-                  side === k ? 'bg-blue-50 text-blue-800' : 'text-slate-600 hover:bg-slate-50',
+                  'inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md text-sm font-medium focus-visible:outline-2 focus-visible:outline-petrol',
+                  side === k ? 'bg-petrol-50 text-petrol-800' : 'text-slate-600 hover:bg-slate-50',
                 )}
                 onClick={() => setSide(k)}
               >
@@ -227,7 +227,7 @@ export function SqlConsoleScreen() {
                 type="checkbox"
                 role="switch"
                 aria-checked={mode === 'write'}
-                className="size-4 accent-red-600"
+                className="size-4 accent-loss"
                 checked={mode === 'write'}
                 onChange={() => void toggleWrite()}
                 data-testid="sql-write-switch"
@@ -258,7 +258,7 @@ export function SqlConsoleScreen() {
               autoComplete="off"
               autoCorrect="off"
               wrap="off"
-              className="min-h-48 w-full resize-y overflow-auto rounded-md border border-slate-300 bg-slate-950 p-3 font-mono text-sm leading-relaxed text-slate-100 caret-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 focus:outline-none"
+              className="min-h-48 w-full resize-y overflow-auto rounded-md border border-slate-300 bg-slate-950 p-3 font-mono text-sm leading-relaxed text-slate-100 caret-white focus:border-petrol-500 focus:ring-2 focus:ring-petrol-200 focus:outline-none"
               value={sql}
               onChange={(e) => setSql(e.target.value)}
               onKeyDown={(e) => {

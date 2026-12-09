@@ -143,7 +143,7 @@ export function useBrowserNotifications(): void {
 function Badge({ count, className }: { count: number; className?: string }) {
   if (count <= 0) return null;
   return (
-    <span className={cx('inline-flex min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-xs font-semibold text-white', className)}>
+    <span className={cx('inline-flex min-w-5 items-center justify-center rounded-full bg-loss px-1 text-xs font-semibold text-white', className)}>
       {count > 99 ? '99+' : count}
     </span>
   );
@@ -254,10 +254,10 @@ export function NotificationCentre() {
           sideOffset={6}
           align="end"
           collisionPadding={8}
-          className="z-50 flex max-h-[70vh] w-[min(22rem,calc(100vw-1rem))] flex-col rounded-md border border-slate-200 bg-white shadow-lg"
+          className="z-50 flex max-h-[70vh] w-[min(22rem,calc(100vw-1rem))] flex-col rounded-md border border-line bg-white shadow-float"
           data-testid="notification-centre"
         >
-          <div className="border-b border-slate-200 px-3 py-2 font-semibold">{t('reminders.title')}</div>
+          <div className="border-b border-line px-3 py-2 font-semibold">{t('reminders.title')}</div>
           {reminders.length === 0 || !data ? (
             <p className="px-3 py-4 text-sm text-slate-500">{t('reminders.none')}</p>
           ) : (
@@ -267,9 +267,9 @@ export function NotificationCentre() {
               ))}
             </ul>
           )}
-          <div className="border-t border-slate-200 px-3 py-2 text-xs text-slate-500">
+          <div className="border-t border-line px-3 py-2 text-xs text-slate-500">
             {permission === 'default' && (
-              <button type="button" className="min-h-9 text-blue-700 hover:underline" onClick={() => void enable()} data-testid="notifications-enable">
+              <button type="button" className="min-h-9 text-petrol-700 hover:underline" onClick={() => void enable()} data-testid="notifications-enable">
                 {t('reminders.enableBrowser')}
               </button>
             )}

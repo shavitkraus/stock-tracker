@@ -13,9 +13,9 @@ import { useAppData, useWrite } from '../../app/env';
 import { useSavedState } from '../../app/uiStore';
 import { DataTable, type Column } from '../../components/DataTable';
 import { useConfirm } from '../../components/Dialog';
-import { Pct, PriceDisplay } from '../../components/display';
+import { CurrencySymbol, Pct, PriceDisplay, SecurityCell } from '../../components/display';
 import { DateRangeFilter, SearchBox } from '../../components/filters';
-import { Alert, Button, Checkbox, IconButton, Input, Ltr, ScreenHeader } from '../../components/ui';
+import { Alert, Button, Checkbox, Input, Ltr, ScreenHeader } from '../../components/ui';
 import { describeError } from '../../errors';
 import { formatDate } from '../../format';
 import { defaultWatchFilters, effectiveDirection, filterWatchlist, pctToAlert, rememberSavedWatchItem, savedWatchItem, type WatchFilters } from './watchList';
@@ -62,14 +62,23 @@ export function WatchlistScreen() {
         sortValue: (w) => `${w.addedDate} ${String(w.id).padStart(12, '0')}`,
         exportValue: (w) => ({ date: w.addedDate }),
       },
-      { id: 'name', header: t('col.name'), cell: (w) => <span className="font-medium">{sec(w)?.name ?? ''}</span>, sortValue: (w) => sec(w)?.name },
-      { id: 'ticker', header: t('col.ticker'), cell: (w) => <Ltr>{sec(w)?.ticker ?? ''}</Ltr>, sortValue: (w) => sec(w)?.ticker },
+      // Ticker and name share one column on screen; the export keeps them apart.
+      {
+        id: 'security',
+        header: `${t('col.ticker')} / ${t('col.name')}`,
+        cell: (w) => (sec(w) ? <SecurityCell ticker={sec(w)!.ticker} name={sec(w)!.name} /> : ''),
+        sortValue: (w) => sec(w)?.ticker,
+        noExport: true,
+      },
+      { id: 'name', header: t('col.name'), cell: () => null, sortValue: (w) => sec(w)?.name, exportOnly: true },
+      { id: 'ticker', header: t('col.ticker'), cell: () => null, sortValue: (w) => sec(w)?.ticker, exportOnly: true },
       {
         // Prices are in this currency (agorot shown and exported as ₪).
         id: 'currency',
         header: t('col.currency'),
-        cell: (w) => (sec(w) ? t(`common:currency.${moneyCurrencyOf(sec(w)!.currency)}`) : ''),
+        cell: (w) => (sec(w) ? <CurrencySymbol currency={moneyCurrencyOf(sec(w)!.currency)} /> : ''),
         sortValue: (w) => (sec(w) ? t(`common:currency.${moneyCurrencyOf(sec(w)!.currency)}`) : null),
+        align: 'center',
       },
       {
         id: 'alertPrice',
@@ -103,7 +112,8 @@ export function WatchlistScreen() {
       {
         id: 'notes',
         header: t('col.notes'),
-        cell: (w) => <span className="line-clamp-2 max-w-72 whitespace-pre-line">{w.notes ?? ''}</span>,
+        cell: (w) => <span className="whitespace-pre-line">{w.notes ?? ''}</span>,
+        wrap: true,
         sortValue: (w) => w.notes,
       },
     ];
@@ -165,19 +175,11 @@ export function WatchlistScreen() {
         rowClassName={(w) => (reached(w) ? 'bg-emerald-50! font-medium text-emerald-900 hover:bg-emerald-100!' : undefined)}
         rowTitle={(w) => (reached(w) ? t('reached') : undefined)}
         onRowDoubleClick={(w) => navigate(`/watchlist/${w.id}`)}
-        actions={(w) => (
-          <div className="flex items-center gap-0.5">
-            <IconButton label={t('action.edit')} onClick={() => navigate(`/watchlist/${w.id}`)} data-testid={`watch-edit-${w.id}`}>
-              <Pencil className="size-4" />
-            </IconButton>
-            <IconButton label={t('action.addTask')} onClick={() => navigate(`/tasks/new?security=${w.securityId}`)} data-testid={`watch-task-${w.id}`}>
-              <ListPlus className="size-4" />
-            </IconButton>
-            <IconButton label={t('action.delete')} className="text-red-600" onClick={() => void remove(w)} data-testid={`watch-delete-${w.id}`}>
-              <Trash2 className="size-4" />
-            </IconButton>
-          </div>
-        )}
+        rowActions={(w) => [
+          { id: 'edit', label: t('action.edit'), icon: <Pencil className="size-4" />, onSelect: () => navigate(`/watchlist/${w.id}`), testId: `watch-edit-${w.id}`, primary: true },
+          { id: 'task', label: t('action.addTask'), icon: <ListPlus className="size-4" />, onSelect: () => navigate(`/tasks/new?security=${w.securityId}`), testId: `watch-task-${w.id}` },
+          { id: 'delete', label: t('action.delete'), icon: <Trash2 className="size-4" />, onSelect: () => void remove(w), testId: `watch-delete-${w.id}`, destructive: true },
+        ]}
       />
     </div>
   );

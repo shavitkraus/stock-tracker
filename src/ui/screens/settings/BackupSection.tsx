@@ -208,11 +208,11 @@ export function BackupSection() {
         <h3 className="text-sm font-semibold">{t('restore.title')}</h3>
         <p className="text-sm text-slate-600">
           {t('settings.restoreIntro')}{' '}
-          <Link to="/data/database" className="text-blue-700 underline">
+          <Link to="/data/database" className="text-petrol-700 underline">
             {t('settings.toDatabase')}
           </Link>
         </p>
-        <details className="rounded-md border border-slate-200 p-2">
+        <details className="rounded-md border border-line p-2">
           <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-medium">{t('settings.restoreHere')}</summary>
           <div className="pt-2">
             <RestorePanel showSnapshots={false} />

@@ -56,5 +56,22 @@
   },
   "error": {
     "number": "Enter a number"
+  },
+  "fees": {
+    "title": "Default fees",
+    "rule": "Fee = the higher of the minimum and quantity × price per unit",
+    "explain": "Filled in automatically when buying and selling stocks and opening and closing options in this account, by the security’s currency. Empty = not used. ₪ amounts are in shekels, also for securities quoted in agorot (5 agorot = 0.05).",
+    "instrument": {
+      "STOCK": "Stocks",
+      "OPTION": "Options"
+    },
+    "col": {
+      "perUnit": "Per unit (share / contract)",
+      "minimum": "Minimum"
+    },
+    "perUnit": {
+      "STOCK": "Per share",
+      "OPTION": "Per contract"
+    }
   }
 }

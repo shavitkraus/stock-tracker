@@ -16,7 +16,7 @@ export function FilePicker({ onFile, testId }: { onFile: (file: { name: string; 
     <div className="flex flex-col gap-2">
       <label
         htmlFor={id}
-        className="inline-flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-md bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700"
+        className="inline-flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-md bg-petrol-600 px-4 text-sm font-medium text-white hover:bg-petrol-700"
       >
         <FileUp className="size-4" />
         {t('file.choose')}
@@ -47,7 +47,7 @@ export function FilePicker({ onFile, testId }: { onFile: (file: { name: string; 
 const STATUS_STYLE: Record<string, string> = {
   new: 'bg-emerald-100 text-emerald-800',
   ready: 'bg-emerald-100 text-emerald-800',
-  update: 'bg-blue-100 text-blue-800',
+  update: 'bg-petrol-100 text-petrol-800',
   unchanged: 'bg-slate-100 text-slate-600',
   merged: 'bg-slate-100 text-slate-600',
   excluded: 'bg-slate-200 text-slate-700',
@@ -72,7 +72,7 @@ export function CorrectionList({ corrections }: { corrections: readonly Correcti
   const { t } = useTranslation(NS);
   if (!corrections.length) return null;
   return (
-    <ul className="flex flex-col gap-0.5 text-xs text-blue-800">
+    <ul className="flex flex-col gap-0.5 text-xs text-petrol-800">
       {corrections.map((c, i) => (
         <li key={i}>
           <Ltr>{t(`correction.${c.kind}`, { from: c.from, to: c.to })}</Ltr>{' '}
@@ -100,7 +100,7 @@ export function Counts({ items }: { items: { label: string; value: number; testI
   return (
     <dl className="flex flex-wrap gap-2">
       {items.map((x) => (
-        <div key={x.label} className="rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm">
+        <div key={x.label} className="rounded-md border border-line bg-slate-50 px-3 py-1.5 text-sm">
           <dt className="text-xs text-slate-500">{x.label}</dt>
           <dd className="font-semibold tabular-nums" data-testid={x.testId}>
             {x.value}

@@ -12,10 +12,10 @@ import { useAppData } from '../../app/env';
 import { usePortfolio } from '../../app/portfolio';
 import { useUi } from '../../app/uiStore';
 import { DataTable, type Column } from '../../components/DataTable';
-import { AccountChip, Money, Pct, PriceDisplay } from '../../components/display';
+import { AccountChip, Money, Pct, PriceDisplay, Stat, StatStrip } from '../../components/display';
 import { AccountSelect } from '../../components/filters';
 import { Alert, Card, cx, Ltr, ScreenHeader } from '../../components/ui';
-import { formatDate } from '../../format';
+import { formatDate, formatRate } from '../../format';
 import { AllocationChart } from './AllocationChart';
 import { buildAllocation } from './allocation';
 import { ordersNeedingAttention } from './stopOrders';
@@ -25,40 +25,54 @@ interface CashRow {
   cash: CurrencyPair;
 }
 
-/** A figure card; with `to` the whole card is a link. */
-function StatCard({ title, to, children, testId }: { title: ReactNode; to?: string; children: ReactNode; testId?: string }) {
+/** The one bold element: the portfolio's total in large tabular figures, ₪ and $ with the rate between them. */
+function HeroLedger({ view, children }: { view: NonNullable<ReturnType<typeof usePortfolio>>; children: ReactNode }) {
+  const { t } = useTranslation('dashboard');
   const { i18n } = useTranslation();
   const Arrow = i18n.dir() === 'rtl' ? ChevronLeft : ChevronRight;
-  const body = (
-    <>
-      <div className="flex items-center justify-between gap-2 text-sm text-slate-600">
-        <h2>{title}</h2>
-        {to && <Arrow className="size-4 shrink-0 text-slate-400" aria-hidden="true" />}
+  const { totals, rateMissing, rate } = view;
+  return (
+    <section className="flex flex-col gap-2 border-b border-line pb-4" data-testid="card-portfolio" aria-labelledby="hero-title">
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="hero-title" className="text-sm font-medium text-slate-600">
+          {t('card.portfolio')}
+        </h2>
+        <Link to="/portfolio" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-petrol-700 hover:underline md:min-h-9">
+          {t('allocation.open')}
+          <Arrow className="size-4" aria-hidden="true" />
+        </Link>
       </div>
-      <div className="mt-1 flex flex-col gap-0.5">{children}</div>
-    </>
-  );
-  const base = 'rounded-lg border border-slate-200 bg-white p-4 shadow-sm';
-  return to ? (
-    <Link to={to} className={cx(base, 'block transition-colors hover:border-blue-300 hover:bg-blue-50/40 focus-visible:outline-2 focus-visible:outline-blue-500')} data-testid={testId}>
-      {body}
-    </Link>
-  ) : (
-    <section className={base} data-testid={testId}>
-      {body}
+      {rateMissing ? (
+        <p className="text-base text-slate-600">{t('card.needsRate')}</p>
+      ) : (
+        <div className="tabular flex flex-col gap-x-6 gap-y-1 sm:flex-row sm:flex-wrap sm:items-baseline">
+          <span className="text-2xl leading-tight font-semibold tracking-tight lg:text-3xl">
+            <Money value={totals.inIls.portfolio} currency="ILS" />
+          </span>
+          {rate && (
+            <span className="order-last text-xs text-slate-500 sm:order-none">
+              <Ltr>{t('common:rate.value', { rate: formatRate(rate.rate) })}</Ltr>
+            </span>
+          )}
+          <span className="text-2xl leading-tight font-semibold tracking-tight lg:text-3xl">
+            <Money value={totals.inUsd.portfolio} currency="USD" />
+          </span>
+        </div>
+      )}
+      {children}
     </section>
   );
 }
 
-const Big = ({ children }: { children: ReactNode }) => <div className="text-xl font-semibold text-slate-900">{children}</div>;
+const Big = ({ children }: { children: ReactNode }) => <div className="text-lg font-semibold text-ink">{children}</div>;
 const Small = ({ children }: { children: ReactNode }) => <div className="text-sm text-slate-600">{children}</div>;
 
 function SectionTitle({ children, to, linkLabel }: { children: ReactNode; to?: string; linkLabel?: string }) {
   return (
     <div className="mb-2 flex items-center justify-between gap-2">
-      <h2 className="font-semibold text-slate-900">{children}</h2>
+      <h2 className="text-base font-semibold text-ink">{children}</h2>
       {to && linkLabel && (
-        <Link to={to} className="inline-flex min-h-9 items-center text-sm text-blue-700 hover:underline">
+        <Link to={to} className="inline-flex min-h-11 items-center text-sm font-medium text-petrol-700 hover:underline md:min-h-9">
           {linkLabel}
         </Link>
       )}
@@ -153,23 +167,36 @@ export function DashboardScreen() {
         </Alert>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <StatCard title={t('card.portfolio')} to="/portfolio" testId="card-portfolio">
+      <HeroLedger view={view}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-testid="card-pl">
+          <span className="text-slate-600">{t('card.profitLoss')}:</span>
           {rateMissing ? (
-            <Small>{t('card.needsRate')}</Small>
+            <>
+              <span>
+                {t('card.inIlsSecurities')}: <Money value={totals.profitLoss.ILS} currency="ILS" change />
+              </span>
+              <span>
+                {t('card.inUsdSecurities')}: <Money value={totals.profitLoss.USD} currency="USD" change />
+              </span>
+            </>
           ) : (
             <>
-              <Big>
-                <Money value={totals.inIls.portfolio} currency="ILS" />
-              </Big>
-              <Small>
-                <Money value={totals.inUsd.portfolio} currency="USD" />
-              </Small>
+              <span className="font-medium">
+                <Money value={totals.inIls.profitLoss} currency="ILS" change />
+              </span>
+              {totals.profitLossPct !== null && (
+                <span className="font-medium">
+                  <Pct value={totals.profitLossPct} change />
+                </span>
+              )}
+              <Money value={totals.inUsd.profitLoss} currency="USD" change />
             </>
           )}
-        </StatCard>
+        </div>
+      </HeroLedger>
 
-        <StatCard title={t('card.holdings')} to="/portfolio" testId="card-holdings">
+      <StatStrip>
+        <Stat label={t('card.holdings')} to="/portfolio" testId="card-holdings">
           {rateMissing ? (
             <>
               <Small>
@@ -189,47 +216,20 @@ export function DashboardScreen() {
               </Small>
             </>
           )}
-        </StatCard>
+        </Stat>
 
-        <StatCard title={t('card.profitLoss')} to="/portfolio" testId="card-pl">
-          {rateMissing ? (
-            <>
-              <Small>
-                {t('card.inIlsSecurities')}: <Money value={totals.profitLoss.ILS} currency="ILS" />
-              </Small>
-              <Small>
-                {t('card.inUsdSecurities')}: <Money value={totals.profitLoss.USD} currency="USD" />
-              </Small>
-            </>
-          ) : (
-            <>
-              <Big>
-                <Money value={totals.inIls.profitLoss} currency="ILS" />
-                {totals.profitLossPct !== null && (
-                  <span className="ms-2 text-base font-medium">
-                    (<Pct value={totals.profitLossPct} />)
-                  </span>
-                )}
-              </Big>
-              <Small>
-                <Money value={totals.inUsd.profitLoss} currency="USD" />
-              </Small>
-            </>
-          )}
-        </StatCard>
-
-        <StatCard title={t('card.cashIls')} testId="card-cash-ils">
+        <Stat label={t('card.cashIls')} testId="card-cash-ils">
           <Big>
             <Money value={totals.cash.ILS} currency="ILS" />
           </Big>
-        </StatCard>
+        </Stat>
 
-        <StatCard title={t('card.cashUsd')} testId="card-cash-usd">
+        <Stat label={t('card.cashUsd')} testId="card-cash-usd">
           <Big>
             <Money value={totals.cash.USD} currency="USD" />
           </Big>
-        </StatCard>
-      </div>
+        </Stat>
+      </StatStrip>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
@@ -251,6 +251,7 @@ export function DashboardScreen() {
           </SectionTitle>
           <DataTable
             screen="dashboard-cash"
+            columnChooser={false}
             testId="dashboard-cash"
             rows={cashRows}
             columns={cashColumns}

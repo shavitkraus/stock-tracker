@@ -9,6 +9,7 @@ import { listTables, readAllRows, readTable } from '../../../../services/dataAre
 import { useEnv } from '../../../app/env';
 import { useSavedState } from '../../../app/uiStore';
 import { DateRangeFilter, resolveRange } from '../../../components/filters';
+import { DateTimeCell } from '../../../components/display';
 import { Pager } from '../../../components/Pager';
 import { Alert, Button, cx, Select } from '../../../components/ui';
 import { describeError } from '../../../errors';
@@ -27,7 +28,7 @@ function DiffView({ row }: { row: Row }) {
   return (
     <div className="flex flex-col gap-2">
       {diff.lines.length > 0 && (
-        <div className="relative overflow-x-auto rounded-md border border-slate-200">
+        <div className="relative overflow-x-auto rounded-md border border-line">
           <table className="min-w-full text-sm">
             <thead className="bg-slate-50 text-slate-600">
               <tr>
@@ -68,7 +69,7 @@ function DiffView({ row }: { row: Row }) {
         text ? (
           <div key={side}>
             <div className="text-xs font-medium text-slate-600">{t(`audit.${side}`)}</div>
-            <pre dir="ltr" className="overflow-auto rounded-md border border-slate-200 bg-slate-50 p-2 font-mono text-[13px] whitespace-pre-wrap break-all">
+            <pre dir="ltr" className="overflow-auto rounded-md border border-line bg-slate-50 p-2 font-mono text-[13px] whitespace-pre-wrap break-all">
               {text}
             </pre>
           </div>
@@ -141,7 +142,7 @@ export function AuditLogScreen() {
       </div>
       <p className="text-sm text-slate-600">{t('audit.intro')}</p>
 
-      <div className="flex flex-wrap items-end gap-2 rounded-lg border border-slate-200 bg-white p-3">
+      <div className="flex flex-wrap items-end gap-2 rounded-lg border border-line bg-white p-3">
         <label className="flex w-full flex-col text-xs text-slate-600 sm:w-auto">
           {t('audit.table')}
           <Select className={cx(selectClass, 'font-mono')} dir="ltr" value={filter.table} onChange={(e) => update({ table: e.target.value })} data-testid="audit-table">
@@ -187,7 +188,7 @@ export function AuditLogScreen() {
 
       <Pager page={Math.min(page, pages - 1)} pages={pages} count={total} onPage={setPage} />
 
-      <div className="relative overflow-x-auto rounded-lg border border-slate-200 bg-white" aria-busy={query.isFetching}>
+      <div className="relative overflow-x-auto rounded-lg border border-line bg-white" aria-busy={query.isFetching}>
         <table className="min-w-full text-sm">
           <thead className="bg-slate-50 text-slate-600">
             <tr>
@@ -216,7 +217,7 @@ export function AuditLogScreen() {
                 <Fragment key={id}>
                   <tr className="border-t border-slate-100">
                     <td className="px-2 py-1 font-mono text-[13px] whitespace-nowrap">
-                      <bdi dir="ltr" title={`${rawText(r.ts)} (UTC)`}>{formatAuditTime(r.ts)}</bdi>
+                      <DateTimeCell text={formatAuditTime(r.ts)} title={`${rawText(r.ts)} (UTC)`} />
                     </td>
                     <td className="px-2 py-1 whitespace-nowrap">{t(`audit.origins.${rawText(r.origin)}`, { defaultValue: rawText(r.origin) })}</td>
                     <td className="px-2 py-1 whitespace-nowrap">{t(`audit.actions.${rawText(r.action)}`, { defaultValue: rawText(r.action) })}</td>

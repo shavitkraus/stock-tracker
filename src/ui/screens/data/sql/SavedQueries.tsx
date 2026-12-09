@@ -60,10 +60,10 @@ export function SavedQueries({
       {saved.data?.length === 0 && <p className="text-sm text-slate-500">{t('saved.none')}</p>}
       <ul className="flex flex-col divide-y divide-slate-100">
         {saved.data?.map((q) => (
-          <li key={q.id} className={`flex items-center gap-1 py-0.5 ${q.id === currentId ? 'bg-blue-50' : ''}`}>
+          <li key={q.id} className={`flex items-center gap-1 py-0.5 ${q.id === currentId ? 'bg-petrol-50' : ''}`}>
             <button
               type="button"
-              className="min-h-9 min-w-0 flex-1 truncate rounded px-1 text-start text-sm hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-blue-500"
+              className="min-h-9 min-w-0 flex-1 truncate rounded px-1 text-start text-sm hover:text-petrol-800 focus-visible:outline-2 focus-visible:outline-petrol"
               onClick={() => onOpen(q)}
               title={t('saved.open')}
             >

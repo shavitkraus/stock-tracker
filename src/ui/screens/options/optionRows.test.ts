@@ -103,6 +103,20 @@ describe('optionTotals', () => {
     expect(tot.closedCount).toBe(3);
   });
 
+  it('adds the manual-price figures of open options; null when no price was entered', () => {
+    const priced = mkOption({ underlyingSecurityId: 1, side: 'SELL', quantity: -1, openPrice: 5, lastPrice: 3, prevPrice: 4, strike: 600, expiryDate: '2027-01-15', optionType: 'PUT' });
+    const unpriced = mkOption({ quantity: 1, openPrice: 1 });
+    const closed = mkOption({ quantity: 1, openPrice: 1, lastPrice: 9, prevPrice: 8, closePrice: 2, closeDate: '2026-11-10', closeReason: 'CLOSED' });
+    const [a, b, c] = [priced, unpriced, closed].map((o) => optionRow(o, securities, strategies, today));
+    expect(a!.brokerName).toBe("HPE Jan15'27 600 Put");
+    expect([a!.lastPrice, a!.changePct?.toNumber(), a!.marketValue?.toNumber(), a!.dailyPl?.toNumber(), a!.unrealisedPl?.toNumber()]).toEqual([3, -25, -300, 100, 200]);
+    expect([b!.lastPrice, b!.changePct, b!.marketValue, b!.dailyPl, b!.unrealisedPl]).toEqual([null, null, null, null, null]);
+    expect([c!.lastPrice, c!.marketValue, c!.unrealisedPl]).toEqual([null, null, null]);
+    const tot = optionTotals([a!, b!, c!]);
+    expect([tot.marketValue?.toNumber(), tot.dailyPl?.toNumber(), tot.unrealisedPl?.toNumber()]).toEqual([-300, 100, 200]);
+    expect(optionTotals([b!]).marketValue).toBeNull();
+  });
+
   it('is zero for no rows', () => {
     expect(optionTotals([])).toMatchObject({ closedCount: 0 });
     expect(optionTotals([]).premium.toNumber()).toBe(0);

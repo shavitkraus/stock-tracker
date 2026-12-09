@@ -13,7 +13,18 @@
     "accounts": "ניהול חשבונות",
     "data": "נתונים",
     "settings": "הגדרות",
-    "menu": "תפריט"
+    "menu": "תפריט",
+    "more": "עוד",
+    "short": {
+      "transactions": "פעולות"
+    },
+    "group": {
+      "overview": "סקירה",
+      "trading": "מסחר",
+      "records": "רשומות",
+      "system": "מערכת"
+    },
+    "sections": "אזורי האפליקציה"
   },
   "quick": {
     "open": "פעולות מהירות",
@@ -68,7 +79,16 @@
     "empty": "אין נתונים להצגה",
     "total": "סה״כ",
     "sortHint": "לחץ למיון",
-    "export": "ייצוא ל-Excel"
+    "export": "ייצוא ל-Excel",
+    "columns": "עמודות",
+    "columnsTitle": "עמודות מוצגות",
+    "columnsCompact": "בתצוגה צרה",
+    "columnsWide": "בתצוגה רחבה",
+    "columnsHint": "הייצוא לאקסל כולל את כל העמודות",
+    "columnsRestore": "שחזור ברירת מחדל",
+    "moreActions": "פעולות נוספות",
+    "yes": "כן",
+    "no": "לא"
   },
   "txType": {
     "DEPOSIT": "הפקדת כסף",
@@ -241,5 +261,15 @@
     "open_many": "התראות: {{count}}",
     "badge_two": "{{count}} התראות",
     "badge_many": "{{count}} התראות"
+  },
+  "fees": {
+    "fromDefaults": "לפי עמלות החשבון",
+    "recalc": "חישוב לפי עמלות החשבון",
+    "recalcTitle": "החלפת העמלה בעמלת ברירת המחדל של החשבון"
+  },
+  "currencySymbol": {
+    "ILS": "₪",
+    "USD": "$",
+    "ILA": "אג׳"
   }
 }

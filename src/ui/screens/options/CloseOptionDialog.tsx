@@ -1,14 +1,17 @@
 // "Close" (SPEC_ADDENDUM §D.2): the opposite trade for the whole quantity, recorded on the same
 // option. Asks for the close date (default today), optional time, price and commission (default:
-// the commission used last), and previews the cash effect and the realised P/L.
+// the account's default option fees, else the commission used last), and previews the cash
+// effect and the realised P/L.
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { nowInJerusalem } from '../../../domain/dates';
+import { accountDefaultCommission, feeCurrencyOf } from '../../../domain/fees';
 import { optionCloseCash } from '../../../domain/options';
 import type { ServiceEnv } from '../../../services/core';
 import { closeOption, OPTION_LAST_COMMISSION } from '../../../services/options';
 import { getSetting } from '../../../services/settings';
-import { useEnv, useWrite } from '../../app/env';
+import { useAppData, useEnv, useWrite } from '../../app/env';
+import { CommissionDefaultNote, useAutoCommission } from '../../components/CommissionDefault';
 import { Modal } from '../../components/Dialog';
 import { Money, PriceDisplay, Quantity } from '../../components/display';
 import { Alert, Button, Field, Input, Ltr } from '../../components/ui';
@@ -48,6 +51,13 @@ export function CloseOptionDialog({
   const [price, setPrice] = useState('');
   const [commission, setCommission] = useState('');
   const [touched, setTouched] = useState(false);
+  // The closing trade's commission follows the account's default option fees until typed.
+  const [commissionAuto, setCommissionAuto] = useState(true);
+  const data = useAppData();
+  const underlyingUnit = data?.securityMap.get(o.underlyingSecurityId)?.currency;
+  const feeDefault = underlyingUnit ? accountDefaultCommission(data?.accountFees.get(o.accountId), 'OPTION', underlyingUnit, o.quantity) : null;
+  const feeCurrency = feeCurrencyOf(underlyingUnit ?? 'USD');
+  useAutoCommission(commissionAuto, commission, feeDefault, setCommission);
 
   useEffect(() => {
     let live = true;
@@ -167,7 +177,24 @@ export function CloseOptionDialog({
               />
             )}
           </Field>
-          <Field label={t('close.commission')} error={commissionError}>
+          <Field
+            label={t('close.commission')}
+            error={commissionError}
+            hint={
+              feeDefault === null ? undefined : (
+                <CommissionDefaultNote
+                  commission={commission}
+                  computed={feeDefault}
+                  currency={feeCurrency}
+                  testId="option-close-commission"
+                  onRecalc={() => {
+                    setCommission(String(feeDefault));
+                    setCommissionAuto(true);
+                  }}
+                />
+              )
+            }
+          >
             {(p) => (
               <Input
                 {...p}
@@ -175,14 +202,17 @@ export function CloseOptionDialog({
                 inputMode="decimal"
                 className="w-32"
                 value={commission}
-                onChange={(e) => setCommission(e.target.value)}
+                onChange={(e) => {
+                  setCommissionAuto(false);
+                  setCommission(e.target.value);
+                }}
                 data-testid="option-close-commission"
               />
             )}
           </Field>
         </div>
         {preview && (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-md border border-slate-200 p-3" data-testid="option-close-preview">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-md border border-line p-3" data-testid="option-close-preview">
             <dt className="text-slate-500">{t('close.cash')}</dt>
             <dd>
               <Money value={preview.cash} currency="USD" />

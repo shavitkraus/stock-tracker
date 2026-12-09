@@ -28,7 +28,7 @@ export function CellValue({ value, column, onJump }: { value: SqlValue | undefin
     return (
       <button
         type="button"
-        className="min-h-9 rounded px-1 text-blue-700 underline underline-offset-2 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-500"
+        className="min-h-9 rounded px-1 text-petrol-700 underline underline-offset-2 hover:bg-petrol-50 focus-visible:outline-2 focus-visible:outline-petrol"
         onClick={onJump}
         title={t('tables.fkJump', { table: column.references.table, value: text })}
       >

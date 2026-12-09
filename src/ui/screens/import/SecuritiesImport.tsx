@@ -15,7 +15,7 @@ import { loadGithubConfig, syncSymbols } from '../../../services/quotesSync';
 import { useAppData, useEnv, useWrite } from '../../app/env';
 import { DataTable, type Column } from '../../components/DataTable';
 import { useConfirm } from '../../components/Dialog';
-import { PriceDisplay } from '../../components/display';
+import { PriceDisplay, SecurityCell } from '../../components/display';
 import { Alert, Button, Card, Checkbox, Ltr, Select } from '../../components/ui';
 import { describeError } from '../../errors';
 import { formatDate } from '../../format';
@@ -133,7 +133,7 @@ export function SecuritiesImport() {
           SELECTABLE.has(r.status) ? (
             <input
               type="checkbox"
-              className="size-5 accent-blue-600"
+              className="size-5 accent-petrol"
               aria-label={`${t('col.include')} ${r.file.ticker}`}
               checked={isSelected(r)}
               onChange={(e) => setTicks((prev) => ({ ...prev, [r.index]: e.target.checked }))}
@@ -144,16 +144,18 @@ export function SecuritiesImport() {
       { id: 'line', header: t('col.line'), cell: (r) => <Ltr>{r.line}</Ltr>, sortValue: (r) => r.line },
       { id: 'status', header: t('col.status'), cell: (r) => <StatusBadge status={r.status} />, sortValue: (r) => t(`status.${r.status}`) },
       {
+        // Ticker and name in one column.
         id: 'ticker',
-        header: t('col.ticker'),
-        cell: (r) => <Ltr className="font-medium">{r.draft?.ticker ?? r.file.ticker}</Ltr>,
+        header: `${t('col.ticker')} / ${t('col.name')}`,
+        cell: (r) => <SecurityCell ticker={r.draft?.ticker ?? r.file.ticker} name={r.draft?.name ?? r.file.name} />,
         sortValue: (r) => r.draft?.ticker ?? r.file.ticker,
       },
       {
         id: 'name',
         header: t('col.name'),
-        cell: (r) => <span className="inline-block max-w-56 truncate align-bottom" title={r.draft?.name ?? r.file.name}>{r.draft?.name ?? r.file.name}</span>,
+        cell: () => null,
         sortValue: (r) => r.draft?.name ?? r.file.name,
+        exportOnly: true,
       },
       {
         id: 'exchange',
@@ -217,7 +219,7 @@ export function SecuritiesImport() {
               <label className="inline-flex min-h-11 items-center gap-1 text-xs">
                 <input
                   type="checkbox"
-                  className="size-5 accent-blue-600"
+                  className="size-5 accent-petrol"
                   checked={isPriceTicked(r)}
                   onChange={(e) => setPriceTicks((prev) => ({ ...prev, [r.index]: e.target.checked }))}
                   data-testid={`sec-row-price-${r.index}`}
@@ -230,7 +232,7 @@ export function SecuritiesImport() {
         },
         sortValue: (r) => r.price,
       },
-      { id: 'industry', header: t('col.industry'), cell: (r) => r.draft?.industry ?? r.file.industry, sortValue: (r) => r.draft?.industry ?? '' },
+      { id: 'industry', header: t('col.industry'), cell: (r) => r.draft?.industry ?? r.file.industry, sortValue: (r) => r.draft?.industry ?? '', wrap: true, title: (r) => r.draft?.industry ?? r.file.industry },
       { id: 'referenceNo', header: t('col.referenceNo'), cell: (r) => <Ltr>{r.draft?.referenceNo ?? ''}</Ltr> },
       {
         id: 'details',
@@ -331,7 +333,7 @@ export function SecuritiesImport() {
               </Select>
             </label>
           </div>
-          <DataTable screen="import.securities" rows={shown} columns={columns} rowKey={(r) => r.index} testId="sec-preview" />
+          <DataTable screen="import.securities" columnChooser={false} rows={shown} columns={columns} rowKey={(r) => r.index} testId="sec-preview" />
           {error ? <Alert>{describeError(error, t).message}</Alert> : null}
           {!canImport && plan.missingColumns.length === 0 && <Alert kind="warning">{t('notReady')}</Alert>}
           <div>

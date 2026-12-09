@@ -33,11 +33,11 @@ export function useCatalogText() {
 
 /** Bullish green, bearish red, neutral slate, volatility purple, income blue; each with its own icon. */
 export const BIAS_STYLE: Record<StrategyBias, { text: string; chip: string; icon: LucideIcon }> = {
-  BULLISH: { text: 'text-emerald-700', chip: 'border-emerald-300 bg-emerald-50 text-emerald-800', icon: TrendingUp },
+  BULLISH: { text: 'text-gain', chip: 'border-emerald-300 bg-emerald-50 text-emerald-800', icon: TrendingUp },
   BEARISH: { text: 'text-red-700', chip: 'border-red-300 bg-red-50 text-red-800', icon: TrendingDown },
   NEUTRAL: { text: 'text-slate-600', chip: 'border-slate-300 bg-slate-50 text-slate-700', icon: MoveHorizontal },
   VOLATILITY: { text: 'text-purple-700', chip: 'border-purple-300 bg-purple-50 text-purple-800', icon: Activity },
-  INCOME: { text: 'text-blue-700', chip: 'border-blue-300 bg-blue-50 text-blue-800', icon: Coins },
+  INCOME: { text: 'text-petrol-700', chip: 'border-petrol-300 bg-petrol-50 text-petrol-800', icon: Coins },
 };
 
 /** The bias icon with its name for screen readers (and as a tooltip). */

@@ -39,7 +39,7 @@ export function DataScreen() {
       <ScreenHeader title={t('title')}>
         <span className="text-xs text-slate-500">{t('intro')}</span>
       </ScreenHeader>
-      <div role="tablist" aria-label={t('title')} className="flex flex-wrap gap-1 border-b border-slate-200" onKeyDown={onKeyDown}>
+      <div role="tablist" aria-label={t('title')} className="flex flex-wrap gap-1 border-b border-line" onKeyDown={onKeyDown}>
         {DATA_TABS.map((id) => (
           <NavLink
             key={id}
@@ -52,7 +52,7 @@ export function DataScreen() {
             data-testid={`data-tab-${id}`}
             className={cx(
               '-mb-px inline-flex min-h-11 items-center border-b-2 px-3 text-sm font-medium',
-              tab === id ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-600 hover:text-slate-900',
+              tab === id ? 'border-petrol-600 text-petrol-700' : 'border-transparent text-slate-600 hover:text-slate-900',
             )}
           >
             {t(`tab.${id}`)}

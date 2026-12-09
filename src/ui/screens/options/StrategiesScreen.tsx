@@ -119,7 +119,7 @@ export function StrategiesScreen() {
         <label className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center" title={t('strategies.list.show')}>
           <input
             type="checkbox"
-            className="size-4 accent-blue-600"
+            className="size-4 accent-petrol"
             checked={s.visible}
             onChange={(e) =>
               setVisible(
@@ -137,7 +137,7 @@ export function StrategiesScreen() {
             to={`/options/strategies/${s.id}`}
             className={cx(
               'inline-flex min-w-0 items-center gap-1.5 font-medium hover:underline',
-              !s.visible ? 'text-slate-600' : style ? style.text : 'text-blue-700',
+              !s.visible ? 'text-slate-600' : style ? style.text : 'text-petrol-700',
             )}
             data-testid={`strategy-link-${s.id}`}
           >
@@ -183,7 +183,7 @@ export function StrategiesScreen() {
               }
               data-testid={`strategy-delete-${s.id}`}
             >
-              <Trash2 className="size-4 text-red-600" />
+              <Trash2 className="size-4 text-loss" />
             </IconButton>
           </span>
         )}
@@ -347,7 +347,7 @@ export function StrategiesScreen() {
                   const toHide = groupToggleIds(g.items, false);
                   return (
                     <div key={g.group} className="mb-3 last:mb-0">
-                      <div className="flex flex-wrap items-center justify-between gap-x-2 border-b border-slate-200">
+                      <div className="flex flex-wrap items-center justify-between gap-x-2 border-b border-line">
                         <h3 className="text-sm font-semibold text-slate-600">{groupName}</h3>
                         {/* Both buttons stay rendered (and enabled) so keyboard focus is not lost after a click. */}
                         <span className="inline-flex">

@@ -3,6 +3,7 @@
 // UI refreshes it after every write.
 import { computeCash } from '../domain/cash';
 import { computeHoldings, type Holding } from '../domain/holdings';
+import type { AccountFees } from '../domain/fees';
 import type { CurrencyPair } from '../domain/money';
 import type { EffectiveRate } from '../domain/fx';
 import type { OptionPosition, OptionStrategy, Security, Task, WatchItem } from '../domain/types';
@@ -10,6 +11,7 @@ import type { SqlRunner } from '../db/client';
 import type { Row } from '../db/protocol';
 import { loadOptions, loadTransactions } from '../db/repositories/read';
 import { securityFromRow, type TxRecord } from '../db/repositories/rows';
+import { loadAccountFees } from './accounts';
 import type { ServiceEnv } from './core';
 import { getEffectiveRate } from './fx';
 import { loadStrategies } from './options';
@@ -44,6 +46,8 @@ export interface AppData {
   /** Sorted by name. */
   accounts: AccountRow[];
   accountMap: Map<number, AccountRow>;
+  /** Default fee sets per account id (accounts without any are missing). */
+  accountFees: Map<number, AccountFees>;
   /** Sorted by name. */
   securities: SecurityRow[];
   securityMap: Map<number, SecurityRow>;
@@ -103,8 +107,9 @@ export async function loadSecurityRows(r: SqlRunner): Promise<SecurityRow[]> {
 }
 
 export async function loadAppData(env: ServiceEnv): Promise<AppData> {
-  const { accounts, securities, transactions, options, strategies, tasks, watchlist } = await env.db.transaction(async (tx) => ({
+  const { accounts, accountFees, securities, transactions, options, strategies, tasks, watchlist } = await env.db.transaction(async (tx) => ({
     accounts: await loadAccountRows(tx),
+    accountFees: await loadAccountFees(tx),
     securities: await loadSecurityRows(tx),
     transactions: await loadTransactions(tx),
     options: await loadOptions(tx),
@@ -117,6 +122,7 @@ export async function loadAppData(env: ServiceEnv): Promise<AppData> {
   return {
     accounts,
     accountMap: new Map(accounts.map((a) => [a.id, a])),
+    accountFees,
     securities,
     securityMap,
     transactions,

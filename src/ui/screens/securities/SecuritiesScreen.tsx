@@ -11,11 +11,10 @@ import { syncSymbolsQuietly } from '../../app/quotes';
 import { useSavedState } from '../../app/uiStore';
 import { DataTable, type Column } from '../../components/DataTable';
 import { useConfirm } from '../../components/Dialog';
-import { ColorDot, ManualIcon, SecurityPrice } from '../../components/display';
+import { ColorDot, CurrencySymbol, DateTimeCell, PriceSourceIcon, SecurityCell, SecurityPrice } from '../../components/display';
 import { SearchBox } from '../../components/filters';
-import { Alert, Button, Checkbox, IconButton, Ltr, ScreenHeader, Select } from '../../components/ui';
+import { Alert, Button, Checkbox, Ltr, ScreenHeader, Select } from '../../components/ui';
 import { describeError } from '../../errors';
-import { formatDateTime } from '../../format';
 import { EMPTY_SECURITY_FILTERS, filterSecurities, type SecurityFilters } from './securityFilters';
 import { UpdateNowStatus, useUpdateNow } from './UpdateNow';
 
@@ -59,19 +58,28 @@ export function SecuritiesScreen() {
 
   const columns = useMemo<Column<SecurityRow>[]>(
     () => [
-      { id: 'name', header: t('col.name'), cell: (s) => <span className="font-medium">{s.name}</span>, sortValue: (s) => s.name },
-      { id: 'ticker', header: t('col.ticker'), cell: (s) => <Ltr>{s.ticker}</Ltr>, sortValue: (s) => s.ticker },
+      // Ticker and name share one column on screen; the export keeps them apart.
+      {
+        id: 'security',
+        header: `${t('col.ticker')} / ${t('col.name')}`,
+        cell: (s) => <SecurityCell ticker={s.ticker} name={s.name} />,
+        sortValue: (s) => s.ticker,
+        noExport: true,
+      },
+      { id: 'name', header: t('col.name'), cell: () => null, sortValue: (s) => s.name, exportOnly: true },
+      { id: 'ticker', header: t('col.ticker'), cell: () => null, sortValue: (s) => s.ticker, exportOnly: true },
       { id: 'exchange', header: t('col.exchange'), cell: (s) => t(`common:exchange.${s.exchange}`), sortValue: (s) => t(`common:exchange.${s.exchange}`) },
       { id: 'type', header: t('col.type'), cell: (s) => t(`common:securityType.${s.securityType}`), sortValue: (s) => t(`common:securityType.${s.securityType}`) },
       {
         id: 'currency',
         header: t('col.currency'),
-        cell: (s) => t(`common:currency.${s.currency}`),
+        cell: (s) => <CurrencySymbol currency={s.currency} />,
         sortValue: (s) => s.currency,
         exportValue: (s) => t(`common:currency.${s.currency}`),
+        align: 'center',
       },
-      { id: 'industry', header: t('col.industry'), cell: (s) => s.industry ?? '', sortValue: (s) => s.industry },
-      { id: 'referenceNo', header: t('col.referenceNo'), cell: (s) => <Ltr>{s.referenceNo ?? ''}</Ltr>, sortValue: (s) => s.referenceNo },
+      { id: 'industry', header: t('col.industry'), cell: (s) => s.industry ?? '', sortValue: (s) => s.industry, wrap: true, compact: 'hide' },
+      { id: 'referenceNo', header: t('col.referenceNo'), cell: (s) => <Ltr>{s.referenceNo ?? ''}</Ltr>, sortValue: (s) => s.referenceNo, compact: 'hide' },
       {
         id: 'price',
         header: t('col.price'),
@@ -86,12 +94,13 @@ export function SecuritiesScreen() {
       {
         id: 'updatedAt',
         header: t('col.updatedAt'),
+        // The price source is an icon here (hand = manual); the export has it as its own column.
         cell: (s) =>
           s.priceUpdatedAt ? (
-            <span className="inline-flex items-center gap-1">
-              <Ltr>{formatDateTime(s.priceUpdatedAt)}</Ltr>
-              {s.priceSource === 'MANUAL' && <ManualIcon title={t('common:price.manual')} />}
-            </span>
+            <DateTimeCell
+              iso={s.priceUpdatedAt}
+              extra={s.priceSource ? <PriceSourceIcon manual={s.priceSource === 'MANUAL'} title={`${t('col.source')}: ${sourceLabel(s)}`} /> : null}
+            />
           ) : (
             ''
           ),
@@ -101,9 +110,10 @@ export function SecuritiesScreen() {
       {
         id: 'source',
         header: t('col.source'),
-        cell: (s) => sourceLabel(s),
+        cell: () => null,
         sortValue: (s) => s.priceSource,
         exportValue: (s) => sourceLabel(s) || null,
+        exportOnly: true,
       },
       {
         id: 'accounts',
@@ -194,27 +204,24 @@ export function SecuritiesScreen() {
         rowClassName={(s) => (s.priceStatus === 'FAILED' ? failedClass : undefined)}
         rowTitle={(s) => (s.priceStatus === 'FAILED' ? `${t('common:price.failed')}: ${s.priceError ?? ''}` : undefined)}
         onRowDoubleClick={(s) => navigate(`/securities/${s.id}`)}
-        actions={(s) => (
-          <div className="flex items-center gap-0.5">
-            {!s.isCustom && s.quoteSymbol && (
-              <IconButton label={t('action.updateNow')} onClick={updateNow.start} disabled={updateNow.busy} data-testid={`security-update-${s.id}`}>
-                <RefreshCw className="size-4" />
-              </IconButton>
-            )}
-            <IconButton label={t('action.addTask')} onClick={() => navigate(`/tasks/new?security=${s.id}`)} data-testid={`security-task-${s.id}`}>
-              <ClipboardList className="size-4" />
-            </IconButton>
-            <IconButton label={t('action.addWatch')} onClick={() => navigate(`/watchlist/new?security=${s.id}`)} data-testid={`security-watch-${s.id}`}>
-              <Eye className="size-4" />
-            </IconButton>
-            <IconButton label={t('action.edit')} onClick={() => navigate(`/securities/${s.id}`)} data-testid={`security-edit-${s.id}`}>
-              <Pencil className="size-4" />
-            </IconButton>
-            <IconButton label={t('action.delete')} className="text-red-600" onClick={() => void remove(s)} data-testid={`security-delete-${s.id}`}>
-              <Trash2 className="size-4" />
-            </IconButton>
-          </div>
-        )}
+        rowActions={(s) => [
+          ...(!s.isCustom && s.quoteSymbol
+            ? [
+                {
+                  id: 'update',
+                  label: t('action.updateNow'),
+                  icon: <RefreshCw className="size-4" />,
+                  onSelect: updateNow.start,
+                  disabled: updateNow.busy,
+                  testId: `security-update-${s.id}`,
+                },
+              ]
+            : []),
+          { id: 'task', label: t('action.addTask'), icon: <ClipboardList className="size-4" />, onSelect: () => navigate(`/tasks/new?security=${s.id}`), testId: `security-task-${s.id}` },
+          { id: 'watch', label: t('action.addWatch'), icon: <Eye className="size-4" />, onSelect: () => navigate(`/watchlist/new?security=${s.id}`), testId: `security-watch-${s.id}` },
+          { id: 'edit', label: t('action.edit'), icon: <Pencil className="size-4" />, onSelect: () => navigate(`/securities/${s.id}`), testId: `security-edit-${s.id}`, primary: true },
+          { id: 'delete', label: t('action.delete'), icon: <Trash2 className="size-4" />, onSelect: () => void remove(s), testId: `security-delete-${s.id}`, destructive: true },
+        ]}
       />
     </div>
   );

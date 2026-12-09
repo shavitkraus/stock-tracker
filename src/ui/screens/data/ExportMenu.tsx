@@ -44,7 +44,7 @@ export function ExportMenu({
         </Button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content sideOffset={6} align="end" collisionPadding={8} className="z-50 w-72 max-w-[calc(100vw-1rem)] rounded-md border border-slate-200 bg-white p-2 shadow-lg">
+        <Popover.Content sideOffset={6} align="end" collisionPadding={8} className="z-50 w-72 max-w-[calc(100vw-1rem)] rounded-md border border-line bg-white p-2 shadow-float">
           {scopes.map((s) => (
             <fieldset key={s.id} className="mb-2 last:mb-0" disabled={s.disabled || busy}>
               <legend className="px-1 text-xs font-medium text-slate-600">{s.label}</legend>

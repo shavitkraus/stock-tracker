@@ -5,6 +5,8 @@
 // with origin DATA_AREA and the derived caches are rebuilt afterwards.
 import { z } from 'zod';
 import { isValidDate } from '../domain/dates';
+import { FEE_CURRENCIES, FEE_INSTRUMENTS } from '../domain/fees';
+import { store6, storeMoney } from '../domain/money';
 import type { SqlRunner } from '../db/client';
 import { GITHUB_TOKEN_KEY, MASK, type Row, type SqlValue } from '../db/protocol';
 import type { AuditOrigin, WriteContext } from '../db/repositories/audit';
@@ -23,7 +25,7 @@ import {
   type SchemaForeignKey,
 } from '../db/repositories/tables';
 import { decodeTokenSetting, maskTokenRow } from '../db/secrets';
-import { createAccount, deleteAccount, updateAccount, type AccountDraft } from './accounts';
+import { createAccount, deleteAccount, feeSetSchema, updateAccount, type AccountDraft } from './accounts';
 import { ValidationError, write, type Issue, type ServiceEnv } from './core';
 import { rebuildDerived } from './derived';
 import {
@@ -72,6 +74,7 @@ export interface TableInfo {
 /** Table order in the sidebar: the spec's list first (§11.1), then anything else, then views. */
 const TABLE_ORDER = [
   'accounts',
+  'account_fees',
   'securities',
   'transactions',
   'watchlist',
@@ -87,12 +90,12 @@ const TABLE_ORDER = [
   'cash_cache',
 ];
 const CACHE_TABLES = new Set(['holdings_cache', 'cash_cache']);
-const SERVICE_TABLES = new Set(['accounts', 'securities', 'transactions', 'watchlist', 'tasks', 'options', 'option_strategies']);
+const SERVICE_TABLES = new Set(['accounts', 'account_fees', 'securities', 'transactions', 'watchlist', 'tasks', 'options', 'option_strategies']);
 
 /** Columns Edit mode never writes, besides id / created_at / updated_at. */
 const DERIVED_COLUMNS: Record<string, readonly string[]> = {
   securities: ['price_updated_at', 'price_source', 'price_status', 'price_error'],
-  options: ['close_reason'],
+  options: ['close_reason', 'prev_price', 'last_price_at'],
   option_strategies: ['catalog_key'],
   settings: ['updated_at'],
   saved_queries: ['created_at'],
@@ -617,6 +620,30 @@ function optionDraft(m: RowValues): OptionDraft {
     closeTime: str(m.close_time),
     closePrice: num(m.close_price),
     closeCommission: num(m.close_commission) ?? 0,
+    // Prices: a changed last_price is set like the options screen does (the old one becomes prev_price).
+    lastPrice: m.last_price === undefined ? undefined : num(m.last_price),
+  };
+}
+
+/** account_fees: the account form's rules (non-negative amounts) and rounding (money 2 dp, per unit 6 dp). */
+function accountFeeValues(m: RowValues): RowValues {
+  const issues: Issue[] = [];
+  const instrument = str(m.instrument);
+  const currency = str(m.currency);
+  if (!(FEE_INSTRUMENTS as readonly (string | null)[]).includes(instrument)) {
+    issues.push({ path: 'instrument', code: 'invalid', message: 'STOCK or OPTION' });
+  }
+  if (!(FEE_CURRENCIES as readonly (string | null)[]).includes(currency)) issues.push({ path: 'currency', code: 'invalid', message: 'ILS or USD' });
+  const r = feeSetSchema.safeParse({ perUnit: num(m.per_unit), minimum: num(m.minimum) });
+  if (!r.success) issues.push(...zodIssues(r.error.issues));
+  failIf(toColumnIssuesList(issues));
+  const f = r.data!;
+  return {
+    account_id: num(m.account_id),
+    instrument,
+    currency,
+    per_unit: f.perUnit === null ? null : store6(f.perUnit),
+    minimum: f.minimum === null ? null : storeMoney(f.minimum),
   };
 }
 
@@ -733,6 +760,11 @@ const ADAPTERS: Record<string, Adapter> = {
     remove: async (env, key) => {
       await deleteAccount(env, Number(key), ORIGIN);
     },
+  },
+  account_fees: {
+    insert: (env, m) => write(env, ORIGIN, (ctx) => auditedInsertAny(ctx, 'account_fees', 'id', accountFeeValues(m))),
+    update: (env, key, m) => write(env, ORIGIN, (ctx) => auditedUpdateAny(ctx, 'account_fees', 'id', key, accountFeeValues(m))),
+    remove: (env, key, o) => constraintAdapter('account_fees', 'id').remove(env, key, o),
   },
   securities: {
     insert: (env, m) =>

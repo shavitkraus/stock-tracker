@@ -19,9 +19,10 @@ any SQLite client. It has the same tables and row counts as the app, except the 
 | Table | What it holds | In the Data area |
 |---|---|---|
 | `accounts` | Accounts (name, trading platform, colour, active flag) | editable |
+| `account_fees` | Default commissions per account: one row per `instrument` (`STOCK` / `OPTION`) × `currency` (`ILS` / `USD`) with `per_unit` (per share / per contract) and `minimum` (no fixed per-trade amount; `per_trade` was dropped by migration 005), both optional and ≥ 0, in the row's currency (**₪** for `ILS`, also for securities quoted in agorot). New trades in the forms get max(`minimum`, \|quantity\| × `per_unit`) | editable (same rules as the account form; amounts rounded to 2 dp, `per_unit` to 6 dp) |
 | `securities` | Securities; `current_price` in the quote unit (**agorot** when `currency = 'ILA'`) | editable (price status columns are set by the app) |
-| `transactions` | Every action: deposits, buys, sells, Stop Loss orders, conversions, account updates | editable (same validation as the form; "force" for repairs) |
-| `options` | Option positions (open and close on one row; `quantity` negative for a sold option) | editable |
+| `transactions` | Every action: deposits, buys, sells, Stop Loss orders, conversions, account updates. `source_buy_id` (migration 006) links a `STOP_LOSS` created with "Buy with Stop Loss" to its `BUY`, so editing the BUY updates that order (orders from before the link: the single active unlinked Stop Loss of the same account and security is used, then linked) | editable (same validation as the form; "force" for repairs) |
+| `options` | Option positions (open and close on one row; `quantity` negative for a sold option). Manual prices (migration 006, never fetched): `last_price` (USD per unit), `prev_price` (the price entered before it; the daily change is measured against it) and `last_price_at` (ISO time) | editable; a changed `last_price` moves the old one to `prev_price` (`prev_price` and `last_price_at` are set by the app) |
 | `option_strategies` | Strategies; `catalog_key` set for the built-in catalogue | editable (catalogue rows cannot be renamed or deleted) |
 | `watchlist`, `tasks` | Watchlist alerts and tasks | editable |
 | `fx_rates` | USD/ILS rates by date and source | editable |
@@ -40,7 +41,7 @@ Views (read-only, for convenience here and in external tools):
 | `v_cash` | cash balances with account names |
 | `v_open_orders` | active Stop Loss / Trailing Stop Loss orders |
 | `v_open_tasks` | open tasks |
-| `v_options` | options with account, underlying, strategy, total and realised P/L |
+| `v_options` | options with account, underlying, strategy, total and realised P/L; for open options with a price also `market_value` (quantity × last × 100), `unrealised_pl` (market value − quantity × open price × 100) and `daily_pl` (quantity × (last − previous) × 100), in USD without commissions |
 
 Money columns are stored rounded to 2 decimals, prices, quantities and rates to 6, so sums in SQL
 match the screens. Dates are text `YYYY-MM-DD`; timestamps are ISO-8601 in UTC

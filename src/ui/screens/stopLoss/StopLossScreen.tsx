@@ -17,9 +17,9 @@ import { useAppData, useEnv, useWrite } from '../../app/env';
 import { useSavedState, useUi } from '../../app/uiStore';
 import { DataTable, type Column } from '../../components/DataTable';
 import { Modal, useConfirm } from '../../components/Dialog';
-import { AccountChip, ManualIcon, Pct, PriceDisplay, Quantity } from '../../components/display';
+import { AccountChip, CurrencySymbol, ManualIcon, Pct, PriceDisplay, Quantity, SecurityCell } from '../../components/display';
 import { AccountSelect, SearchBox } from '../../components/filters';
-import { Alert, Button, Checkbox, cx, Field, IconButton, Input, Ltr, ScreenHeader } from '../../components/ui';
+import { Alert, Button, Checkbox, cx, Field, Input, Ltr, ScreenHeader } from '../../components/ui';
 import { describeError, type NameLookup } from '../../errors';
 import { formatDate, formatPrice, formatQuantity, parseNumberInput } from '../../format';
 import { EffectNoteList } from '../transactions/EffectNotes';
@@ -119,23 +119,24 @@ export function StopLossScreen() {
         cell: (r) => <AccountChip account={data.accountMap.get(r.order.accountId)} />,
       },
       {
-        id: 'security',
-        header: t('col.security'),
-        sortValue: (r) => r.security.name,
-        cell: (r) => r.security.name,
-      },
-      {
-        id: 'ticker',
-        header: t('col.ticker'),
+        // Ticker and name share one column on screen; the export keeps them apart.
+        id: 'tickerName',
+        header: `${t('col.ticker')} / ${t('col.security')}`,
         sortValue: (r) => r.security.ticker,
-        cell: (r) => <Ltr className="font-medium">{r.security.ticker}</Ltr>,
+        noExport: true,
+        cell: (r) => <SecurityCell ticker={r.security.ticker} name={r.security.name} />,
       },
+      { id: 'security', header: t('col.security'), sortValue: (r) => r.security.name, cell: () => null, exportOnly: true },
+      { id: 'ticker', header: t('col.ticker'), sortValue: (r) => r.security.ticker, cell: () => null, exportOnly: true },
       {
         // Prices below are in this currency (agorot shown and exported as ₪).
         id: 'currency',
         header: t('col.currency'),
         sortValue: (r) => t(`common:currency.${moneyCurrencyOf(r.security.currency)}`),
-        cell: (r) => t(`common:currency.${moneyCurrencyOf(r.security.currency)}`),
+        exportValue: (r) => t(`common:currency.${moneyCurrencyOf(r.security.currency)}`),
+        cell: (r) => <CurrencySymbol currency={moneyCurrencyOf(r.security.currency)} />,
+        align: 'center',
+        compact: 'hide',
       },
       {
         id: 'type',
@@ -147,6 +148,7 @@ export function StopLossScreen() {
       {
         id: 'manual',
         header: t('col.manual'),
+        compact: 'hide',
         align: 'center',
         sortValue: (r) => (r.order.orderIsManual ? 1 : 0),
         exportValue: (r) => (r.order.orderIsManual ? t('manualShort') : t('automatic')),
@@ -169,6 +171,7 @@ export function StopLossScreen() {
       {
         id: 'buyPrice',
         header: t('col.buyPrice'),
+        compact: 'hide',
         align: 'end',
         sortValue: (r) => moneyNumber(r.buyPrice, r.security.currency),
         exportFormat: PRICE_FMT,
@@ -193,6 +196,7 @@ export function StopLossScreen() {
       {
         id: 'pctBuyCurrent',
         header: t('col.pctBuyCurrent'),
+        compact: 'hide',
         align: 'end',
         sortValue: (r) => r.pctBuyToCurrent?.toNumber(),
         exportValue: (r) => pctExport(r.pctBuyToCurrent),
@@ -202,6 +206,7 @@ export function StopLossScreen() {
       {
         id: 'pctBuyStop',
         header: t('col.pctBuyStop'),
+        compact: 'hide',
         align: 'end',
         sortValue: (r) => r.pctBuyToStop?.toNumber(),
         exportValue: (r) => pctExport(r.pctBuyToStop),
@@ -220,6 +225,7 @@ export function StopLossScreen() {
       {
         id: 'tsl',
         header: t('col.tsl'),
+        compact: 'hide',
         sortValue: (r) => (r.order.type === 'TRAILING_STOP_LOSS' ? moneyNumber(r.order.tslRefPrice, r.security.currency) : null),
         exportValue: tslText,
         cell: (r) => {
@@ -247,8 +253,9 @@ export function StopLossScreen() {
         id: 'notes',
         header: t('col.notes'),
         sortValue: (r) => r.order.notes,
-        className: 'max-w-64 truncate',
-        cell: (r) => <span title={r.order.notes ?? undefined}>{r.order.notes}</span>,
+        wrap: true,
+        compact: 'hide',
+        cell: (r) => r.order.notes,
       },
       {
         id: 'status',
@@ -311,7 +318,7 @@ export function StopLossScreen() {
         </Button>
       </ScreenHeader>
 
-      <div className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-3" data-testid="sl-filters">
+      <div className="flex flex-wrap items-end gap-3 rounded-lg border border-line bg-white p-3" data-testid="sl-filters">
         <div className="flex w-full flex-col text-xs text-slate-600 sm:w-auto">
           <span aria-hidden="true">{t('security')}</span>
           <SearchBox value={filters.search} onChange={(search) => patch({ search })} placeholder={t('searchPlaceholder')} />
@@ -372,28 +379,24 @@ export function StopLossScreen() {
         rowClassName={rowClass}
         rowTitle={(r) => (r.triggered ? t('triggeredHint') : r.expiring ? t('expiringHint') : undefined)}
         onRowDoubleClick={(r) => navigate(`/transactions/${r.order.id}`)}
-        actions={(r) => (
-          <span className="inline-flex">
-            {r.executable && (
-              <IconButton
-                label={t('action.execute')}
-                onClick={() => {
-                  setResult(null);
-                  setExecuting(r);
-                }}
-                data-testid={`sl-execute-${r.order.id}`}
-              >
-                <Zap className="size-4 text-blue-700" />
-              </IconButton>
-            )}
-            <IconButton label={t('action.edit')} onClick={() => navigate(`/transactions/${r.order.id}`)} data-testid={`sl-edit-${r.order.id}`}>
-              <Pencil className="size-4" />
-            </IconButton>
-            <IconButton label={t('action.delete')} onClick={() => void onDelete(r)} data-testid={`sl-delete-${r.order.id}`}>
-              <Trash2 className="size-4 text-red-600" />
-            </IconButton>
-          </span>
-        )}
+        rowActions={(r) => [
+          ...(r.executable
+            ? [
+                {
+                  id: 'execute',
+                  label: t('action.execute'),
+                  icon: <Zap className="size-4 text-petrol-700" />,
+                  onSelect: () => {
+                    setResult(null);
+                    setExecuting(r);
+                  },
+                  testId: `sl-execute-${r.order.id}`,
+                },
+              ]
+            : []),
+          { id: 'edit', label: t('action.edit'), icon: <Pencil className="size-4" />, onSelect: () => navigate(`/transactions/${r.order.id}`), testId: `sl-edit-${r.order.id}`, primary: true },
+          { id: 'delete', label: t('action.delete'), icon: <Trash2 className="size-4 text-loss" />, onSelect: () => void onDelete(r), testId: `sl-delete-${r.order.id}`, destructive: true },
+        ]}
       />
 
       {executing && (

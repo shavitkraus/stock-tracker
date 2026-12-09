@@ -21,6 +21,7 @@ import {
   loadStrategies,
   OPTION_LAST_COMMISSION,
   optionIssues,
+  setOptionLastPrice,
   setStrategiesVisible,
   setStrategyVisible,
   syncStrategyCatalog,
@@ -353,6 +354,89 @@ describe('orders', () => {
     await setManualPrice(env, usd, 620);
     expect((await one('SELECT tsl_ref_price FROM transactions WHERE id = ?', [o.id])).tsl_ref_price).toBe(650);
   });
+
+  describe('Buy with Stop Loss: link and edit', () => {
+    const stops = () => db.exec("SELECT id, quantity, price, order_status, order_expiry_date, source_buy_id FROM transactions WHERE type = 'STOP_LOSS' ORDER BY id");
+
+    it('links the order to its BUY; editing the BUY updates that order instead of adding one', async () => {
+      const { acc, usd } = await setup();
+      const b = await saveTransaction(env, buy(acc, usd, 10, 50), null, { withStopLoss: { price: 45, isManual: false } });
+      expect((await one('SELECT source_buy_id FROM transactions WHERE id = ?', [b.createdOrderId])).source_buy_id).toBe(b.id);
+
+      const e = await saveTransaction(env, buy(acc, usd, 12, 50), b.id, { withStopLoss: { price: 44, expiryDate: '2026-12-20', isManual: true } });
+      expect(e.createdOrderId).toBeNull();
+      expect(e.updatedOrderId).toBe(b.createdOrderId);
+      expect(await stops()).toEqual([
+        { id: b.createdOrderId, quantity: 12, price: 44, order_status: 'ACTIVE', order_expiry_date: '2026-12-20', source_buy_id: b.id },
+      ]);
+      expect((await one('SELECT order_is_manual FROM transactions WHERE id = ?', [b.createdOrderId])).order_is_manual).toBe(1);
+      // Omitted (e.g. the Data area): the order is left alone.
+      await saveTransaction(env, buy(acc, usd, 12, 51), b.id);
+      expect(await stops()).toHaveLength(1);
+      expect((await one('SELECT order_status FROM transactions WHERE id = ?', [b.createdOrderId])).order_status).toBe('ACTIVE');
+    });
+
+    it('legacy data: the single active unlinked STOP_LOSS of the account and security is updated and linked', async () => {
+      const { acc, usd } = await setup();
+      const b = await saveTransaction(env, buy(acc, usd, 10, 50));
+      const legacy = await saveTransaction(env, stop(acc, usd, 10, 45));
+      const e = await saveTransaction(env, buy(acc, usd, 10, 50), b.id, { withStopLoss: { price: 46, isManual: false } });
+      expect(e.updatedOrderId).toBe(legacy.id);
+      expect(e.createdOrderId).toBeNull();
+      expect(await stops()).toEqual([
+        { id: legacy.id, quantity: 10, price: 46, order_status: 'ACTIVE', order_expiry_date: '2026-12-15', source_buy_id: b.id },
+      ]);
+    });
+
+    it('legacy data with two active orders: no guess, a new linked order is created', async () => {
+      const { acc, usd } = await setup();
+      const b = await saveTransaction(env, buy(acc, usd, 10, 50));
+      await saveTransaction(env, stop(acc, usd, 5, 45));
+      await saveTransaction(env, stop(acc, usd, 5, 44));
+      const e = await saveTransaction(env, buy(acc, usd, 10, 50), b.id, { withStopLoss: { price: 46, isManual: false } });
+      expect(e.createdOrderId).not.toBeNull();
+      expect((await stops()).map((s) => [s.price, s.source_buy_id])).toEqual([[45, null], [44, null], [46, b.id]]);
+    });
+
+    it('clearing the Stop Loss on an edited BUY cancels its active order', async () => {
+      const { acc, usd } = await setup();
+      const b = await saveTransaction(env, buy(acc, usd, 10, 50), null, { withStopLoss: { price: 45, isManual: false } });
+      const e = await saveTransaction(env, buy(acc, usd, 10, 50), b.id, { withStopLoss: null });
+      expect(e.cancelledOrderIds).toEqual([b.createdOrderId]);
+      expect((await stops()).map((s) => s.order_status)).toEqual(['CANCELLED']);
+      // A new BUY without a Stop Loss touches no order.
+      const other = await saveTransaction(env, stop(acc, usd, 10, 40));
+      await saveTransaction(env, buy(acc, usd, 1, 50), null, { withStopLoss: null });
+      expect((await one('SELECT order_status FROM transactions WHERE id = ?', [other.id])).order_status).toBe('ACTIVE');
+    });
+
+    it('never touches an executed order: editing the BUY creates a new one', async () => {
+      const { acc, usd } = await setup();
+      const b = await saveTransaction(env, buy(acc, usd, 20, 50), null, { withStopLoss: { price: 45, isManual: false } });
+      const orderId = b.createdOrderId!;
+      // Partially executed: reduce the order to 10, then execute it.
+      await saveTransaction(env, { ...stop(acc, usd, 10, 45), orderExpiryDate: '2026-12-01' }, orderId);
+      await executeOrder(env, orderId, { date: '2026-11-05' });
+      const before = await one('SELECT * FROM transactions WHERE id = ?', [orderId]);
+      expect(before.order_status).toBe('EXECUTED');
+      expect(before.source_buy_id).toBe(b.id);
+
+      const e = await saveTransaction(env, buy(acc, usd, 20, 50), b.id, { withStopLoss: { price: 47, isManual: false } });
+      expect(e.updatedOrderId).toBeNull();
+      expect(e.createdOrderId).not.toBeNull();
+      expect(await one('SELECT * FROM transactions WHERE id = ?', [orderId])).toEqual(before);
+      // The new order covers the BUY quantity, reduced to what is still held (10).
+      expect((await one('SELECT quantity, order_status, source_buy_id FROM transactions WHERE id = ?', [e.createdOrderId]))).toEqual({
+        quantity: 10,
+        order_status: 'ACTIVE',
+        source_buy_id: b.id,
+      });
+      // Clearing the Stop Loss then cancels only the active one.
+      await saveTransaction(env, buy(acc, usd, 20, 50), b.id, { withStopLoss: null });
+      expect((await one('SELECT order_status FROM transactions WHERE id = ?', [orderId])).order_status).toBe('EXECUTED');
+      expect((await one('SELECT order_status FROM transactions WHERE id = ?', [e.createdOrderId])).order_status).toBe('CANCELLED');
+    });
+  });
 });
 
 describe('securities and quotes', () => {
@@ -449,6 +533,42 @@ describe('options', () => {
   const optionBase = (accountId: number, underlyingSecurityId: number) => ({
     accountId, underlyingSecurityId, optionType: 'CALL' as const, side: 'BUY' as const, expiryDate: '2026-12-18',
     strike: 76, delta: 0.4, iv: 30, quantity: 1, openDate: '2026-11-01', openPrice: 2,
+  });
+
+  it('manual last price: the old one becomes the previous price, audited; refused once closed', async () => {
+    const { acc, usd } = await setup();
+    const id = await createOption(env, { ...optionBase(acc, usd), quantity: 2, openPrice: 2 });
+    const prices = () => one('SELECT last_price, prev_price, last_price_at FROM options WHERE id = ?', [id]);
+    expect(await prices()).toEqual({ last_price: null, prev_price: null, last_price_at: null });
+
+    await setOptionLastPrice(env, id, 2.5);
+    expect(await prices()).toEqual({ last_price: 2.5, prev_price: null, last_price_at: '2026-11-15T10:00:00.000Z' });
+    clock = new Date('2026-11-16T10:00:00Z');
+    await setOptionLastPrice(env, id, 3);
+    expect(await prices()).toEqual({ last_price: 3, prev_price: 2.5, last_price_at: '2026-11-16T10:00:00.000Z' });
+    expect(await one('SELECT market_value, unrealised_pl, daily_pl FROM v_options WHERE id = ?', [id])).toEqual({
+      market_value: 600,
+      unrealised_pl: 200,
+      daily_pl: 100,
+    });
+    const audits = await db.exec("SELECT after_json FROM audit_log WHERE table_name = 'options' AND row_id = ? AND action = 'UPDATE'", [id]);
+    expect(audits).toHaveLength(2);
+
+    // The same price again changes nothing; cash is never affected.
+    await setOptionLastPrice(env, id, 3);
+    expect((await prices()).prev_price).toBe(2.5);
+    expect((await cash(acc)).USD).toBe(-400);
+
+    // Editing the option keeps the prices unless the draft names one.
+    await updateOption(env, id, { ...optionBase(acc, usd), quantity: 2, openPrice: 2, notes: 'x' });
+    expect((await prices()).last_price).toBe(3);
+    await updateOption(env, id, { ...optionBase(acc, usd), quantity: 2, openPrice: 2, lastPrice: 3.5 });
+    expect(await prices()).toMatchObject({ last_price: 3.5, prev_price: 3 });
+
+    await expect(setOptionLastPrice(env, id, -1)).rejects.toBeInstanceOf(ValidationError);
+    await closeOption(env, id, { date: '2026-11-16', price: 3 });
+    await expect(setOptionLastPrice(env, id, 4)).rejects.toBeInstanceOf(ValidationError);
+    expect((await one('SELECT unrealised_pl FROM v_options WHERE id = ?', [id])).unrealised_pl).toBeNull();
   });
 
   it('keeps notes and remembers the last option commission', async () => {

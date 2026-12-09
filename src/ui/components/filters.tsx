@@ -43,11 +43,11 @@ export function DateRangeFilter({ value, onChange }: { value: DateRange; onChang
   const emit = (next: DateRange) => onChange({ from: next.from, to: next.to === today ? TODAY : next.to });
   return (
     <div className="flex flex-wrap items-end gap-2">
-      <label className="flex flex-col text-xs text-slate-600">
+      <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
         {t('filter.from')}
         <Input type="date" className="w-40" value={shown.from ?? ''} onChange={(e) => emit({ ...shown, from: e.target.value || null })} />
       </label>
-      <label className="flex flex-col text-xs text-slate-600">
+      <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
         {t('filter.to')}
         <Input type="date" className="w-40" value={shown.to ?? ''} onChange={(e) => emit({ ...shown, to: e.target.value || null })} />
       </label>
@@ -63,7 +63,7 @@ export function SearchBox({ value, onChange, placeholder }: { value: string; onC
   return (
     <label className="relative block w-full sm:w-64">
       <span className="sr-only">{placeholder ?? t('filter.search')}</span>
-      <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+      <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
       <Input type="search" className="ps-9" placeholder={placeholder ?? t('filter.search')} value={value} onChange={(e) => onChange(e.target.value)} />
     </label>
   );
@@ -87,10 +87,13 @@ export function AccountSelect({
 }) {
   const { t } = useTranslation();
   const ordered = [...accounts.filter((a) => a.isActive), ...accounts.filter((a) => !a.isActive)];
+  // The chosen account's colour as a stripe at the start edge, as on rows and chips.
+  const selected = value === 'ALL' ? undefined : accounts.find((a) => a.id === value);
   return (
     <Select
       id={id}
       className={className}
+      style={selected ? { borderInlineStartWidth: 3, borderInlineStartColor: selected.color } : undefined}
       value={value === 'ALL' ? 'ALL' : String(value)}
       onChange={(e) => onChange(e.target.value === 'ALL' ? 'ALL' : Number(e.target.value))}
       aria-label={t('filter.account')}
@@ -98,7 +101,7 @@ export function AccountSelect({
     >
       {includeAll && <option value="ALL">{t('filter.allAccounts')}</option>}
       {ordered.map((a) => (
-        <option key={a.id} value={a.id} className={a.isActive ? undefined : 'text-slate-400'}>
+        <option key={a.id} value={a.id} className={a.isActive ? undefined : 'text-slate-500'}>
           {a.name}
           {a.isActive ? '' : ` (${t('filter.inactive')})`}
         </option>
@@ -121,7 +124,7 @@ export function NumberRange({
   const parse = (s: string) => (s.trim() === '' || !Number.isFinite(Number(s)) ? null : Number(s));
   return (
     <fieldset className="flex items-end gap-1">
-      <legend className="text-xs text-slate-600">{label}</legend>
+      <legend className="mb-1 text-xs font-medium text-slate-600">{label}</legend>
       <Input type="number" inputMode="decimal" className="w-24" placeholder={t('filter.min')} value={value.min ?? ''} onChange={(e) => onChange({ ...value, min: parse(e.target.value) })} />
       <Input type="number" inputMode="decimal" className="w-24" placeholder={t('filter.max')} value={value.max ?? ''} onChange={(e) => onChange({ ...value, max: parse(e.target.value) })} />
     </fieldset>

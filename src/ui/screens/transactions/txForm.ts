@@ -102,11 +102,20 @@ export function newFormState(d: NewFormDefaults): TxFormState {
   };
 }
 
-/** The form state for editing a stored transaction. */
-export function formStateFromTx(tx: TxRecord, rate?: number | null): TxFormState {
+/**
+ * The form state for editing a stored transaction. A BUY shows its Stop Loss order (the ACTIVE
+ * order linkedStopLoss finds) in the "Buy with Stop Loss" fields, so saving updates that order.
+ */
+export function formStateFromTx(
+  tx: TxRecord,
+  rate?: number | null,
+  stopLoss?: Pick<Tx, 'price' | 'orderExpiryDate' | 'orderIsManual'> | null,
+): TxFormState {
   const base = newFormState({ today: tx.tradeDate, now: tx.tradeTime ?? '', accountId: tx.accountId, type: tx.type, rate });
+  const sl = tx.type === 'BUY' && stopLoss ? stopLoss : null;
   return {
     ...base,
+    ...(sl ? { slPrice: numText(sl.price), slExpiryDate: sl.orderExpiryDate ?? base.slExpiryDate, slIsManual: sl.orderIsManual } : {}),
     tradeTime: tx.tradeTime ?? '',
     securityId: tx.securityId,
     quantity: numText(tx.quantity),
@@ -303,6 +312,39 @@ export function availableQuantity(txs: readonly Tx[], accountId: number, securit
   return quantityHeld(txs, accountId, securityId, excludeTxId);
 }
 
+// ---- Prefill of a trade when its security is chosen (owner request, 2026-12-09) ----
+
+export interface TradePrefillInfo {
+  /** The security's current price in its quote unit, or null when it has none. */
+  currentPrice: number | null;
+  /** SELL: the quantity available to sell (availableQuantity), or null when unknown. */
+  available: Decimal | null;
+}
+
+/** Fields the owner typed since the last prefill. */
+export interface PrefillTouched {
+  price: boolean;
+  quantity: boolean;
+}
+
+/**
+ * BUY and SELL: the price becomes the security's current price; a SELL's quantity becomes the
+ * available quantity. Everything stays editable. With `replace` (the security changed from another
+ * one) the prefilled fields are replaced; otherwise (first choice, or a type change) only fields
+ * the owner has not typed are filled. The commission follows the account's fee defaults separately
+ * (useAutoCommission).
+ */
+export function withTradePrefill(s: TxFormState, info: TradePrefillInfo, touched: PrefillTouched, replace: boolean): TxFormState {
+  if (!isTradeType(s.type) || s.securityId === null) return s;
+  const next = { ...s };
+  const free = (field: keyof PrefillTouched) => replace || !touched[field];
+  if (free('price') && info.currentPrice !== null) next.price = String(info.currentPrice);
+  if (s.type === 'SELL' && free('quantity') && info.available !== null && info.available.gt(0)) {
+    next.quantity = info.available.toString();
+  }
+  return next;
+}
+
 // ---- Building the draft ----
 
 export interface BuildContext {
@@ -395,6 +437,8 @@ export function buildDraft(s: TxFormState, ctx: BuildContext): BuildResult {
     errors.quantity = { code: 'exceeds_holding', params: { available: ctx.available.toNumber() } };
   }
 
+  // An empty Stop Loss price means "no order": an edited BUY's linked order is cancelled.
+  if (f.stopLossOnBuy && s.slPrice.trim() === '') options.withStopLoss = null;
   if (f.stopLossOnBuy && s.slPrice.trim() !== '') {
     const p = parseNum(s.slPrice);
     if (p === undefined) errors.slPrice = { code: 'invalid' };
@@ -445,7 +489,8 @@ export interface EffectNote {
 
 export function effectNotes(e: SaveEffects): EffectNote[] {
   const notes: EffectNote[] = [];
-  if (e.createdOrderId !== null) notes.push({ key: 'effects.createdOrder', kind: 'info' });
+  // A Stop Loss created or updated with a BUY is not reported: it always covers the whole
+  // quantity bought, and the owner asked not to be interrupted by a confirmation for it.
   if (e.executedOrderId !== null) notes.push({ key: 'effects.executedOrder', kind: 'info' });
   if (e.cancelledOrderIds.length) notes.push({ key: 'effects.cancelledOrders', kind: 'info', params: { count: e.cancelledOrderIds.length } });
   for (const r of e.reducedOrders) notes.push({ key: 'effects.reducedOrder', kind: 'info', params: { from: r.from, to: r.to.toString() } });

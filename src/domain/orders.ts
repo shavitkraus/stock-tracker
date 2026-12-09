@@ -73,3 +73,30 @@ export function adjustOrdersToHolding(
   }
   return out;
 }
+
+type LinkCandidate = Pick<Tx, 'id' | 'type' | 'accountId' | 'securityId' | 'orderStatus'> & { sourceBuyId: number | null };
+
+/**
+ * The Stop Loss order that belongs to a BUY ("Buy with Stop Loss"), for editing the BUY:
+ * - the ACTIVE STOP_LOSS linked to it by source_buy_id;
+ * - none when its linked order(s) are all executed or cancelled (those are never touched);
+ * - data from before the link existed: the single ACTIVE, unlinked STOP_LOSS on the BUY's account
+ *   and security, when there is exactly one; otherwise none (a new order is created instead).
+ */
+export function linkedStopLoss<T extends LinkCandidate>(
+  txs: readonly T[],
+  buy: Pick<Tx, 'id' | 'accountId' | 'securityId'>,
+): T | null {
+  const linked = txs.filter((t) => t.type === 'STOP_LOSS' && t.sourceBuyId === buy.id);
+  if (linked.length) return linked.find((t) => t.orderStatus === 'ACTIVE') ?? null;
+  if (buy.securityId === null) return null;
+  const legacy = txs.filter(
+    (t) =>
+      t.type === 'STOP_LOSS' &&
+      t.orderStatus === 'ACTIVE' &&
+      t.sourceBuyId === null &&
+      t.accountId === buy.accountId &&
+      t.securityId === buy.securityId,
+  );
+  return legacy.length === 1 ? legacy[0]! : null;
+}

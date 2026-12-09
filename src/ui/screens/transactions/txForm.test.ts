@@ -20,6 +20,7 @@ import {
   trailingTriggerOf,
   visibleFields,
   withTradeDate,
+  withTradePrefill,
   type BuildContext,
   type TxFormState,
 } from './txForm';
@@ -279,13 +280,57 @@ describe('effectNotes', () => {
     const notes = effectNotes({
       id: 1,
       createdOrderId: 2,
+      updatedOrderId: null,
       executedOrderId: null,
       cancelledOrderIds: [3, 4],
       reducedOrders: [{ orderId: 5, from: 10, to: 4 }],
       negativeCash: { USD: -12.5 },
     });
-    expect(notes.map((n) => n.key)).toEqual(['effects.createdOrder', 'effects.cancelledOrders', 'effects.reducedOrder', 'negativeCash']);
-    expect(notes[1]!.params).toEqual({ count: 2 });
-    expect(notes[3]).toEqual({ key: 'negativeCash', kind: 'warning', params: { currency: 'USD', amount: -12.5 } });
+    // The Stop Loss created with a BUY is not reported (owner request, 2026-12-09).
+    expect(notes.map((n) => n.key)).toEqual(['effects.cancelledOrders', 'effects.reducedOrder', 'negativeCash']);
+    expect(notes[0]!.params).toEqual({ count: 2 });
+    expect(notes[2]).toEqual({ key: 'negativeCash', kind: 'warning', params: { currency: 'USD', amount: -12.5 } });
+  });
+});
+
+describe('Buy with Stop Loss on edit', () => {
+  const buyTx = { ...mkTx({ type: 'BUY', accountId: 7, securityId: 1, quantity: 10, price: 50, tradeDate: '2026-11-01' }), notes: null, sourceHash: null, importBatchId: null, sourceBuyId: null } as TxRecord;
+
+  it('formStateFromTx loads the linked order into the Stop Loss fields', () => {
+    const s = formStateFromTx(buyTx, null, { price: 45, orderExpiryDate: '2026-12-20', orderIsManual: true });
+    expect(s).toMatchObject({ slPrice: '45', slExpiryDate: '2026-12-20', slIsManual: true });
+    expect(formStateFromTx(buyTx, null, null).slPrice).toBe('');
+  });
+
+  it('an empty Stop Loss price on a BUY sends null (cancel the linked order)', () => {
+    const r = buildDraft(base({ securityId: 1, quantity: '1', price: '1', slPrice: '' }), ctx);
+    expect(r.options).toEqual({ withStopLoss: null });
+  });
+});
+
+describe('withTradePrefill', () => {
+  const info = { currentPrice: 123.5, available: dec(40) };
+  const none = { price: false, quantity: false };
+
+  it('SELL: price from the current price, quantity = available', () => {
+    const s = withTradePrefill(base({ type: 'SELL', securityId: 1 }), info, none, false);
+    expect(s).toMatchObject({ price: '123.5', quantity: '40' });
+  });
+
+  it('BUY: price only', () => {
+    const s = withTradePrefill(base({ type: 'BUY', securityId: 1, quantity: '' }), info, none, false);
+    expect(s).toMatchObject({ price: '123.5', quantity: '' });
+  });
+
+  it('keeps fields the owner typed, unless the security changed', () => {
+    const typed = base({ type: 'SELL', securityId: 1, price: '99', quantity: '5' });
+    expect(withTradePrefill(typed, info, { price: true, quantity: true }, false)).toMatchObject({ price: '99', quantity: '5' });
+    expect(withTradePrefill(typed, info, { price: true, quantity: true }, true)).toMatchObject({ price: '123.5', quantity: '40' });
+  });
+
+  it('leaves the fields when there is nothing to fill', () => {
+    const s = base({ type: 'SELL', securityId: 1, price: '', quantity: '' });
+    expect(withTradePrefill(s, { currentPrice: null, available: dec(0) }, none, true)).toMatchObject({ price: '', quantity: '' });
+    expect(withTradePrefill(base({ type: 'DEPOSIT' }), info, none, true)).toEqual(base({ type: 'DEPOSIT' }));
   });
 });

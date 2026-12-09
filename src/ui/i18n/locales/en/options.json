@@ -5,14 +5,22 @@
   "newTitle": "New option",
   "editTitle": "Edit option",
   "col": {
-    "name": "Option",
+    "name": "Instrument",
     "account": "Account",
     "type": "Type",
     "side": "Side",
-    "quantity": "Quantity",
+    "quantity": "Position",
     "openDate": "Open date",
-    "openPrice": "Open price",
-    "total": "Total",
+    "openPrice": "Average price",
+    "total": "Cost basis",
+    "last": "Last",
+    "changePct": "Change %",
+    "marketValue": "Market value",
+    "dailyPl": "Daily P&L",
+    "unrealisedPl": "Unrealised P/L",
+    "prevPrice": "Previous price",
+    "lastPriceAt": "Price updated",
+    "underlying": "Underlying",
     "delta": "Delta",
     "iv": "IV (%)",
     "expiry": "Expiry",
@@ -45,13 +53,27 @@
   "action": {
     "close": "Close",
     "edit": "Edit",
-    "delete": "Delete"
+    "delete": "Delete",
+    "updatePrice": "Update price"
   },
   "delete": {
     "message": "Delete this option?",
     "cash": "Its cash effect on the account is removed as well."
   },
   "deleteFailed": "Deleting failed",
+  "price": {
+    "title": "Update option price",
+    "intro": "Option prices are entered by hand (they are not fetched). The price you replace becomes the previous price, against which the daily change is measured.",
+    "last": "Last price (per unit, $)",
+    "current": "Current price",
+    "previous": "Previous price",
+    "updatedAt": "Updated",
+    "none": "No price entered yet",
+    "clear": "Clear price",
+    "save": "Save price",
+    "failed": "Saving the price failed",
+    "required": "Enter the price"
+  },
   "close": {
     "title": "Close option",
     "intro": "Records the opposite trade for the whole quantity, on the same option.",
@@ -97,12 +119,14 @@
     "closeTime": "Close time (optional)",
     "closePrice": "Close price (per unit, $)",
     "closeCommission": "Close commission ($)",
+    "lastPrice": "Last price (per unit, $, optional)",
     "name": "Strategy name"
   },
   "hint": {
     "quantity": "Type the number of contracts; the sign follows the side.",
     "signed": "Recorded as:",
     "price": "One contract = 100 units. Money is always USD.",
+    "lastPrice": "Entered by hand; a new price moves the current one to \"previous\" for the daily change.",
     "closed": "This option is closed. You can correct the close date, price and commission; the P/L is recomputed.",
     "expired": "This option expired and was closed at price 0. You can correct the close price; the P/L is recomputed."
   },

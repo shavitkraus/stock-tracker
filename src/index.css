@@ -1,5 +1,174 @@
+/* Fonts are bundled (CSP default-src 'self'): only the Hebrew and Latin subsets, weights 400/500/600. */
+@import '@fontsource/ibm-plex-sans-hebrew/hebrew-400.css';
+@import '@fontsource/ibm-plex-sans-hebrew/hebrew-500.css';
+@import '@fontsource/ibm-plex-sans-hebrew/hebrew-600.css';
+@import '@fontsource/ibm-plex-sans/latin-400.css';
+@import '@fontsource/ibm-plex-sans/latin-500.css';
+@import '@fontsource/ibm-plex-sans/latin-600.css';
 @import 'tailwindcss';
 
-:root {
-  font-family: system-ui, 'Segoe UI', Roboto, 'Noto Sans Hebrew', Arial, sans-serif;
+/*
+ * Design tokens — "Two-currency ledger" (docs/DESIGN_PLAN.md). Colour encodes meaning:
+ * currency (shekel / dollar), account (stored per account), gain / loss, staleness.
+ *
+ * The stock Tailwind scales still used across the screens are retuned here so older class names
+ * land on the same palette: slate → cool neutrals ending in Ink, red → Brick, green → Pine,
+ * emerald → Pine. Amber already matches the stale token (amber-700 / amber-100).
+ */
+@theme {
+  --font-sans: 'IBM Plex Sans Hebrew', 'IBM Plex Sans', system-ui, sans-serif;
+
+  /* Type scale (1.25): 12 · 14 · 16 · 20 · 25 · 31 · 39 px. */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.5625rem;
+  --text-xl--line-height: 2rem;
+  --text-2xl: 1.9375rem;
+  --text-2xl--line-height: 2.375rem;
+  --text-3xl: 2.4375rem;
+  --text-3xl--line-height: 2.875rem;
+
+  /* Named colours */
+  --color-ink: #0e2f3a;
+  --color-ink-soft: #16404d;
+  --color-ink-line: #24525f;
+  --color-mist: #f2f5f6;
+  --color-line: #dce3e6;
+
+  --color-petrol: #0b6e7a;
+  --color-petrol-50: #eef7f8;
+  --color-petrol-100: #d5ecee;
+  --color-petrol-200: #abd8dd;
+  --color-petrol-300: #77bec6;
+  --color-petrol-400: #3e9ba6;
+  --color-petrol-500: #16808c;
+  --color-petrol-600: #0b6e7a;
+  --color-petrol-700: #095a64;
+  --color-petrol-800: #08474f;
+  --color-petrol-900: #06363c;
+
+  /* Currency: the marker colour and a text shade that keeps AA on white, mist and tints. */
+  --color-shekel: #4338ca;
+  --color-shekel-soft: #eef0fd;
+  --color-dollar: #a16207;
+  --color-dollar-text: #855004;
+  --color-dollar-soft: #fbf5e6;
+
+  --color-gain: #15803d;
+  --color-gain-soft: #ecf7ef;
+  --color-loss: #b42318;
+  --color-loss-soft: #fef3f2;
+  --color-stale: #b45309;
+  --color-stale-bg: #fef3c7;
+
+  /* Retuned neutrals (cool, toward Ink). 400 and up pass AA as text on white. */
+  --color-slate-50: #f2f5f6;
+  --color-slate-100: #e9eef0;
+  --color-slate-200: #dce3e6;
+  --color-slate-300: #c2ced3;
+  --color-slate-400: #647880;
+  --color-slate-500: #566a72;
+  --color-slate-600: #44575f;
+  --color-slate-700: #33474f;
+  --color-slate-800: #213a44;
+  --color-slate-900: #0e2f3a;
+  --color-slate-950: #0a232c;
+
+  /* Brick (loss, destructive) */
+  --color-red-50: #fef3f2;
+  --color-red-100: #fee4e2;
+  --color-red-200: #fecdca;
+  --color-red-300: #fda29b;
+  --color-red-400: #f97066;
+  --color-red-500: #e5483b;
+  --color-red-600: #c8321f;
+  --color-red-700: #b42318;
+  --color-red-800: #912018;
+  --color-red-900: #7a271a;
+
+  /* Pine (gain) */
+  --color-emerald-50: #f0fdf4;
+  --color-emerald-100: #dcfce7;
+  --color-emerald-200: #bbf7d0;
+  --color-emerald-300: #86efac;
+  --color-emerald-400: #4ade80;
+  --color-emerald-500: #22c55e;
+  --color-emerald-600: #16a34a;
+  --color-emerald-700: #15803d;
+  --color-emerald-800: #166534;
+  --color-emerald-900: #14532d;
+
+  /* The one raised element (the rate box) and floating layers. */
+  --shadow-raised: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 2px 4px rgb(6 30 38 / 0.22), 0 6px 14px rgb(6 30 38 / 0.18);
+  --shadow-float: 0 4px 12px rgb(14 47 58 / 0.12), 0 12px 32px rgb(14 47 58 / 0.12);
+}
+
+@layer base {
+  html {
+    /* Body 16 px on phones, 14 px from tablet up. */
+    font-size: 100%;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    color: var(--color-ink);
+    background-color: var(--color-mist);
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (min-width: 48rem) {
+    body {
+      font-size: var(--text-sm);
+      line-height: var(--text-sm--line-height);
+    }
+  }
+
+  /* Numbers line up wherever they appear in tables. */
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* One visible focus ring, in Petrol, everywhere. */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-petrol);
+    outline-offset: 2px;
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--color-petrol);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bottom padding that keeps content clear of the phone tab bar and the home indicator. */
+@utility pb-tabbar {
+  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@utility bottom-above-tabbar {
+  bottom: calc(4.5rem + env(safe-area-inset-bottom));
 }

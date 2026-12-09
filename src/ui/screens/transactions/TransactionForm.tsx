@@ -7,9 +7,11 @@ import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'r
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { nowInJerusalem } from '../../../domain/dates';
+import { accountDefaultCommission } from '../../../domain/fees';
 import { moneyCurrencyOf, ZERO } from '../../../domain/money';
+import { linkedStopLoss } from '../../../domain/orders';
 import { otherCurrency } from '../../../domain/fx';
-import type { Currency, OrderStatus, TxType } from '../../../domain/types';
+import type { Currency, OrderStatus, Tx, TxType } from '../../../domain/types';
 import type { TxRecord } from '../../../db/repositories/rows';
 import type { AppData } from '../../../services/appData';
 import { ValidationError } from '../../../services/core';
@@ -18,6 +20,8 @@ import { saveTransaction } from '../../../services/transactions';
 import { useAppData, useEnv, useWrite } from '../../app/env';
 import { useGoBack } from '../../app/navigation';
 import { useUi } from '../../app/uiStore';
+import { CommissionDefaultNote, useAutoCommission } from '../../components/CommissionDefault';
+import { feeQuantity } from '../../components/commissionRules';
 import { Modal } from '../../components/Dialog';
 import { Money, PriceDisplay, Quantity } from '../../components/display';
 import { SecurityPicker } from '../../components/SecurityPicker';
@@ -36,6 +40,7 @@ import {
   fxRecalcFromTo,
   heldOptions,
   isOrderType,
+  isTradeType,
   needsHeldSecurity,
   newFormState,
   parsePrefill,
@@ -43,6 +48,10 @@ import {
   trailingTriggerOf,
   visibleFields,
   withTradeDate,
+  withTradePrefill,
+  availableQuantity,
+  type PrefillTouched,
+  type TradePrefillInfo,
   type EffectNote,
   type Prefill,
   type TxFormState,
@@ -105,6 +114,16 @@ const EXPR_ERRORS: Record<string, string> = {
   'Unexpected character': 'unexpected',
 };
 
+/** What a trade's prefill takes from the chosen security: its current price, a sale's available quantity. */
+function prefillInfo(data: AppData, s: TxFormState, editing: Pick<Tx, 'id'> | null): TradePrefillInfo {
+  const security = s.securityId !== null ? data.securityMap.get(s.securityId) : undefined;
+  const available =
+    s.type === 'SELL' && s.accountId !== null && s.securityId !== null
+      ? availableQuantity(data.transactions, s.accountId, s.securityId, editing?.id)
+      : null;
+  return { currentPrice: security?.currentPrice ?? null, available };
+}
+
 function TxFormBody({
   data,
   existing,
@@ -125,11 +144,14 @@ function TxFormBody({
   const { run, error, setError, busy } = useWrite();
   const rate = data.rate ? data.rate.rate.toNumber() : null;
 
+  // Price and quantity typed by the owner since the last prefill (see withTradePrefill).
+  const touched = useRef<PrefillTouched>({ price: existing !== null, quantity: existing !== null || (!next && prefill.quantity !== undefined) });
   const [s, setS] = useState<TxFormState>(() => {
-    if (existing) return formStateFromTx(existing, rate);
+    // An edited BUY shows its Stop Loss order, so saving updates it instead of adding another.
+    if (existing) return formStateFromTx(existing, rate, existing.type === 'BUY' ? linkedStopLoss(data.transactions, existing) : null);
     const { date, time } = nowInJerusalem();
     const globalId = typeof globalAccount === 'number' && data.accountMap.get(globalAccount)?.isActive ? globalAccount : null;
-    return newFormState({
+    const initial = newFormState({
       today: date,
       now: time,
       accountId: next ? next.accountId : (prefill.accountId ?? globalId),
@@ -139,9 +161,13 @@ function TxFormBody({
       commission: lastCommission,
       rate,
     });
+    return withTradePrefill(initial, prefillInfo(data, initial, null), touched.current, false);
   });
   const [expiryTouched, setExpiryTouched] = useState(existing !== null);
   const [slExpiryTouched, setSlExpiryTouched] = useState(false);
+  // A new entry's commission follows the account's default fees until the owner types one; an
+  // edited transaction keeps its stored commission (only the recalculate control changes it).
+  const [commissionAuto, setCommissionAuto] = useState(existing === null);
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
   const [doneNotes, setDoneNotes] = useState<EffectNote[] | null>(null);
   const dateRef = useRef<HTMLInputElement>(null);
@@ -164,6 +190,15 @@ function TxFormBody({
     [data.securities, held, s.type],
   );
   const available = needsHeldSecurity(s.type) && s.securityId !== null ? (held.get(s.securityId)?.available ?? ZERO) : null;
+  const sellAvgCost = s.type === 'SELL' && s.securityId !== null ? (held.get(s.securityId)?.avgCost ?? null) : null;
+
+  // Default commission from the account's fee set for stocks in the trade's money currency.
+  const feeQty = feeQuantity(s.quantity);
+  const feeDefault =
+    isTradeType(s.type) && s.accountId !== null && security && feeQty !== null
+      ? accountDefaultCommission(data.accountFees.get(s.accountId), 'STOCK', security.currency, feeQty)
+      : null;
+  useAutoCommission(commissionAuto, s.commission, feeDefault, (v) => set({ commission: v }));
 
   // Accounts: active ones by name descending (spec §9.4), plus the transaction's own if inactive,
   // and the prefilled one (e.g. selling from an inactive account's holding in My Portfolio).
@@ -225,16 +260,30 @@ function TxFormBody({
         const trigger = trailingTriggerOf(prev);
         if (trigger) nextS.price = trigger.toString();
       }
-      return nextS;
+      // A new trade fills what is still empty from the chosen security (price, a sale's quantity).
+      if (existing || !isTradeType(type)) return nextS;
+      const empty: PrefillTouched = { price: nextS.price.trim() !== '', quantity: nextS.quantity.trim() !== '' };
+      return withTradePrefill(nextS, prefillInfo(data, nextS, editingRef), empty, false);
     });
   }
 
   function onSecurity(securityId: number | null) {
-    setS((prev) => {
-      const x = securityId !== null ? data.securityMap.get(securityId) : undefined;
-      // A dividend's currency follows the paying security.
-      return { ...prev, securityId, currency: prev.type === 'DIVIDEND' && x ? moneyCurrencyOf(x.currency) : prev.currency };
-    });
+    const x = securityId !== null ? data.securityMap.get(securityId) : undefined;
+    // A dividend's currency follows the paying security.
+    const nextS: TxFormState = { ...s, securityId, currency: s.type === 'DIVIDEND' && x ? moneyCurrencyOf(x.currency) : s.currency };
+    if (securityId === null || securityId === s.securityId) {
+      setS(nextS);
+      return;
+    }
+    // Trades: price (and a sale's quantity) from the security. A different security replaces the
+    // prefilled values; the first choice keeps what the owner already typed.
+    const replace = s.securityId !== null;
+    setS(withTradePrefill(nextS, prefillInfo(data, nextS, editingRef), touched.current, replace));
+    if (replace) {
+      touched.current = { price: false, quantity: false };
+      // A new trade's commission follows the account's fee defaults again.
+      if (!existing) setCommissionAuto(true);
+    }
   }
 
   function commitAmount(e?: KeyboardEvent<HTMLInputElement>) {
@@ -289,7 +338,7 @@ function TxFormBody({
   const numInput = (
     path: keyof TxFormState,
     testId: string,
-    extra?: { onChange?: (v: string) => void; placeholder?: string; hint?: string },
+    extra?: { onChange?: (v: string) => void; placeholder?: string; hint?: ReactNode },
   ) => (
     <Field label={t(`fields.${String(path)}`)} error={fieldError(String(path))} hint={extra?.hint}>
       {(p) => (
@@ -453,13 +502,48 @@ function TxFormBody({
                   }
                 >
                   {(p) => (
-                    <Input {...p} inputMode="decimal" dir="ltr" value={s.quantity} onChange={(e) => set({ quantity: e.target.value })} data-testid="tx-quantity" />
+                    <Input
+                      {...p}
+                      inputMode="decimal"
+                      dir="ltr"
+                      value={s.quantity}
+                      onChange={(e) => {
+                        touched.current.quantity = true;
+                        set({ quantity: e.target.value });
+                      }}
+                      data-testid="tx-quantity"
+                    />
                   )}
                 </Field>
               )}
               {f.price && (
-                <Field label={priceLabel} error={fieldError('price')} hint={security?.isCustom && s.type !== 'STOP_LOSS' ? t('form.customPriceHint') : undefined}>
-                  {(p) => <Input {...p} inputMode="decimal" dir="ltr" value={s.price} onChange={(e) => set({ price: e.target.value })} data-testid="tx-price" />}
+                <Field
+                  label={priceLabel}
+                  error={fieldError('price')}
+                  hint={
+                    security?.isCustom && s.type !== 'STOP_LOSS' ? (
+                      t('form.customPriceHint')
+                    ) : s.type === 'SELL' && sellAvgCost ? (
+                      // Information only: the average buy price of the holding.
+                      <span data-testid="tx-avg-buy-price">
+                        {t('form.avgBuyPrice')} <PriceDisplay price={sellAvgCost} unit={unit} />
+                      </span>
+                    ) : undefined
+                  }
+                >
+                  {(p) => (
+                    <Input
+                      {...p}
+                      inputMode="decimal"
+                      dir="ltr"
+                      value={s.price}
+                      onChange={(e) => {
+                        touched.current.price = true;
+                        set({ price: e.target.value });
+                      }}
+                      data-testid="tx-price"
+                    />
+                  )}
                 </Field>
               )}
               {f.currency === 'derived' && (
@@ -483,7 +567,25 @@ function TxFormBody({
           {/* 6. Commission, other fee */}
           {f.fees && (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {numInput('commission', 'tx-commission')}
+              {numInput('commission', 'tx-commission', {
+                onChange: (v) => {
+                  setCommissionAuto(false);
+                  set({ commission: v });
+                },
+                hint: feeDefault === null ? undefined : (
+                  <CommissionDefaultNote
+                    commission={s.commission}
+                    computed={feeDefault}
+                    currency={moneyCur}
+                    testId="tx-commission"
+                    onRecalc={() => {
+                      if (feeDefault === null) return;
+                      set({ commission: String(feeDefault) });
+                      if (!existing) setCommissionAuto(true);
+                    }}
+                  />
+                ),
+              })}
               {numInput('otherFee', 'tx-other-fee')}
             </div>
           )}
@@ -510,7 +612,7 @@ function TxFormBody({
                     data-testid="tx-amount"
                   />
                   {amountEval?.kind === 'error' && (
-                    <div className="text-xs text-red-600" role="alert" data-testid="tx-amount-error">
+                    <div className="text-xs text-loss" role="alert" data-testid="tx-amount-error">
                       <Ltr className="font-mono whitespace-pre">
                         {s.amount.slice(0, amountEval.position)}
                         <mark className="bg-red-200 text-red-900">{s.amount[amountEval.position] ?? ' '}</mark>
@@ -615,7 +717,7 @@ function TxFormBody({
 
           {/* 8. Buy with Stop Loss */}
           {f.stopLossOnBuy && (
-            <fieldset className="rounded-md border border-slate-200 p-3">
+            <fieldset className="rounded-md border border-line p-3">
               <legend className="px-1 text-sm font-medium text-slate-700">{t('form.buyStopLoss')}</legend>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 {numInput('slPrice', 'tx-sl-price', { placeholder: t('form.optional'), hint: agorotHint })}
@@ -656,7 +758,7 @@ function TxFormBody({
             {(p) => <Textarea {...p} value={s.notes} onChange={(e) => set({ notes: e.target.value })} data-testid="tx-notes" />}
           </Field>
 
-          <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-3">
+          <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-3">
             <Button onClick={goBack} disabled={busy} data-testid="tx-cancel">
               {t('common:action.cancel')}
             </Button>
@@ -696,7 +798,7 @@ function ReadOnlyRow({ label, children, testId, error }: { label: string; childr
         {children}
       </div>
       {error && (
-        <div className="text-xs text-red-600" role="alert">
+        <div className="text-xs text-loss" role="alert">
           {error}
         </div>
       )}

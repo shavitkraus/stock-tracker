@@ -59,7 +59,8 @@ beforeEach(async () => {
 });
 
 async function setup() {
-  const acc = await createAccount(env, { name: 'Main' });
+  // Default fees (account_fees) travel with every backup and restore.
+  const acc = await createAccount(env, { name: 'Main', fees: { STOCK_USD: { minimum: 2, perUnit: 0.01 }, OPTION_USD: { minimum: 2, perUnit: null } } });
   const second = await createAccount(env, { name: 'Second' });
   const sec = await createSecurity(env, { name: 'Nvidia', ticker: 'NVDA', exchange: 'NASDAQ', currency: 'USD', securityType: 'STOCK' });
   await saveTransaction(env, { accountId: acc, tradeDate: '2026-11-01', type: 'DEPOSIT', currency: 'USD', amount: 5000 });
@@ -86,6 +87,7 @@ const figures = async () => {
     holdings: d.holdings.map((h) => [h.accountId, h.securityId, h.quantity.toString()]),
     cash: [...d.cash.entries()].map(([id, c]) => [id, c.ILS.toString(), c.USD.toString()]),
     options: d.options.length,
+    fees: [...d.accountFees.entries()],
   };
 };
 const code = async (p: Promise<unknown>) => {
@@ -264,6 +266,38 @@ describe('restore', () => {
     expect(await getSetting(db, 'github.token')).toBe(TOKEN);
     expect((await loadAppData(env)).accounts.map((a) => a.name)).toEqual(['Old account']);
     expect(await db.exec('SELECT * FROM cash_cache')).toHaveLength(2); // rebuilt after the restore
+  });
+
+  it('migrates a version-4 backup whose account_fees still has per_trade (.sqlite and JSON)', async () => {
+    const sqlite3 = await loadSqlite();
+    const v4 = new sqlite3.oo1.DB(':memory:');
+    for (const m of MIGRATIONS.filter((x) => x.version <= 4)) execScript(v4, m.sql);
+    execScript(v4, 'PRAGMA user_version = 4');
+    execScript(v4, "INSERT INTO accounts (id, name, created_at, updated_at) VALUES (1, 'Old account', 'x', 'x')");
+    execScript(
+      v4,
+      `INSERT INTO account_fees (account_id, instrument, currency, per_trade, per_unit, minimum, created_at, updated_at)
+       VALUES (1, 'STOCK', 'USD', 1.5, 0.01, 2, 'x', 'x'), (1, 'OPTION', 'USD', 2, NULL, NULL, 'x', 'x')`,
+    );
+    const bytes = exportImage(sqlite3, v4);
+    v4.close();
+
+    const preview = await previewRestoreFile(env, bytes);
+    expect(preview).toMatchObject({ fromVersion: 4, toVersion: LATEST_SCHEMA_VERSION });
+    await commitRestore(env, preview.token, 'v4.sqlite');
+    expect((await db.exec('PRAGMA table_info(account_fees)')).map((c) => c.name)).not.toContain('per_trade');
+    expect((await loadAppData(env)).accountFees.get(1)).toEqual({
+      STOCK_USD: { minimum: 2, perUnit: 0.01 },
+      OPTION_USD: { minimum: null, perUnit: null },
+    });
+
+    const json = await exportAllJson(env);
+    const fees = (json.tables.account_fees ?? []).map((r) => ({ ...r, per_trade: 3 }));
+    const old = { ...json, schemaVersion: 4, tables: { ...json.tables, account_fees: fees } };
+    const fromJson = await previewRestoreFile(env, enc.encode(JSON.stringify(old)));
+    expect(fromJson).toMatchObject({ fromVersion: 4, toVersion: LATEST_SCHEMA_VERSION });
+    await commitRestore(env, fromJson.token, 'v4.json');
+    expect((await loadAppData(env)).accountFees.get(1)?.STOCK_USD).toEqual({ minimum: 2, perUnit: 0.01 });
   });
 
   it('refuses files that are not backups of this app, and cancel leaves everything as it was', async () => {

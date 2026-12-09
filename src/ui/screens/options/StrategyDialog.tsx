@@ -79,7 +79,7 @@ export function StrategyDialog({
           {(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} autoFocus data-testid="strategy-name" />}
         </Field>
         {builtInId !== null && (
-          <Link to={`/options/strategies/${builtInId}`} className="text-sm text-blue-700 underline" onClick={onClose} data-testid="strategy-builtin-link">
+          <Link to={`/options/strategies/${builtInId}`} className="text-sm text-petrol-700 underline" onClick={onClose} data-testid="strategy-builtin-link">
             {t('strategies.list.builtInLink')}
           </Link>
         )}

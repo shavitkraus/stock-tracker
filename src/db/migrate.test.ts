@@ -53,6 +53,32 @@ describe('migrate', () => {
     expect(execOn(db, "SELECT visible FROM option_strategies WHERE name = 'Other'")[0]?.visible).toBe(0);
   });
 
+  it('006 adds manual option prices and the Buy → Stop Loss link to a version-5 database', async () => {
+    const sqlite3 = await sqlite3InitModule();
+    const db = new sqlite3.oo1.DB(':memory:');
+    const target = {
+      userVersion: () => Number(execOn(db, 'PRAGMA user_version')[0]?.user_version ?? 0),
+      script: (sql: string) => execScript(db, sql),
+    };
+    for (const m of MIGRATIONS.filter((x) => x.version <= 5)) execScript(db, m.sql);
+    execScript(db, 'PRAGMA user_version = 5');
+    db.exec("INSERT INTO accounts (id, name, created_at, updated_at) VALUES (1, 'A', 'x', 'x')");
+    db.exec("INSERT INTO securities (id, name, ticker, exchange, currency, security_type, created_at, updated_at) VALUES (1, 'Q', 'QQQ', 'NASDAQ', 'USD', 'ETF', 'x', 'x')");
+    db.exec(`INSERT INTO options (account_id, underlying_security_id, option_type, side, expiry_date, strike, delta, iv, quantity,
+             open_date, open_price, created_at, updated_at) VALUES (1, 1, 'PUT', 'SELL', '2027-01-15', 600, -0.3, 20, -1, '2026-12-01', 5, 'x', 'x')`);
+    db.exec("INSERT INTO transactions (account_id, trade_date, type, created_at, updated_at) VALUES (1, '2026-12-01', 'DEPOSIT', 'x', 'x')");
+
+    migrate(target);
+    expect(target.userVersion()).toBe(LATEST_SCHEMA_VERSION);
+    expect(execOn(db, 'SELECT last_price, prev_price, last_price_at, market_value, unrealised_pl, daily_pl FROM v_options')).toEqual([
+      { last_price: null, prev_price: null, last_price_at: null, market_value: null, unrealised_pl: null, daily_pl: null },
+    ]);
+    expect(execOn(db, 'SELECT source_buy_id FROM transactions')).toEqual([{ source_buy_id: null }]);
+    db.exec('UPDATE options SET last_price = 3, prev_price = 4');
+    expect(execOn(db, 'SELECT market_value, unrealised_pl, daily_pl FROM v_options')).toEqual([{ market_value: -300, unrealised_pl: 200, daily_pl: 100 }]);
+    expect(() => db.exec('UPDATE options SET last_price = -1')).toThrow(/CHECK/);
+  });
+
   it('refuses a database from a newer app version', async () => {
     const sqlite3 = await sqlite3InitModule();
     const db = new sqlite3.oo1.DB(':memory:');

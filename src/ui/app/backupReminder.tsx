@@ -90,7 +90,7 @@ export function BackupReminderBanner() {
       <Button size="sm" variant="primary" onClick={() => void backUp()} disabled={busy} data-testid="backup-banner-now">
         {busy ? t('backingUp') : t('backUpNow')}
       </Button>
-      <Link to="/settings#backup" className="inline-flex min-h-9 items-center px-1 text-blue-800 underline">
+      <Link to="/settings#backup" className="inline-flex min-h-9 items-center px-1 text-petrol-800 underline">
         {t('banner.settings')}
       </Link>
       <IconButton label={t('banner.dismiss')} onClick={() => setHidden(true)}>

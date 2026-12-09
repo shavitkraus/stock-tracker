@@ -196,7 +196,7 @@ export function RestorePanel({ showSnapshots = true }: { showSnapshots?: boolean
           {snapList.length === 0 ? (
             <p className="text-sm text-slate-500">{snapshots.isLoading ? t('common:common.loading') : t('restore.noSnapshots')}</p>
           ) : (
-            <ul className="divide-y divide-slate-100 rounded-md border border-slate-200" data-testid="snapshot-list">
+            <ul className="divide-y divide-slate-100 rounded-md border border-line" data-testid="snapshot-list">
               {snapList.map((s) => (
                 <li key={s.name} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
                   <span className="min-w-0">
@@ -279,7 +279,7 @@ export function RestorePanel({ showSnapshots = true }: { showSnapshots?: boolean
             <p className="text-sm text-emerald-800">{t('restore.fkOk')}</p>
           )}
           {staged.preview.hadToken && <p className="text-xs text-slate-600">{t('restore.hadToken')}</p>}
-          <div className="max-h-72 overflow-auto rounded border border-slate-200 bg-white">
+          <div className="max-h-72 overflow-auto rounded border border-line bg-white">
             <table className="w-full text-sm">
               <caption className="sr-only">{t('restore.countsCaption')}</caption>
               <thead className="sticky top-0 bg-slate-50 text-slate-600">

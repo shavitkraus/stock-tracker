@@ -40,6 +40,7 @@ export const txRecordSchema = z.object({
   notes: z.string().nullable(),
   sourceHash: z.string().nullable(),
   importBatchId: id.nullable(),
+  sourceBuyId: id.nullable(),
 });
 export type TxRecordInput = z.infer<typeof txRecordSchema>;
 

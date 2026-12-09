@@ -16,10 +16,10 @@ import { useAppData } from '../../app/env';
 import { usePortfolio } from '../../app/portfolio';
 import { useSavedState } from '../../app/uiStore';
 import { DataTable, type Column, type TotalsRow } from '../../components/DataTable';
-import { AccountChip, Money, Pct, PriceDisplay, Quantity, SecurityPrice } from '../../components/display';
+import { AccountChip, CurrencySymbol, DateTimeCell, Money, Pct, PriceDisplay, Quantity, SecurityCell, SecurityPrice, Stat, StatStrip } from '../../components/display';
 import { SearchBox } from '../../components/filters';
-import { Alert, Card, IconButton, Ltr, ScreenHeader, cx } from '../../components/ui';
-import { formatDate, formatDateTime } from '../../format';
+import { Alert, Ltr, ScreenHeader, cx } from '../../components/ui';
+import { formatDate } from '../../format';
 import { holdingKey, stopLossByHolding } from './stopLoss';
 
 const MONEY_FMT = '#,##0.00';
@@ -64,36 +64,50 @@ export function PortfolioScreen() {
         cell: (r) => <AccountChip account={account(r)} />,
         sortValue: (r) => account(r)?.name,
       },
-      { id: 'name', header: t('col.name'), cell: (r) => <span className="font-medium">{r.security.name}</span>, sortValue: (r) => r.security.name },
-      { id: 'ticker', header: t('col.ticker'), cell: (r) => <Ltr>{r.security.ticker}</Ltr>, sortValue: (r) => r.security.ticker },
+      // Ticker and name share one column on screen; the export keeps them apart.
+      {
+        id: 'security',
+        header: `${t('col.ticker')} / ${t('col.name')}`,
+        cell: (r) => <SecurityCell ticker={r.security.ticker} name={r.security.name} />,
+        sortValue: (r) => r.security.ticker,
+        noExport: true,
+      },
+      { id: 'name', header: t('col.name'), cell: () => null, sortValue: (r) => r.security.name, exportOnly: true },
+      { id: 'ticker', header: t('col.ticker'), cell: () => null, sortValue: (r) => r.security.ticker, exportOnly: true },
       {
         id: 'currency',
         header: t('col.currency'),
-        cell: (r) => t(`common:currency.${r.security.currency}`),
+        cell: (r) => <CurrencySymbol currency={r.security.currency} />,
         sortValue: (r) => r.security.currency,
         exportValue: (r) => t(`common:currency.${r.security.currency}`),
+        align: 'center',
+        compact: 'hide',
       },
       {
         id: 'exchange',
         header: t('col.exchange'),
         cell: (r) => t(`common:exchange.${r.security.exchange}`),
         sortValue: (r) => t(`common:exchange.${r.security.exchange}`),
+        compact: 'hide',
       },
       {
         id: 'type',
         header: t('col.type'),
         cell: (r) => (sec(r) ? t(`common:securityType.${sec(r)!.securityType}`) : ''),
         sortValue: (r) => (sec(r) ? t(`common:securityType.${sec(r)!.securityType}`) : null),
+        compact: 'hide',
       },
-      { id: 'industry', header: t('col.industry'), cell: (r) => sec(r)?.industry ?? '', sortValue: (r) => sec(r)?.industry },
+      { id: 'industry', header: t('col.industry'), cell: (r) => sec(r)?.industry ?? '', sortValue: (r) => sec(r)?.industry, wrap: true, compact: 'hide' },
       {
         id: 'referenceNo',
         header: t('col.referenceNo'),
         cell: (r) => <Ltr>{sec(r)?.referenceNo ?? ''}</Ltr>,
         sortValue: (r) => sec(r)?.referenceNo,
+        compact: 'hide',
       },
       {
         id: 'firstEntry',
+        compact: 'hide',
         header: t('col.firstEntry'),
         cell: (r) => <Ltr>{formatDate(r.firstEntryDate)}</Ltr>,
         sortValue: (r) => r.firstEntryDate,
@@ -123,6 +137,7 @@ export function PortfolioScreen() {
         exportValue: (r) => money(r.purchaseCost),
         exportFormat: MONEY_FMT,
         align: 'end',
+        compact: 'hide',
       },
       {
         id: 'price',
@@ -135,8 +150,9 @@ export function PortfolioScreen() {
       {
         id: 'priceUpdatedAt',
         header: t('col.priceUpdatedAt'),
-        cell: (r) => (sec(r)?.priceUpdatedAt ? <Ltr className="text-xs text-slate-500">{formatDateTime(sec(r)!.priceUpdatedAt!)}</Ltr> : ''),
+        cell: (r) => <DateTimeCell iso={sec(r)?.priceUpdatedAt} />,
         sortValue: (r) => sec(r)?.priceUpdatedAt,
+        compact: 'hide',
       },
       {
         id: 'value',
@@ -150,7 +166,7 @@ export function PortfolioScreen() {
       {
         id: 'pl',
         header: t('col.pl'),
-        cell: (r) => <Money value={r.profitLoss} currency={r.moneyCurrency} />,
+        cell: (r) => <Money value={r.profitLoss} currency={r.moneyCurrency} change />,
         sortValue: (r) => r.profitLoss?.toNumber(),
         exportValue: (r) => money(r.profitLoss),
         exportFormat: MONEY_FMT,
@@ -159,7 +175,7 @@ export function PortfolioScreen() {
       {
         id: 'plPct',
         header: t('col.plPct'),
-        cell: (r) => <Pct value={r.profitLossPct} />,
+        cell: (r) => <Pct value={r.profitLossPct} change />,
         sortValue: (r) => r.profitLossPct?.toNumber(),
         exportValue: (r) => money(r.profitLossPct),
         exportFormat: PCT_FMT,
@@ -167,6 +183,7 @@ export function PortfolioScreen() {
       },
       {
         id: 'pctOfPortfolio',
+        compact: 'hide', // the last one out so a half-width window needs no sideways scroll (2026-12-08)
         header: t('col.pctOfPortfolio'),
         cell: (r) => (hideConverted ? '' : <Pct value={r.pctOfPortfolio} colored={false} />),
         sortValue: (r) => (hideConverted ? null : r.pctOfPortfolio?.toNumber()),
@@ -177,6 +194,7 @@ export function PortfolioScreen() {
       {
         id: 'slExpiry',
         header: t('col.slExpiry'),
+        compact: 'hide',
         cell: (r) => {
           const s = sl(r);
           if (!s) return '';
@@ -202,6 +220,7 @@ export function PortfolioScreen() {
       {
         id: 'slPrice',
         header: t('col.slPrice'),
+        compact: 'hide',
         cell: (r) => {
           const s = sl(r);
           if (!s) return '';
@@ -232,8 +251,8 @@ export function PortfolioScreen() {
         account: label,
         cost: <Money value={cost} currency={currency} />,
         value: <Money value={value} currency={currency} />,
-        pl: <Money value={pl} currency={currency} />,
-        plPct: withPct ? <Pct value={pct} /> : null,
+        pl: <Money value={pl} currency={currency} change />,
+        plPct: withPct ? <Pct value={pct} change /> : null,
       },
       exportCells: {
         account: label,
@@ -266,26 +285,24 @@ export function PortfolioScreen() {
     <div className="flex flex-col gap-3">
       <ScreenHeader title={t('title')} />
 
-      <Card className="flex flex-col gap-2 p-3">
-        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-          <Figure label={t('strip.cashIls')}>
-            <Money value={tot.cash.ILS} currency="ILS" />
-          </Figure>
-          <Figure label={t('strip.cashUsd')}>
-            <Money value={tot.cash.USD} currency="USD" />
-          </Figure>
-          {!view.rateMissing && (
-            <>
-              <Figure label={t('strip.totalIls')} testId="portfolio-total-ils">
-                <Money value={tot.inIls.portfolio} currency="ILS" className="font-semibold" />
-              </Figure>
-              <Figure label={t('strip.totalUsd')} testId="portfolio-total-usd">
-                <Money value={tot.inUsd.portfolio} currency="USD" className="font-semibold" />
-              </Figure>
-            </>
-          )}
-        </div>
-      </Card>
+      <StatStrip>
+        <Stat label={t('strip.cashIls')}>
+          <Money value={tot.cash.ILS} currency="ILS" />
+        </Stat>
+        <Stat label={t('strip.cashUsd')}>
+          <Money value={tot.cash.USD} currency="USD" />
+        </Stat>
+        {!view.rateMissing && (
+          <>
+            <Stat label={t('strip.totalIls')} testId="portfolio-total-ils">
+              <Money value={tot.inIls.portfolio} currency="ILS" className="text-base font-semibold" />
+            </Stat>
+            <Stat label={t('strip.totalUsd')} testId="portfolio-total-usd">
+              <Money value={tot.inUsd.portfolio} currency="USD" className="text-base font-semibold" />
+            </Stat>
+          </>
+        )}
+      </StatStrip>
 
       {view.rateMissing && <Alert kind="warning">{t('rateMissing')}</Alert>}
       {tot.unpricedCount > 0 && <Alert kind="warning">{t('unpriced', { count: tot.unpricedCount })}</Alert>}
@@ -302,45 +319,34 @@ export function PortfolioScreen() {
         totals={totals}
         exportName="portfolio"
         onRowDoubleClick={(r) => navigate(`/securities/${r.securityId}`)}
-        actions={(r) => (
-          <div className="flex items-center gap-0.5">
-            <IconButton label={t('action.sell')} onClick={() => navigate(sellUrl(r))} data-testid={`portfolio-sell-${r.securityId}`}>
-              <Minus className="size-4 text-red-600" />
-            </IconButton>
-            <IconButton
-              label={t('action.buy')}
-              onClick={() => navigate(`/transactions/new?type=BUY&account=${r.accountId}&security=${r.securityId}`)}
-              data-testid={`portfolio-buy-${r.securityId}`}
-            >
-              <Plus className="size-4 text-emerald-700" />
-            </IconButton>
-            <IconButton
-              label={t('action.stopLoss')}
-              onClick={() => navigate(`/transactions/new?type=STOP_LOSS&account=${r.accountId}&security=${r.securityId}&quantity=${r.quantity.toString()}`)}
-              data-testid={`portfolio-sl-${r.securityId}`}
-            >
-              <ShieldAlert className="size-4" />
-            </IconButton>
-            <IconButton label={t('action.task')} onClick={() => navigate(`/tasks/new?security=${r.securityId}&account=${r.accountId}`)} data-testid={`portfolio-task-${r.securityId}`}>
-              <ClipboardList className="size-4" />
-            </IconButton>
-            <IconButton label={t('action.openSecurity')} onClick={() => navigate(`/securities/${r.securityId}`)}>
-              <ExternalLink className="size-4" />
-            </IconButton>
-          </div>
-        )}
+        rowActions={(r) => [
+          { id: 'sell', label: t('action.sell'), icon: <Minus className="size-4 text-loss" />, onSelect: () => navigate(sellUrl(r)), testId: `portfolio-sell-${r.securityId}` },
+          {
+            id: 'buy',
+            label: t('action.buy'),
+            icon: <Plus className="size-4 text-gain" />,
+            onSelect: () => navigate(`/transactions/new?type=BUY&account=${r.accountId}&security=${r.securityId}`),
+            testId: `portfolio-buy-${r.securityId}`,
+          },
+          {
+            id: 'stopLoss',
+            label: t('action.stopLoss'),
+            icon: <ShieldAlert className="size-4" />,
+            onSelect: () => navigate(`/transactions/new?type=STOP_LOSS&account=${r.accountId}&security=${r.securityId}&quantity=${r.quantity.toString()}`),
+            testId: `portfolio-sl-${r.securityId}`,
+          },
+          {
+            id: 'task',
+            label: t('action.task'),
+            icon: <ClipboardList className="size-4" />,
+            onSelect: () => navigate(`/tasks/new?security=${r.securityId}&account=${r.accountId}`),
+            testId: `portfolio-task-${r.securityId}`,
+          },
+          { id: 'open', label: t('action.openSecurity'), icon: <ExternalLink className="size-4" />, onSelect: () => navigate(`/securities/${r.securityId}`) },
+        ]}
       />
 
       {openOptions.length > 0 && <OptionsSection options={openOptions} />}
-    </div>
-  );
-}
-
-function Figure({ label, children, testId }: { label: string; children: React.ReactNode; testId?: string }) {
-  return (
-    <div className="flex flex-col" data-testid={testId}>
-      <span className="text-xs text-slate-500">{label}</span>
-      {children}
     </div>
   );
 }
@@ -363,7 +369,7 @@ function OptionsSection({ options }: { options: OptionPosition[] }) {
         id: 'name',
         header: t('options.col.name'),
         cell: (o) => (
-          <Link to={`/options/${o.id}`} className="font-medium text-blue-700 hover:underline" data-testid={`portfolio-option-${o.id}`}>
+          <Link to={`/options/${o.id}`} className="font-medium text-petrol-700 hover:underline" data-testid={`portfolio-option-${o.id}`}>
             <Ltr>{optionDisplayName(ticker(o), o.expiryDate, o.strike, o.optionType)}</Ltr>
           </Link>
         ),
@@ -388,6 +394,7 @@ function OptionsSection({ options }: { options: OptionPosition[] }) {
       {
         id: 'openPrice',
         header: t('options.col.openPrice'),
+        compact: 'hide',
         cell: (o) => <PriceDisplay price={o.openPrice} unit="USD" />,
         sortValue: (o) => o.openPrice,
         exportFormat: '#,##0.00####',
@@ -404,8 +411,8 @@ function OptionsSection({ options }: { options: OptionPosition[] }) {
         exportFooter: premiumTotal.toNumber(),
         align: 'end',
       },
-      { id: 'delta', header: t('options.col.delta'), cell: (o) => <Ltr>{o.delta}</Ltr>, sortValue: (o) => o.delta, align: 'end' },
-      { id: 'iv', header: t('options.col.iv'), cell: (o) => <Ltr>{o.iv}</Ltr>, sortValue: (o) => o.iv, align: 'end' },
+      { id: 'delta', header: t('options.col.delta'), cell: (o) => <Ltr>{o.delta}</Ltr>, sortValue: (o) => o.delta, align: 'end', compact: 'hide' },
+      { id: 'iv', header: t('options.col.iv'), cell: (o) => <Ltr>{o.iv}</Ltr>, sortValue: (o) => o.iv, align: 'end', compact: 'hide' },
     ];
   }, [t, data, premiumTotal]);
 

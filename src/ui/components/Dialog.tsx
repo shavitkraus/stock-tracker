@@ -25,26 +25,26 @@ export function Modal({
   return (
     <RD.Root open={open} onOpenChange={onOpenChange}>
       <RD.Portal>
-        <RD.Overlay className="fixed inset-0 z-40 bg-slate-900/40" />
+        <RD.Overlay className="fixed inset-0 z-40 bg-ink/45" />
         <RD.Content
           className={cx(
-            'fixed z-50 flex flex-col bg-white shadow-xl focus:outline-none',
+            'fixed z-50 flex flex-col bg-white shadow-float focus:outline-none',
             'inset-0 sm:inset-auto sm:start-1/2 sm:top-1/2 sm:max-h-[90vh] sm:w-[calc(100vw-2rem)] sm:-translate-y-1/2 sm:rounded-lg',
             'sm:ltr:-translate-x-1/2 sm:rtl:translate-x-1/2',
             wide ? 'sm:max-w-5xl' : 'sm:max-w-lg',
           )}
           aria-describedby={undefined}
         >
-          <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
-            <RD.Title className="text-lg font-semibold">{title}</RD.Title>
+          <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+            <RD.Title className="text-lg font-semibold text-ink">{title}</RD.Title>
             <RD.Close asChild>
-              <button type="button" className="inline-flex size-11 items-center justify-center rounded-md hover:bg-slate-100" aria-label={t('action.close')}>
+              <button type="button" className="inline-flex size-11 items-center justify-center rounded-md text-slate-600 hover:bg-petrol-50 hover:text-ink" aria-label={t('action.close')}>
                 <X className="size-5" />
               </button>
             </RD.Close>
           </div>
           <div className="min-h-0 flex-1 overflow-auto p-4">{children}</div>
-          {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 px-4 py-3">{footer}</div>}
+          {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line bg-mist/60 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
         </RD.Content>
       </RD.Portal>
     </RD.Root>
@@ -98,7 +98,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
           </>
         }
       >
-        <div className="text-sm text-slate-800">{opts?.message}</div>
+        <div className="text-sm text-ink">{opts?.message}</div>
       </Modal>
     </ConfirmContext.Provider>
   );

@@ -3,13 +3,13 @@
 import { grossOf } from '../domain/cash';
 import { findIntegrityViolations, quantityHeld, type IntegrityViolation } from '../domain/holdings';
 import { dec, moneyCurrencyOf, store6, storeMoney } from '../domain/money';
-import { adjustOrdersToHolding, defaultOrderExpiry, trailingTrigger } from '../domain/orders';
+import { adjustOrdersToHolding, defaultOrderExpiry, linkedStopLoss, trailingTrigger } from '../domain/orders';
 import { conversionFromAmounts, conversionFromRate, otherCurrency } from '../domain/fx';
 import { ORDER_TYPES, type Currency, type Security, type TxType } from '../domain/types';
 import type { SqlRunner } from '../db/client';
 import { auditedDelete, auditedInsert, auditedUpdate, type AuditOrigin, type WriteContext } from '../db/repositories/audit';
 import { loadActiveOrders, loadSecurity, loadTransaction, loadTransactions } from '../db/repositories/read';
-import { txToValues, type TxRecord } from '../db/repositories/rows';
+import { txFromRow, txToValues, type TxRecord } from '../db/repositories/rows';
 import { NotFoundError, ValidationError, write, type ServiceEnv } from './core';
 import { rebuildDerived } from './derived';
 import { setSetting } from './settings';
@@ -23,14 +23,24 @@ export interface SaveOptions {
   origin?: AuditOrigin;
   /** Data-area repair: save even when the holdings check fails (after an extra confirmation in the UI). */
   force?: boolean;
-  /** BUY only: also create a STOP_LOSS order for the whole quantity (spec §9.4 item 8). */
-  withStopLoss?: { price: number; expiryDate?: string; isManual: boolean };
+  /**
+   * BUY only (spec §9.4 item 8): the Stop Loss order for the whole quantity bought.
+   * - a value: a new BUY creates the order, linked by source_buy_id; an edited BUY updates its
+   *   linked ACTIVE order (price, expiry, manual flag, quantity = the BUY's), or creates one when it
+   *   has none (see linkedStopLoss for data saved before the link existed);
+   * - null (the form's Stop Loss left empty): an edited BUY cancels its linked ACTIVE order;
+   * - omitted (imports, Data area): orders are left alone.
+   * Executed and cancelled orders are never changed.
+   */
+  withStopLoss?: { price: number; expiryDate?: string; isManual: boolean } | null;
 }
 
 export interface SaveEffects {
   /** The saved transaction (for an order converted to SELL: the new SELL). */
   id: number;
   createdOrderId: number | null;
+  /** The Stop Loss order of an edited BUY that was updated with it. */
+  updatedOrderId: number | null;
   executedOrderId: number | null;
   cancelledOrderIds: number[];
   reducedOrders: { orderId: number; from: number; to: number }[];
@@ -88,6 +98,7 @@ function emptyRecord(draft: TxDraft): Omit<TxRecord, 'id'> {
     notes: null,
     sourceHash: null,
     importBatchId: null,
+    sourceBuyId: null,
     ...draft,
   };
 }
@@ -97,9 +108,10 @@ const r2 = (x: number | null) => (x === null ? null : storeMoney(x));
 
 /**
  * Fields a form never shows. On an edit they keep their stored value unless the draft names them
- * (even as null): an import hash (§8.8), the executed-order link, the opening flag, an order's status.
+ * (even as null): an import hash (§8.8), the executed-order link, the opening flag, an order's
+ * status, a Stop Loss order's link to the BUY that created it.
  */
-const BOOKKEEPING = ['sourceHash', 'importBatchId', 'originOrderId', 'isOpening', 'orderStatus'] as const;
+const BOOKKEEPING = ['sourceHash', 'importBatchId', 'originOrderId', 'isOpening', 'orderStatus', 'sourceBuyId'] as const;
 
 function keepBookkeeping(existing: TxRecord, draft: TxDraft): TxDraft {
   if (existing.type !== draft.type) return draft;
@@ -244,11 +256,23 @@ function newEffects(): SaveEffects {
   return {
     id: 0,
     createdOrderId: null,
+    updatedOrderId: null,
     executedOrderId: null,
     cancelledOrderIds: [],
     reducedOrders: [],
     negativeCash: {},
   };
+}
+
+/** The ACTIVE Stop Loss order belonging to a stored BUY (see linkedStopLoss), or null. */
+export async function findLinkedStopLoss(tx: SqlRunner, buy: Pick<TxRecord, 'id' | 'accountId' | 'securityId'>): Promise<TxRecord | null> {
+  const rows = await tx.exec(
+    `SELECT * FROM transactions
+     WHERE type = 'STOP_LOSS' AND (source_buy_id = ? OR (account_id = ? AND security_id IS ?))
+     ORDER BY id`,
+    [buy.id, buy.accountId, buy.securityId],
+  );
+  return linkedStopLoss(rows.map(txFromRow), buy);
 }
 
 /** Adds or edits a transaction inside an open write context. */
@@ -294,22 +318,46 @@ export async function saveTransactionIn(
     effects.id = await auditedInsert(ctx, 'transactions', values);
   }
 
-  if (opts.withStopLoss && record.type === 'BUY') {
-    effects.createdOrderId = await auditedInsert(
-      ctx,
-      'transactions',
-      txToValues({
-        ...emptyRecord({ accountId: record.accountId, tradeDate: record.tradeDate, type: 'STOP_LOSS' }),
-        tradeTime: record.tradeTime,
-        securityId: record.securityId,
-        quantity: record.quantity,
-        price: store6(opts.withStopLoss.price),
+  if (record.type === 'BUY' && opts.withStopLoss !== undefined) {
+    const sl = opts.withStopLoss;
+    // Only an edited BUY can have an order already (its account and security as stored).
+    const linked = existing?.type === 'BUY' ? await findLinkedStopLoss(ctx.tx, existing) : null;
+    if (sl === null) {
+      if (linked) {
+        await auditedUpdate(ctx, 'transactions', linked.id, { order_status: 'CANCELLED' });
+        effects.cancelledOrderIds.push(linked.id);
+      }
+    } else if (linked) {
+      // The order follows the BUY: whole quantity, same account and security.
+      await auditedUpdate(ctx, 'transactions', linked.id, {
+        account_id: record.accountId,
+        security_id: record.securityId,
         currency: record.currency,
-        orderExpiryDate: opts.withStopLoss.expiryDate ?? defaultOrderExpiry(record.tradeDate),
-        orderStatus: 'ACTIVE',
-        orderIsManual: opts.withStopLoss.isManual,
-      }),
-    );
+        quantity: record.quantity,
+        price: store6(sl.price),
+        order_expiry_date: sl.expiryDate ?? linked.orderExpiryDate ?? defaultOrderExpiry(record.tradeDate),
+        order_is_manual: sl.isManual ? 1 : 0,
+        source_buy_id: effects.id,
+      });
+      effects.updatedOrderId = linked.id;
+    } else {
+      effects.createdOrderId = await auditedInsert(
+        ctx,
+        'transactions',
+        txToValues({
+          ...emptyRecord({ accountId: record.accountId, tradeDate: record.tradeDate, type: 'STOP_LOSS' }),
+          tradeTime: record.tradeTime,
+          securityId: record.securityId,
+          quantity: record.quantity,
+          price: store6(sl.price),
+          currency: record.currency,
+          orderExpiryDate: sl.expiryDate ?? defaultOrderExpiry(record.tradeDate),
+          orderStatus: 'ACTIVE',
+          orderIsManual: sl.isManual,
+          sourceBuyId: effects.id,
+        }),
+      );
+    }
   }
 
   await settleAfterTrades(ctx, [...pairs.values()], effects);

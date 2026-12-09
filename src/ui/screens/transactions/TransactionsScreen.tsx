@@ -14,9 +14,9 @@ import { useAppData, useWrite } from '../../app/env';
 import { useSavedState, useUi } from '../../app/uiStore';
 import { DataTable, type Column } from '../../components/DataTable';
 import { useConfirm } from '../../components/Dialog';
-import { AccountChip, ManualIcon, Money, PriceDisplay, Quantity } from '../../components/display';
+import { AccountChip, CurrencySymbol, DateTimeCell, ManualIcon, Money, PriceDisplay, Quantity, SecurityCell } from '../../components/display';
 import { AccountSelect, DateRangeFilter, NumberRange } from '../../components/filters';
-import { Alert, Button, cx, IconButton, Input, Ltr, ScreenHeader, Select } from '../../components/ui';
+import { Alert, Button, cx, Input, Ltr, ScreenHeader, Select } from '../../components/ui';
 import { describeError } from '../../errors';
 import { formatDate, formatMoney, formatQuantity } from '../../format';
 import { EffectNoteList } from './EffectNotes';
@@ -74,29 +74,34 @@ export function TransactionsScreen() {
           : null;
     return [
       {
+        // Date and the optional time on two lines; the export keeps the time in its own column
+        // next to a real date cell.
         id: 'date',
-        header: t('col.date'),
+        header: `${t('col.date')} / ${t('fields.tradeTime')}`,
+        exportHeader: t('col.date'),
         sortValue: chronoSortValue,
         // The sort key is a composite chrono key; export the trade date itself as a date cell.
         exportValue: (tx) => ({ date: tx.tradeDate }),
         cell: (tx) => (
-          <span className="inline-flex items-center gap-1">
-            <Ltr className="tabular-nums">{formatDate(tx.tradeDate)}</Ltr>
-            {tx.importBatchId !== null && (
-              <span title={t('imported')}>
-                <FileInput className="size-3.5 text-slate-400" aria-label={t('imported')} />
-              </span>
-            )}
-          </span>
+          <DateTimeCell
+            date={tx.tradeDate}
+            time={tx.tradeTime}
+            extra={
+              tx.importBatchId !== null && (
+                <span title={t('imported')}>
+                  <FileInput className="size-3.5 text-slate-400" aria-label={t('imported')} />
+                </span>
+              )
+            }
+          />
         ),
       },
       {
-        // Its own column (it used to sit small inside the date cell) so the export keeps the
-        // optional time next to a real date cell.
         id: 'time',
         header: t('fields.tradeTime'),
         sortValue: (tx) => tx.tradeTime,
-        cell: (tx) => (tx.tradeTime ? <Ltr className="text-slate-500 tabular-nums">{tx.tradeTime}</Ltr> : null),
+        cell: () => null,
+        exportOnly: true,
       },
       {
         id: 'account',
@@ -123,20 +128,18 @@ export function TransactionsScreen() {
         ),
       },
       {
-        id: 'name',
-        header: t('col.name'),
-        sortValue: (tx) => sec(tx)?.name,
-        cell: (tx) => sec(tx)?.name,
-      },
-      {
-        id: 'ticker',
-        header: t('col.ticker'),
+        // Ticker and name share one column on screen; the export keeps them apart.
+        id: 'security',
+        header: `${t('col.ticker')} / ${t('col.name')}`,
         sortValue: (tx) => sec(tx)?.ticker,
+        noExport: true,
         cell: (tx) => {
           const s = sec(tx);
-          return s ? <Ltr className="font-medium">{s.ticker}</Ltr> : null;
+          return s ? <SecurityCell ticker={s.ticker} name={s.name} /> : null;
         },
       },
+      { id: 'name', header: t('col.name'), sortValue: (tx) => sec(tx)?.name, cell: () => null, exportOnly: true },
+      { id: 'ticker', header: t('col.ticker'), sortValue: (tx) => sec(tx)?.ticker, cell: () => null, exportOnly: true },
       {
         id: 'quantity',
         header: t('col.quantity'),
@@ -164,11 +167,21 @@ export function TransactionsScreen() {
         header: t('col.currency'),
         sortValue: (tx) => tx.currency,
         exportValue: currencyText,
-        cell: currencyText,
+        align: 'center',
+        compact: 'hide',
+        cell: (tx) =>
+          tx.type === 'FX_CONVERSION' && tx.fxFromCurrency && tx.fxToCurrency ? (
+            <span title={currencyText(tx) ?? undefined}>
+              {t('fxPair', { from: t(`common:currencySymbol.${tx.fxFromCurrency}`), to: t(`common:currencySymbol.${tx.fxToCurrency}`) })}
+            </span>
+          ) : (
+            <CurrencySymbol currency={tx.currency} />
+          ),
       },
       {
         id: 'commission',
         header: t('col.commission'),
+        compact: 'hide',
         align: 'end',
         sortValue: (tx) => tx.commission,
         exportValue: (tx) => feeCell(tx.commission),
@@ -178,6 +191,7 @@ export function TransactionsScreen() {
       {
         id: 'otherFee',
         header: t('col.otherFee'),
+        compact: 'hide',
         align: 'end',
         sortValue: (tx) => tx.otherFee,
         exportValue: (tx) => feeCell(tx.otherFee),
@@ -223,7 +237,7 @@ export function TransactionsScreen() {
           if (!isOrderType(tx.type)) return null;
           const st = orderDisplayStatus(tx, sec(tx)?.currentPrice ?? null, today);
           return (
-            <span className={cx('inline-flex flex-col', st.expiring && 'text-red-600')}>
+            <span className={cx('inline-flex flex-col', st.expiring && 'text-loss')}>
               <Ltr className="tabular-nums">{formatDate(tx.orderExpiryDate)}</Ltr>
               <span className="text-xs">
                 {t(`common:orderStatus.${st.status}`)}
@@ -237,8 +251,9 @@ export function TransactionsScreen() {
         id: 'notes',
         header: t('col.notes'),
         sortValue: (tx) => tx.notes,
-        className: 'max-w-64 truncate',
-        cell: (tx) => <span title={tx.notes ?? undefined}>{tx.notes}</span>,
+        wrap: true,
+        compact: 'hide',
+        cell: (tx) => tx.notes,
       },
     ];
   }, [data, t, today]);
@@ -278,7 +293,7 @@ export function TransactionsScreen() {
         </Button>
       </ScreenHeader>
 
-      <div className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-3" data-testid="tx-filters">
+      <div className="flex flex-wrap items-end gap-3 rounded-lg border border-line bg-white p-3" data-testid="tx-filters">
         <DateRangeFilter value={filters.range} onChange={(range) => patch({ range })} />
         <label className="flex flex-col text-xs text-slate-600">
           {t('common:filter.account')}
@@ -339,16 +354,24 @@ export function TransactionsScreen() {
         defaultSort={{ id: 'date', desc: true }}
         rowClassName={(tx) => (isOrderType(tx.type) ? 'italic bg-amber-50/60 text-slate-700' : undefined)}
         onRowDoubleClick={(tx) => navigate(`/transactions/${tx.id}`)}
-        actions={(tx) => (
-          <span className="inline-flex">
-            <IconButton label={t('common:action.edit')} onClick={() => navigate(`/transactions/${tx.id}`)} data-testid={`tx-edit-${tx.id}`}>
-              <Pencil className="size-4" />
-            </IconButton>
-            <IconButton label={t('common:action.delete')} onClick={() => void onDelete(tx)} data-testid={`tx-delete-${tx.id}`}>
-              <Trash2 className="size-4 text-red-600" />
-            </IconButton>
-          </span>
-        )}
+        rowActions={(tx) => [
+          {
+            id: 'edit',
+            label: t('common:action.edit'),
+            icon: <Pencil className="size-4" />,
+            onSelect: () => navigate(`/transactions/${tx.id}`),
+            testId: `tx-edit-${tx.id}`,
+            primary: true,
+          },
+          {
+            id: 'delete',
+            label: t('common:action.delete'),
+            icon: <Trash2 className="size-4 text-loss" />,
+            onSelect: () => void onDelete(tx),
+            testId: `tx-delete-${tx.id}`,
+            destructive: true,
+          },
+        ]}
       />
     </div>
   );

@@ -1,13 +1,16 @@
-// Add / Edit account (spec §9.9): name, trading environment, colour, active flag, notes.
+// Add / Edit account (spec §9.9): name, trading environment, colour, active flag, notes, and the
+// default fees the trade forms fill the commission from (owner request, 2026-12-07).
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
+import type { AccountFees } from '../../../domain/fees';
 import type { AccountRow } from '../../../services/appData';
 import { createAccount, updateAccount, type AccountDraft } from '../../../services/accounts';
 import { useAppData, useWrite } from '../../app/env';
 import { useGoBack } from '../../app/navigation';
 import { Alert, Button, Card, Checkbox, Field, Input, ScreenHeader, Textarea } from '../../components/ui';
 import { describeError } from '../../errors';
+import { FeeDefaultsEditor, feeSetsFrom, feeTextsFrom, useFeeLabel, type FeeTexts } from './FeeDefaultsEditor';
 
 export function AccountForm() {
   const { t } = useTranslation('accounts');
@@ -18,10 +21,10 @@ export function AccountForm() {
   const account = accountId === null ? null : data.accountMap.get(accountId);
   if (accountId !== null && !account) return <Alert>{t('common:error.notFound')}</Alert>;
   // Keyed so that switching between accounts resets the form.
-  return <AccountFormBody key={accountId ?? 'new'} account={account ?? null} />;
+  return <AccountFormBody key={accountId ?? 'new'} account={account ?? null} fees={accountId === null ? undefined : data.accountFees.get(accountId)} />;
 }
 
-function AccountFormBody({ account }: { account: AccountRow | null }) {
+function AccountFormBody({ account, fees }: { account: AccountRow | null; fees: AccountFees | undefined }) {
   const { t } = useTranslation('accounts');
   const goBack = useGoBack('/accounts');
   const { run, error, busy } = useWrite();
@@ -34,11 +37,25 @@ function AccountFormBody({ account }: { account: AccountRow | null }) {
     isActive: account?.isActive ?? true,
     notes: account?.notes ?? '',
   });
+  const [feeTexts, setFeeTexts] = useState<FeeTexts>(() => feeTextsFrom(fees));
+  const [feeInvalid, setFeeInvalid] = useState<string[]>([]);
   const set = <K extends keyof typeof draft>(key: K, value: (typeof draft)[K]) => setDraft((d) => ({ ...d, [key]: value }));
+  const feeLabel = useFeeLabel();
   const described = error ? describeError(error, t) : null;
-  const fieldError = (name: string) => described?.fields[name];
+  const fieldError = (name: string) => (feeInvalid.includes(name) ? t('common:error.number') : described?.fields[name]);
+  // Field issues listed with readable names (fee paths such as fees.STOCK_USD.minimum included).
+  const topMessage = (() => {
+    if (feeInvalid.length) return feeInvalid.map((path) => `${feeLabel(path) ?? path}: ${t('common:error.number')}`).join(' · ');
+    if (!described) return null;
+    const fields = Object.entries(described.fields);
+    if (!fields.length) return described.message;
+    return fields.map(([path, text]) => `${feeLabel(path) ?? t(`fields.${path}`, { defaultValue: path })}: ${text}`).join(' · ');
+  })();
 
   async function save() {
+    const parsedFees = feeSetsFrom(feeTexts);
+    setFeeInvalid(parsedFees.invalid);
+    if (!parsedFees.fees) return;
     const payload: AccountDraft = {
       name: draft.name,
       tradingPlatform: draft.tradingPlatform.trim() || null,
@@ -47,6 +64,7 @@ function AccountFormBody({ account }: { account: AccountRow | null }) {
       color: draft.color,
       isActive: draft.isActive,
       notes: draft.notes.trim() || null,
+      fees: parsedFees.fees,
     };
     const ok = await run(async (env) => {
       if (account) await updateAccount(env, account.id, payload);
@@ -67,7 +85,7 @@ function AccountFormBody({ account }: { account: AccountRow | null }) {
             void save();
           }}
         >
-          {described?.message && <Alert>{described.message}</Alert>}
+          {topMessage && <Alert>{topMessage}</Alert>}
           <Field label={t('fields.name')} error={fieldError('name')}>
             {(p) => <Input {...p} value={draft.name} onChange={(e) => set('name', e.target.value)} autoFocus data-testid="account-name" />}
           </Field>
@@ -102,6 +120,11 @@ function AccountFormBody({ account }: { account: AccountRow | null }) {
             <Checkbox label={t('fields.isActive')} checked={draft.isActive} onChange={(e) => set('isActive', e.target.checked)} data-testid="account-active" />
             {!draft.isActive && <p className="text-xs text-slate-500">{t('hint.inactive')}</p>}
           </div>
+          <FeeDefaultsEditor
+            value={feeTexts}
+            onChange={(key, part, text) => setFeeTexts((f) => ({ ...f, [key]: { ...f[key], [part]: text } }))}
+            errorOf={fieldError}
+          />
           <Field label={t('fields.notes')} error={fieldError('notes')}>
             {(p) => <Textarea {...p} value={draft.notes} onChange={(e) => set('notes', e.target.value)} data-testid="account-notes" />}
           </Field>

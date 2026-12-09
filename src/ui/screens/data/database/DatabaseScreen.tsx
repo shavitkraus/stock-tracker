@@ -69,7 +69,7 @@ export function DatabaseScreen() {
       </Card>
       <p className="text-sm text-slate-600">
         {t('database.backupHint')}{' '}
-        <Link to="/settings#backup" className="text-blue-700 underline">
+        <Link to="/settings#backup" className="text-petrol-700 underline">
           {t('database.toSettings')}
         </Link>
       </p>

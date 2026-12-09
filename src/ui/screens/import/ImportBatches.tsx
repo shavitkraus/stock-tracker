@@ -8,6 +8,7 @@ import { useEnv, useWrite } from '../../app/env';
 import { syncSymbolsQuietly } from '../../app/quotes';
 import { DataTable, type Column } from '../../components/DataTable';
 import { useConfirm } from '../../components/Dialog';
+import { DateTimeCell } from '../../components/display';
 import { Alert, Button, Ltr } from '../../components/ui';
 import { describeError } from '../../errors';
 import { formatDateTime } from '../../format';
@@ -34,9 +35,9 @@ export function ImportBatches() {
   }
 
   const columns: Column<ImportBatch>[] = [
-    { id: 'date', header: t('history.date'), cell: (b) => <Ltr>{formatDateTime(b.importedAt)}</Ltr>, sortValue: (b) => b.importedAt },
+    { id: 'date', header: t('history.date'), cell: (b) => <DateTimeCell iso={b.importedAt} />, sortValue: (b) => b.importedAt },
     { id: 'kind', header: t('history.kind'), cell: (b) => t(`history.kindName.${b.kind}`, { defaultValue: b.kind }), sortValue: (b) => b.kind },
-    { id: 'file', header: t('history.file'), cell: (b) => <Ltr>{b.fileName ?? ''}</Ltr> },
+    { id: 'file', header: t('history.file'), cell: (b) => <Ltr>{b.fileName ?? ''}</Ltr>, wrap: true, title: (b) => b.fileName },
     {
       id: 'counts',
       header: t('history.counts'),
@@ -59,6 +60,7 @@ export function ImportBatches() {
       ) : (
         <DataTable
           screen="import.history"
+          columnChooser={false}
           rows={batches}
           columns={columns}
           rowKey={(b) => b.id}

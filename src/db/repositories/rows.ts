@@ -11,6 +11,8 @@ export interface TxRecord extends Tx {
   notes: string | null;
   sourceHash: string | null;
   importBatchId: number | null;
+  /** STOP_LOSS created with a BUY ("Buy with Stop Loss"): that BUY's id; otherwise null. */
+  sourceBuyId: number | null;
 }
 
 export function txFromRow(r: Row): TxRecord {
@@ -45,6 +47,7 @@ export function txFromRow(r: Row): TxRecord {
     notes: str(r.notes),
     sourceHash: str(r.source_hash),
     importBatchId: num(r.import_batch_id),
+    sourceBuyId: num(r.source_buy_id),
   };
 }
 
@@ -79,6 +82,7 @@ export function txToValues(t: Omit<TxRecord, 'id'>): Values {
     notes: t.notes,
     source_hash: t.sourceHash,
     import_batch_id: t.importBatchId,
+    source_buy_id: t.sourceBuyId,
   };
 }
 
@@ -122,5 +126,8 @@ export function optionFromRow(r: Row): OptionPosition {
     closeReason: str(r.close_reason) as OptionPosition['closeReason'],
     strategyId: num(r.strategy_id),
     notes: str(r.notes),
+    lastPrice: num(r.last_price),
+    prevPrice: num(r.prev_price),
+    lastPriceAt: str(r.last_price_at),
   };
 }

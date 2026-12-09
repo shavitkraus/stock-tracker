@@ -10,8 +10,8 @@ import { useAppData, useEnv, useWrite } from '../../app/env';
 import { useUi } from '../../app/uiStore';
 import { DataTable, type Column } from '../../components/DataTable';
 import { useConfirm } from '../../components/Dialog';
-import { ColorDot, Money } from '../../components/display';
-import { Alert, Button, IconButton, Ltr, ScreenHeader } from '../../components/ui';
+import { AccountChip, ColorDot, Money, YesNo } from '../../components/display';
+import { Alert, Button, Ltr, ScreenHeader } from '../../components/ui';
 import { describeError } from '../../errors';
 import { formatMoney } from '../../format';
 import { buildAccountRows, type AccountListRow } from './accountRows';
@@ -42,9 +42,8 @@ export function AccountsScreen() {
         id: 'name',
         header: t('col.name'),
         cell: (r) => (
-          <span className="inline-flex items-center gap-1.5 font-medium">
-            <ColorDot color={r.account.color} />
-            {r.account.name}
+          <span className="font-medium">
+            <AccountChip account={r.account} />
           </span>
         ),
         sortValue: (r) => r.account.name,
@@ -52,6 +51,7 @@ export function AccountsScreen() {
       {
         id: 'color',
         header: t('col.color'),
+        compact: 'hide',
         cell: (r) => <ColorDot color={r.account.color} title={r.account.color} />,
         sortValue: (r) => r.account.color.toLowerCase(),
         noExport: true,
@@ -61,11 +61,13 @@ export function AccountsScreen() {
         id: 'tradingPlatform',
         header: t('col.tradingPlatform'),
         cell: (r) => r.account.tradingPlatform ?? '',
+        wrap: true,
         sortValue: (r) => r.account.tradingPlatform,
       },
       {
         id: 'accountNumber',
         header: t('col.accountNumber'),
+        compact: 'hide',
         cell: (r) => <Ltr>{r.account.accountNumber ?? ''}</Ltr>,
         sortValue: (r) => r.account.accountNumber,
         exportValue: (r) => r.account.accountNumber,
@@ -73,6 +75,7 @@ export function AccountsScreen() {
       {
         id: 'userNumber',
         header: t('col.userNumber'),
+        compact: 'hide',
         cell: (r) => <Ltr>{r.account.userNumber ?? ''}</Ltr>,
         sortValue: (r) => r.account.userNumber,
         exportValue: (r) => r.account.userNumber,
@@ -80,7 +83,8 @@ export function AccountsScreen() {
       {
         id: 'active',
         header: t('col.active'),
-        cell: (r) => (r.account.isActive ? t('common:common.yes') : <span className="text-slate-400">{t('common:common.no')}</span>),
+        compact: 'hide',
+        cell: (r) => <YesNo value={r.account.isActive} />,
         sortValue: (r) => (r.account.isActive ? 1 : 0),
         exportValue: (r) => (r.account.isActive ? t('common:common.yes') : t('common:common.no')),
         align: 'center',
@@ -124,6 +128,7 @@ export function AccountsScreen() {
       {
         id: 'securitiesHeld',
         header: t('col.securitiesHeld'),
+        compact: 'hide',
         cell: (r) => <span className="tabular-nums">{r.securitiesHeld}</span>,
         sortValue: (r) => r.securitiesHeld,
         exportFormat: '#,##0',
@@ -132,11 +137,9 @@ export function AccountsScreen() {
       {
         id: 'notes',
         header: t('col.notes'),
-        cell: (r) => (
-          <span className="block max-w-64 truncate" title={r.account.notes ?? undefined}>
-            {r.account.notes ?? ''}
-          </span>
-        ),
+        compact: 'hide',
+        cell: (r) => r.account.notes ?? '',
+        wrap: true,
         sortValue: (r) => r.account.notes,
       },
     ],
@@ -194,19 +197,20 @@ export function AccountsScreen() {
         defaultSort={{ id: 'name', desc: false }}
         rowClassName={(r) => (r.account.isActive ? undefined : 'text-slate-500')}
         onRowDoubleClick={openPortfolio}
-        actions={(r) => (
-          <div className="flex items-center gap-0.5">
-            <IconButton label={t('action.update')} onClick={() => { setNotice(null); setUpdating(r); }} data-testid={`account-update-${r.account.id}`}>
-              <RefreshCcw className="size-4" />
-            </IconButton>
-            <IconButton label={t('action.edit')} onClick={() => navigate(`/accounts/${r.account.id}`)} data-testid={`account-edit-${r.account.id}`}>
-              <Pencil className="size-4" />
-            </IconButton>
-            <IconButton label={t('action.delete')} className="text-red-600" onClick={() => void remove(r)} data-testid={`account-delete-${r.account.id}`}>
-              <Trash2 className="size-4" />
-            </IconButton>
-          </div>
-        )}
+        rowActions={(r) => [
+          {
+            id: 'update',
+            label: t('action.update'),
+            icon: <RefreshCcw className="size-4" />,
+            onSelect: () => {
+              setNotice(null);
+              setUpdating(r);
+            },
+            testId: `account-update-${r.account.id}`,
+          },
+          { id: 'edit', label: t('action.edit'), icon: <Pencil className="size-4" />, onSelect: () => navigate(`/accounts/${r.account.id}`), testId: `account-edit-${r.account.id}`, primary: true },
+          { id: 'delete', label: t('action.delete'), icon: <Trash2 className="size-4" />, onSelect: () => void remove(r), testId: `account-delete-${r.account.id}`, destructive: true },
+        ]}
       />
       {updating && (
         <AccountUpdateDialog

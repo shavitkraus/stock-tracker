@@ -104,7 +104,7 @@ export function RowDetail({
                   <div
                     dir="ltr"
                     className={cx(
-                      'min-h-11 w-full min-w-0 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-[13px] break-all whitespace-pre-wrap',
+                      'min-h-11 w-full min-w-0 rounded-md border border-line bg-slate-50 px-3 py-2 font-mono text-[13px] break-all whitespace-pre-wrap',
                     )}
                   >
                     {v === null || v === undefined ? <NullMark /> : text}
@@ -121,7 +121,7 @@ export function RowDetail({
           })}
         </dl>
       ) : (
-        <pre dir="ltr" className="overflow-auto rounded-md border border-slate-200 bg-slate-50 p-3 font-mono text-[13px] whitespace-pre-wrap break-all" data-testid="detail-json">
+        <pre dir="ltr" className="overflow-auto rounded-md border border-line bg-slate-50 p-3 font-mono text-[13px] whitespace-pre-wrap break-all" data-testid="detail-json">
           {json}
         </pre>
       )}

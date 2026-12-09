@@ -14,11 +14,11 @@ import type { SecurityRow } from '../../../../services/appData';
 import { useAppData } from '../../../app/env';
 import { useSavedState, useUi } from '../../../app/uiStore';
 import { DataTable, type Column, type TotalsRow } from '../../../components/DataTable';
-import { AccountChip, Money, Pct, PriceDisplay, Quantity } from '../../../components/display';
+import { AccountChip, CurrencySymbol, Money, Pct, PriceDisplay, Quantity, SecurityCell } from '../../../components/display';
 import { AccountSelect, DateRangeFilter, SearchBox } from '../../../components/filters';
 import { Alert, Button, cx, Ltr } from '../../../components/ui';
 import type { ExportCell } from '../../../export/excel';
-import { formatDate, formatQuantity } from '../../../format';
+import { formatDate, formatMoney, formatQuantity } from '../../../format';
 import { activityReport, resolveActivityFilters, type ActivityFilters, type ActivityRow } from './activityRows';
 
 type Row = ActivityRow<TxRecord, SecurityRow>;
@@ -73,9 +73,11 @@ export function ActivityReport() {
     const actionOnly = <V,>(r: Row, f: (a: Extract<Row, { kind: 'action' }>) => V): V | null => (r.kind === 'action' ? f(r) : null);
     const cols: (Column<Row> | false)[] = [
       {
-        // Sticky first column: the ticker, so a group stays identifiable while scrolling sideways.
+        // Sticky first column: ticker and name, so a group stays identifiable while scrolling
+        // sideways. The export keeps the name in its own column.
         id: 'ticker',
-        header: t('col.ticker'),
+        header: `${t('col.ticker')} / ${t('col.name')}`,
+        exportHeader: t('col.ticker'),
         exportValue: (r) => (r.kind === 'summary' ? t('summaryOf', { ticker: r.security.ticker }) : r.security.ticker),
         cell: (r) =>
           r.kind === 'summary' ? (
@@ -83,24 +85,23 @@ export function ActivityReport() {
               {t('summary')} <Ltr className="font-semibold">{r.security.ticker}</Ltr>
             </span>
           ) : (
-            <Ltr className="font-medium">{r.security.ticker}</Ltr>
+            <SecurityCell ticker={r.security.ticker} name={r.security.name} />
           ),
       },
       {
         id: 'name',
         header: t('col.name'),
         exportValue: (r) => r.security.name,
-        cell: (r) => (
-          <span className="block max-w-48 truncate" title={r.security.name}>
-            {r.security.name}
-          </span>
-        ),
+        cell: () => null,
+        exportOnly: true,
       },
       {
         id: 'currency',
         header: t('col.currency'),
         exportValue: (r) => t(`common:currency.${cur(r)}`),
-        cell: (r) => t(`common:currency.${cur(r)}`),
+        cell: (r) => <CurrencySymbol currency={cur(r)} />,
+        align: 'center',
+        compact: 'hide',
       },
       allAccounts && {
         id: 'account',
@@ -121,7 +122,7 @@ export function ActivityReport() {
           actionOnly(r, (a) =>
             a.unmatched.gt(0) ? `${actionLabel(a.tx)} · ${t('unmatched', { quantity: formatQuantity(a.unmatched) })}` : actionLabel(a.tx),
           ),
-        cell: (r) => actionOnly(r, (a) => <span className={a.tx.type === 'SELL' ? 'text-amber-800' : 'text-blue-800'}>{actionLabel(a.tx)}</span>),
+        cell: (r) => actionOnly(r, (a) => <span className={a.tx.type === 'SELL' ? 'text-amber-800' : 'text-petrol-800'}>{actionLabel(a.tx)}</span>),
       },
       {
         id: 'quantity',
@@ -140,8 +141,28 @@ export function ActivityReport() {
         cell: (r) => actionOnly(r, (a) => <PriceDisplay price={a.tx.price} unit={a.security.currency} />),
       },
       {
+        // One column for both directions (owner, 2026-12-08): a buy is money out (−, red), a sale
+        // money in (+, blue). The summary row shows both totals. The export keeps the two columns.
+        id: 'flow',
+        header: `${t('col.bought')} / ${t('col.sold')}`,
+        align: 'end',
+        noExport: true,
+        sortValue: (r) => (r.kind === 'summary' ? null : (r.tx.type === 'BUY' ? -1 : 1) * r.amount.toNumber()),
+        cell: (r) =>
+          r.kind === 'summary' ? (
+            <span className="inline-flex flex-col items-end leading-tight">
+              {!r.bought.isZero() && <SignedFlow value={r.bought} sign="-" currency={cur(r)} />}
+              {!r.sold.isZero() && <SignedFlow value={r.sold} sign="+" currency={cur(r)} />}
+            </span>
+          ) : (
+            <SignedFlow value={r.amount} sign={r.tx.type === 'BUY' ? '-' : '+'} currency={cur(r)} />
+          ),
+      },
+      {
         id: 'bought',
         header: t('col.bought'),
+        exportOnly: true,
+        compact: 'hide',
         align: 'end',
         exportValue: (r) => (r.kind === 'summary' ? moneyCell(r.bought) : r.tx.type === 'BUY' ? moneyCell(r.amount) : null),
         exportFormat: MONEY_FMT,
@@ -151,6 +172,8 @@ export function ActivityReport() {
       {
         id: 'sold',
         header: t('col.sold'),
+        exportOnly: true,
+        compact: 'hide',
         align: 'end',
         exportValue: (r) => (r.kind === 'summary' ? moneyCell(r.sold) : r.tx.type === 'SELL' ? moneyCell(r.amount) : null),
         exportFormat: MONEY_FMT,
@@ -168,6 +191,7 @@ export function ActivityReport() {
       {
         id: 'quantityAfter',
         header: t('col.quantityAfter'),
+        compact: 'hide',
         align: 'end',
         exportValue: (r) => qtyCell(r.quantityAfter),
         exportFormat: QTY_FMT,
@@ -176,6 +200,7 @@ export function ActivityReport() {
       {
         id: 'avgCost',
         header: t('col.avgCost'),
+        compact: 'hide',
         align: 'end',
         exportValue: (r) => (r.avgCostAfter === null ? null : toMoney(r.avgCostAfter, r.security.currency).toDecimalPlaces(6).toNumber()),
         exportFormat: PRICE_FMT,
@@ -184,6 +209,7 @@ export function ActivityReport() {
       {
         id: 'invested',
         header: t('col.invested'),
+        compact: 'hide',
         align: 'end',
         exportValue: (r) => moneyCell(r.investedAfter),
         exportFormat: MONEY_FMT,
@@ -192,6 +218,7 @@ export function ActivityReport() {
       {
         id: 'currentPrice',
         header: t('col.currentPrice'),
+        compact: 'hide',
         align: 'end',
         exportValue: (r) =>
           summaryOnly(r, (s) => (s.security.currentPrice === null ? null : toMoney(s.security.currentPrice, s.security.currency).toDecimalPlaces(6).toNumber())),
@@ -207,15 +234,16 @@ export function ActivityReport() {
         align: 'end',
         exportValue: (r) => moneyCell(r.unrealised),
         exportFormat: MONEY_FMT,
-        cell: (r) => <Money value={r.unrealised} currency={cur(r)} />,
+        cell: (r) => <Money value={r.unrealised} currency={cur(r)} change />,
       },
       {
         id: 'unrealisedPct',
         header: t('col.unrealisedPct'),
+        compact: 'hide',
         align: 'end',
         exportValue: (r) => pctCell(r.unrealisedPct),
         exportFormat: PCT_FMT,
-        cell: (r) => <Pct value={r.unrealisedPct} />,
+        cell: (r) => <Pct value={r.unrealisedPct} change />,
       },
       {
         id: 'realised',
@@ -227,23 +255,24 @@ export function ActivityReport() {
         cell: (r) =>
           r.kind === 'action' && r.unmatched.gt(0) ? (
             <span className="inline-flex items-center gap-1" data-testid={`ra-unmatched-${r.tx.id}`}>
-              <Money value={r.realised} currency={cur(r)} />
+              <Money value={r.realised} currency={cur(r)} change />
               <span className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1.5 text-xs font-medium text-amber-900">
                 <AlertTriangle className="size-3.5" aria-hidden />
                 {t('unmatched', { quantity: formatQuantity(r.unmatched) })}
               </span>
             </span>
           ) : (
-            <Money value={r.realised} currency={cur(r)} />
+            <Money value={r.realised} currency={cur(r)} change />
           ),
       },
       {
         id: 'realisedPct',
         header: t('col.realisedPct'),
+        compact: 'hide',
         align: 'end',
         exportValue: (r) => pctCell(r.realisedPct),
         exportFormat: PCT_FMT,
-        cell: (r) => <Pct value={r.realisedPct} />,
+        cell: (r) => <Pct value={r.realisedPct} change />,
       },
       {
         id: 'totalPl',
@@ -251,7 +280,7 @@ export function ActivityReport() {
         align: 'end',
         exportValue: (r) => summaryOnly(r, (s) => moneyCell(s.totalPl)),
         exportFormat: MONEY_FMT,
-        cell: (r) => summaryOnly(r, (s) => <Money value={s.totalPl} currency={cur(r)} />),
+        cell: (r) => summaryOnly(r, (s) => <Money value={s.totalPl} currency={cur(r)} change />),
       },
       {
         id: 'totalPct',
@@ -259,7 +288,7 @@ export function ActivityReport() {
         align: 'end',
         exportValue: (r) => summaryOnly(r, (s) => pctCell(s.totalPct)),
         exportFormat: PCT_FMT,
-        cell: (r) => summaryOnly(r, (s) => <Pct value={s.totalPct} />),
+        cell: (r) => summaryOnly(r, (s) => <Pct value={s.totalPct} change />),
       },
     ];
     function actionLabel(tx: TxRecord): string {
@@ -310,7 +339,7 @@ export function ActivityReport() {
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <div className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-3" data-testid="ra-filters">
+      <div className="flex flex-wrap items-end gap-3 rounded-lg border border-line bg-white p-3" data-testid="ra-filters">
         <div className="flex w-full flex-col text-xs text-slate-600 sm:w-auto">
           <span aria-hidden="true">{t('security')}</span>
           <SearchBox value={filters.search} onChange={(search) => patch({ search })} placeholder={t('searchPlaceholder')} />
@@ -334,7 +363,7 @@ export function ActivityReport() {
       )}
 
       {!hasTrades ? (
-        <p className="rounded-lg border border-slate-200 bg-white p-6 text-center text-slate-500" data-testid="ra-empty">
+        <p className="rounded-lg border border-line bg-white p-6 text-center text-slate-500" data-testid="ra-empty">
           {t('noTrades')}
         </p>
       ) : (
@@ -350,5 +379,15 @@ export function ActivityReport() {
         />
       )}
     </div>
+  );
+}
+
+/** A buy or sale amount with its direction: − in red for money out, + in blue for money in. */
+function SignedFlow({ value, sign, currency }: { value: Decimal; sign: '-' | '+'; currency: Currency }) {
+  return (
+    <Ltr className={cx('tabular-nums', sign === '-' ? 'text-loss' : 'text-blue-700')}>
+      {sign === '-' ? '−' : '+'}
+      {formatMoney(value.abs(), currency)}
+    </Ltr>
   );
 }

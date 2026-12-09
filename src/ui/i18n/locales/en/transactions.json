@@ -70,6 +70,7 @@
     "noHoldings": "No securities are held in this account",
     "executeWarning": "Changing this order to a sale executes it: a SELL is recorded and the order is marked executed.",
     "avg": "Avg",
+    "avgBuyPrice": "Average buy price:",
     "available": "Available:",
     "customPriceHint": "Custom security: the price may be empty, zero or negative",
     "amountHint": "You may type a calculation, e.g. 18+100",
@@ -99,7 +100,6 @@
     "unexpected": "Unexpected character at position {{position}}"
   },
   "effects": {
-    "createdOrder": "A Stop Loss order was created for the whole quantity bought.",
     "executedOrder": "The order was executed: a sale was recorded and the order marked executed.",
     "cancelledOrders": "The position closed, so active orders were cancelled: {{count}}.",
     "reducedOrder": "An order's quantity was reduced from {{from}} to {{to}} (the remaining quantity)."

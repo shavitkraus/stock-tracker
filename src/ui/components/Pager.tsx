@@ -22,7 +22,7 @@ export function Pager({ page, pages, count, onPage }: { page: number; pages: num
       <label className="inline-flex items-center gap-1">
         <span className="sr-only">{t('pager.jump')}</span>
         <select
-          className="min-h-9 rounded border border-slate-300 bg-white px-1"
+          className="tabular min-h-11 rounded-md border border-line bg-white px-1.5 hover:border-slate-300 md:min-h-9"
           value={page}
           onChange={(e) => onPage(Number(e.target.value))}
           data-testid="pager-select"
@@ -34,14 +34,14 @@ export function Pager({ page, pages, count, onPage }: { page: number; pages: num
           ))}
         </select>
       </label>
-      <span>{t('pager.page', { page: page + 1, pages })}</span>
+      <span className="tabular">{t('pager.page', { page: page + 1, pages })}</span>
       <IconButton label={t('pager.next')} disabled={page >= pages - 1} onClick={() => onPage(page + 1)}>
         <Next className="size-4" />
       </IconButton>
       <IconButton label={t('pager.last')} disabled={page >= pages - 1} onClick={() => onPage(pages - 1)}>
         <Last className="size-4" />
       </IconButton>
-      <span className="ms-2 text-slate-500">{t('pager.rows', { count })}</span>
+      <span className="tabular ms-2 text-slate-500">{t('pager.rows', { count })}</span>
     </nav>
   );
 }

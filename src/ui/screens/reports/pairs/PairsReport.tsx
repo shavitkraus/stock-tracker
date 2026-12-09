@@ -49,15 +49,13 @@ import {
 
 const NUMERIC: ReadonlySet<PairsColumnId> = new Set(['quantity', 'price', 'cost', 'openCost', 'proceeds', 'profitLoss', 'profitLossPct', 'buyFees', 'sellFees', 'netProfitLoss', 'unrealised']);
 
-const positive = (v: Decimal | null) => v !== null && v.gt(0);
-
-/** P/L: green when positive; Money already paints negatives red with a minus. */
+/** P/L: pine with + and an arrow when positive, brick with a minus when negative. */
 function PlMoney({ value, currency }: { value: Decimal | null; currency: PairsLine['currency'] }) {
-  return <Money value={value} currency={currency} className={positive(value) ? 'text-emerald-700' : undefined} />;
+  return <Money value={value} currency={currency} change />;
 }
 
 function PlPct({ value }: { value: Decimal | null }) {
-  return <span className={positive(value) ? 'text-emerald-700' : undefined}>{<Pct value={value} />}</span>;
+  return <Pct value={value} change />;
 }
 
 export function PairsReport() {
@@ -211,7 +209,7 @@ export function PairsReport() {
       </div>
 
       <ColumnDnd order={order} headers={headers} onMove={(next) => setColumns({ order: next })}>
-        <div className="max-w-full overflow-x-auto rounded-lg border border-slate-200 bg-white" data-testid="pairs-table">
+        <div className="max-w-full overflow-x-auto rounded-lg border border-line bg-white" data-testid="pairs-table">
           <table className="w-full border-separate border-spacing-0 text-sm">
             <caption className="sr-only">{t('caption')}</caption>
             <thead className="bg-slate-50 text-slate-600">
@@ -276,7 +274,7 @@ export function PairsReport() {
                           'px-3 py-2 whitespace-nowrap',
                           align(col),
                           ci === 0 && stickyCell,
-                          i === 0 ? 'border-t-4 border-double border-slate-400' : 'border-t border-slate-200',
+                          i === 0 ? 'border-t-4 border-double border-slate-400' : 'border-t border-line',
                         )}
                       >
                         {cellFor(l, col)}
@@ -286,7 +284,7 @@ export function PairsReport() {
                 ))}
                 {report.converted.length > 0 && (
                   <tr className="bg-slate-50 font-normal" data-testid="pairs-rate">
-                    <td colSpan={order.length} className="border-t border-slate-200 px-3 py-1">
+                    <td colSpan={order.length} className="border-t border-line px-3 py-1">
                       <span className="sticky start-3">
                         <RateDisplay />
                       </span>
@@ -433,7 +431,8 @@ function SortableHeader({
       scope="col"
       style={style}
       className={cx(
-        'border-b border-slate-200 bg-slate-50 px-2 py-1 font-medium whitespace-nowrap',
+        // Headers wrap at spaces onto at most two short lines (never inside a word).
+        'border-b border-line bg-slate-50 px-2 py-1 leading-tight font-medium whitespace-normal',
         numeric ? 'text-end' : 'text-start',
         // The first column stays put on the inline-start side while the table scrolls.
         sticky && 'sticky start-0 z-[2]',
@@ -449,11 +448,11 @@ function SortableHeader({
           {...listeners}
           aria-label={handleLabel}
           title={handleLabel}
-          className="inline-flex min-h-9 min-w-7 cursor-grab touch-none items-center justify-center rounded text-slate-400 hover:bg-slate-200 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-blue-500 active:cursor-grabbing"
+          className="inline-flex min-h-9 min-w-7 cursor-grab touch-none items-center justify-center rounded text-slate-400 hover:bg-slate-200 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-petrol active:cursor-grabbing"
         >
           <GripVertical className="size-4" aria-hidden />
         </button>
-        {label}
+        <span className={cx('max-w-28 [overflow-wrap:normal]', numeric ? 'text-end' : 'text-start')}>{label}</span>
       </span>
     </th>
   );
@@ -491,7 +490,7 @@ function PairsFiltersBar({
   const toggleAccount = (id: number, on: boolean) => patch({ accounts: on ? [...picked, id] : picked.filter((x) => x !== id) });
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3" role="group" aria-label={t('filters')} data-testid="pairs-filters">
+    <div className="flex flex-col gap-2 rounded-lg border border-line bg-white p-3" role="group" aria-label={t('filters')} data-testid="pairs-filters">
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex w-full flex-col text-xs text-slate-600 sm:w-auto">
           <span id="pairs-accounts-label">{t('accounts')}</span>
@@ -503,7 +502,7 @@ function PairsFiltersBar({
               <span className="truncate">{accountSummary}</span>
               <ChevronDown className="size-4 shrink-0 text-slate-400" aria-hidden />
             </summary>
-            <fieldset className="absolute start-0 z-20 mt-1 flex w-72 max-w-[calc(100vw-2rem)] flex-col rounded-md border border-slate-200 bg-white p-2 shadow-lg">
+            <fieldset className="absolute start-0 z-20 mt-1 flex w-72 max-w-[calc(100vw-2rem)] flex-col rounded-md border border-line bg-white p-2 shadow-float">
               <legend className="sr-only">{t('accounts')}</legend>
               <p className="px-1 pb-1 text-xs text-slate-500">{t('accountsHelp')}</p>
               {ordered.map((a) => (

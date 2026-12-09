@@ -56,14 +56,14 @@ export function RateDisplay({ compact = false, header = false }: { compact?: boo
       {!compact && <span className={header ? 'hidden text-slate-600 sm:inline' : 'text-slate-600'}>{t('rate.label')}:</span>}
       {rate ? (
         <>
-          <Ltr className="font-medium tabular-nums">{t('rate.value', { rate: formatRate(rate.rate) })}</Ltr>
+          <Ltr className="font-semibold text-ink tabular-nums">{t('rate.value', { rate: formatRate(rate.rate) })}</Ltr>
           <span className={header ? 'hidden text-xs text-slate-500 sm:inline' : 'text-xs text-slate-500'}>
             <Ltr>{formatDate(rate.date)}</Ltr>
           </span>
-          {rate.isManual && <span className="rounded bg-amber-100 px-1.5 text-xs text-amber-800">{t('rate.manual')}</span>}
+          {rate.isManual && <span className="rounded bg-stale-bg px-1.5 text-xs font-medium text-stale">{t('rate.manual')}</span>}
         </>
       ) : (
-        <span className="text-amber-700">{t('rate.none')}</span>
+        <span className="font-medium text-stale">{t('rate.none')}</span>
       )}
       <IconButton label={t('rate.edit')} onClick={start} data-testid="rate-edit">
         <Pencil className="size-4" />

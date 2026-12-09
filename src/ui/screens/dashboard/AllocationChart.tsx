@@ -7,8 +7,10 @@ import { Money, Pct } from '../../components/display';
 import { Ltr } from '../../components/ui';
 import type { Allocation, AllocationSlice } from './allocation';
 
-const PALETTE = ['#2563eb', '#16a34a', '#f59e0b', '#dc2626', '#7c3aed', '#0891b2', '#db2777', '#65a30d', '#ea580c', '#4f46e5', '#0d9488', '#a16207'];
-const OTHER_COLOR = '#94a3b8';
+// Petrol / ink family, alternating dark and light so neighbouring slices separate. Indigo and ochre
+// are left out on purpose: they mean ₪ and $ elsewhere in the app.
+const PALETTE = ['#0b6e7a', '#77bec6', '#0e2f3a', '#3e9ba6', '#5f7f8a', '#abd8dd', '#095a64', '#9fb3ba', '#2b8a95', '#3b5560', '#c9e3e6', '#16808c'];
+const OTHER_COLOR = '#c2ced3';
 
 /** Slices smaller than this get no label on the ring (they stay in the legend). */
 const MIN_LABEL_PCT = 4;
@@ -44,7 +46,7 @@ export function AllocationChart({ allocation }: { allocation: Allocation }) {
     const x = cx + r * Math.cos(angle);
     const y = cy + r * Math.sin(angle);
     return (
-      <text x={x} y={y} fill="#334155" fontSize={12} textAnchor={x >= cx ? 'start' : 'end'} dominantBaseline="central" direction="ltr">
+      <text x={x} y={y} fill="#33474f" fontSize={12} textAnchor={x >= cx ? 'start' : 'end'} dominantBaseline="central" direction="ltr">
         {d.label}
       </text>
     );
@@ -67,7 +69,7 @@ export function AllocationChart({ allocation }: { allocation: Allocation }) {
               isAnimationActive={false}
             >
               {data.map((d) => (
-                <Cell key={d.key} fill={d.color} />
+                <Cell key={d.key} fill={d.color} stroke="#ffffff" strokeWidth={1} />
               ))}
             </Pie>
             <Tooltip
@@ -75,7 +77,7 @@ export function AllocationChart({ allocation }: { allocation: Allocation }) {
                 const d = active ? (payload?.[0]?.payload as Datum | undefined) : undefined;
                 if (!d) return null;
                 return (
-                  <div className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs shadow">
+                  <div className="rounded-md border border-line bg-white px-2 py-1 text-xs shadow-float">
                     <div className="font-medium">
                       <Ltr>{d.label}</Ltr>
                     </div>
@@ -104,10 +106,10 @@ export function AllocationChart({ allocation }: { allocation: Allocation }) {
                 <span className="ms-1 text-xs font-normal text-slate-500">({t('allocation.otherCount', { count: d.slice.members.length })})</span>
               )}
             </span>
-            <span className="text-slate-500">
+            <span className="tabular">
               <Money value={d.slice.valueUsd} currency="USD" />
             </span>
-            <span className="w-16 text-end">
+            <span className="tabular w-16 text-end">
               <Pct value={d.slice.pct} />
             </span>
           </li>

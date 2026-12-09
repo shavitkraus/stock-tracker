@@ -148,3 +148,19 @@ describe('closePreviewPl', () => {
     expect(closePreviewPl({ quantity: -2, openPrice: 1, openCommission: 1 }, 0, 0).toNumber()).toBe(199);
   });
 });
+
+describe('manual last price in the form', () => {
+  it('loads and sends the last price of an open option; empty sends null', () => {
+    const o = mkOption({ lastPrice: 2.5 });
+    expect(initialOptionForm(o, { accountId: null, today: 'x', commission: null }).lastPrice).toBe('2.5');
+    expect(buildOptionDraft(filled({ lastPrice: '3.1' })).draft?.lastPrice).toBe(3.1);
+    expect(buildOptionDraft(filled({ lastPrice: '' })).draft?.lastPrice).toBeNull();
+    expect(codes(filled({ lastPrice: 'x' }))).toEqual({ lastPrice: 'number' });
+    expect(codes(filled({ lastPrice: '-1' }))).toEqual({ lastPrice: 'not_negative' });
+  });
+
+  it('leaves a closed option\'s prices alone', () => {
+    const f = filled({ closed: true, closeDate: '2026-12-10', closePrice: '1', lastPrice: '9' });
+    expect(buildOptionDraft(f).draft).not.toHaveProperty('lastPrice');
+  });
+});
