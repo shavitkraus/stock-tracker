@@ -144,6 +144,8 @@
     "veryStale": "Prices are more than 24 hours old. The workflow may be disabled — see Settings.",
     "updating": "Updating prices…",
     "updatingFor": "Updating prices… {{seconds}} s",
+    "updatingSymbol": "Updating the price of",
+    "seconds": "{{seconds}} s",
     "updated": "Prices updated: {{updated}} updated, {{failed}} failed",
     "timeout": "The workflow did not finish within 4 minutes. Prices will update at the next check.",
     "failed": "Reading prices failed: {{message}}",

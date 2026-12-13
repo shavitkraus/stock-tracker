@@ -1,9 +1,9 @@
 // Securities Management (ניהול מניות, spec §9.8).
-import { ClipboardList, Eye, FileUp, Pencil, Plus, RefreshCw, Tags, Trash2 } from 'lucide-react';
+import { Eye, FileUp, Pencil, Plus, RefreshCw, Tags, Trash2 } from 'lucide-react';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { toMoney } from '../../../domain/money';
+import { moneyCurrencyOf, toMoney } from '../../../domain/money';
 import type { AccountRow, SecurityRow } from '../../../services/appData';
 import { deleteSecurity, EXCHANGES } from '../../../services/securities';
 import { useAppData, useWrite } from '../../app/env';
@@ -19,7 +19,8 @@ import { EMPTY_SECURITY_FILTERS, filterSecurities, type SecurityFilters } from '
 import { UpdateNowStatus, useUpdateNow } from './UpdateNow';
 
 const TYPES = ['STOCK', 'ETF', 'BOND', 'FUND', 'OTHER'] as const;
-const CURRENCIES = ['USD', 'ILS', 'ILA'] as const;
+// Agorot (ILA) is a storage unit only: the filter's shekel also matches agorot-priced securities.
+const CURRENCIES = ['USD', 'ILS'] as const;
 
 export function SecuritiesScreen() {
   const { t } = useTranslation('securities');
@@ -29,7 +30,9 @@ export function SecuritiesScreen() {
   const { run, error } = useWrite();
   const updateNow = useUpdateNow();
   const [filters, setFilters] = useSavedState<SecurityFilters>('ui.filters.securities', EMPTY_SECURITY_FILTERS);
-  const f = { ...EMPTY_SECURITY_FILTERS, ...filters };
+  const saved = { ...EMPTY_SECURITY_FILTERS, ...filters };
+  // A saved agorot filter from an older version is shown as shekel (it matches the same rows).
+  const f = { ...saved, currency: saved.currency === 'ILA' ? 'ILS' : saved.currency };
   const patch = (p: Partial<SecurityFilters>) => setFilters((prev) => ({ ...EMPTY_SECURITY_FILTERS, ...prev, ...p }));
 
   /** Accounts currently holding each security (quantity > 0). */
@@ -62,6 +65,7 @@ export function SecuritiesScreen() {
       {
         id: 'security',
         header: `${t('col.ticker')} / ${t('col.name')}`,
+        // The name wraps onto at most two lines (SecurityCell).
         cell: (s) => <SecurityCell ticker={s.ticker} name={s.name} />,
         sortValue: (s) => s.ticker,
         noExport: true,
@@ -73,13 +77,15 @@ export function SecuritiesScreen() {
       {
         id: 'currency',
         header: t('col.currency'),
+        // Only the symbol; agorot-priced securities show ₪ (prices are displayed in shekels).
         cell: (s) => <CurrencySymbol currency={s.currency} />,
-        sortValue: (s) => s.currency,
-        exportValue: (s) => t(`common:currency.${s.currency}`),
+        sortValue: (s) => moneyCurrencyOf(s.currency),
+        exportValue: (s) => t(`common:currency.${moneyCurrencyOf(s.currency)}`),
         align: 'center',
       },
       { id: 'industry', header: t('col.industry'), cell: (s) => s.industry ?? '', sortValue: (s) => s.industry, wrap: true, compact: 'hide' },
-      { id: 'referenceNo', header: t('col.referenceNo'), cell: (s) => <Ltr>{s.referenceNo ?? ''}</Ltr>, sortValue: (s) => s.referenceNo, compact: 'hide' },
+      // Hidden by default (owner, 2026-12-10); still in the column chooser and the export.
+      { id: 'referenceNo', header: t('col.referenceNo'), cell: (s) => <Ltr>{s.referenceNo ?? ''}</Ltr>, sortValue: (s) => s.referenceNo, defaultHidden: true },
       {
         id: 'price',
         header: t('col.price'),
@@ -94,26 +100,27 @@ export function SecuritiesScreen() {
       {
         id: 'updatedAt',
         header: t('col.updatedAt'),
-        // The price source is an icon here (hand = manual); the export has it as its own column.
-        cell: (s) =>
-          s.priceUpdatedAt ? (
-            <DateTimeCell
-              iso={s.priceUpdatedAt}
-              extra={s.priceSource ? <PriceSourceIcon manual={s.priceSource === 'MANUAL'} title={`${t('col.source')}: ${sourceLabel(s)}`} /> : null}
-            />
-          ) : (
-            ''
-          ),
+        // Date above time.
+        cell: (s) => (s.priceUpdatedAt ? <DateTimeCell iso={s.priceUpdatedAt} /> : ''),
         sortValue: (s) => s.priceUpdatedAt,
         exportValue: (s) => (s.priceUpdatedAt ? { dateTime: s.priceUpdatedAt } : null),
       },
       {
         id: 'source',
         header: t('col.source'),
-        cell: () => null,
+        cell: (s) =>
+          s.priceSource ? (
+            <span className="inline-flex items-center gap-1">
+              <PriceSourceIcon manual={s.priceSource === 'MANUAL'} title={sourceLabel(s)} />
+              {sourceLabel(s)}
+            </span>
+          ) : (
+            ''
+          ),
         sortValue: (s) => s.priceSource,
         exportValue: (s) => sourceLabel(s) || null,
-        exportOnly: true,
+        // Hidden by default (owner, 2026-12-10); still in the column chooser and the export.
+        defaultHidden: true,
       },
       {
         id: 'accounts',
@@ -211,13 +218,13 @@ export function SecuritiesScreen() {
                   id: 'update',
                   label: t('action.updateNow'),
                   icon: <RefreshCw className="size-4" />,
-                  onSelect: updateNow.start,
+                  // Only this security (its quote symbol), not every price.
+                  onSelect: () => updateNow.startFor(s.quoteSymbol!),
                   disabled: updateNow.busy,
                   testId: `security-update-${s.id}`,
                 },
               ]
             : []),
-          { id: 'task', label: t('action.addTask'), icon: <ClipboardList className="size-4" />, onSelect: () => navigate(`/tasks/new?security=${s.id}`), testId: `security-task-${s.id}` },
           { id: 'watch', label: t('action.addWatch'), icon: <Eye className="size-4" />, onSelect: () => navigate(`/watchlist/new?security=${s.id}`), testId: `security-watch-${s.id}` },
           { id: 'edit', label: t('action.edit'), icon: <Pencil className="size-4" />, onSelect: () => navigate(`/securities/${s.id}`), testId: `security-edit-${s.id}`, primary: true },
           { id: 'delete', label: t('action.delete'), icon: <Trash2 className="size-4" />, onSelect: () => void remove(s), testId: `security-delete-${s.id}`, destructive: true },

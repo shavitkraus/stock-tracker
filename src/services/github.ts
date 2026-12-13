@@ -31,6 +31,8 @@ export interface QuotesFile {
     status: 'OK' | 'FAILED';
   };
   quotes: Record<string, QuoteEntry>;
+  /** Set by a run limited to some symbols (workflow input `symbols`): the symbols it fetched. */
+  partial?: string[];
 }
 
 export interface SymbolsFile {
@@ -150,20 +152,26 @@ export async function writeSymbolsFile(
   if (!res.ok) throw await failure(res, 'Writing symbols.json failed');
 }
 
-/** Starts the quotes workflow (workflow_dispatch on the default branch). */
+/**
+ * Starts the quotes workflow (workflow_dispatch on the default branch). With `symbols` the run
+ * fetches only those (workflow input `symbols`, comma separated) and keeps every other entry of
+ * quotes.json as it was. A workflow file without that input answers 422; the run is then started
+ * for every symbol instead, and the caller still applies only the ones it asked for.
+ */
 export async function dispatchQuotesWorkflow(
   cfg: GithubConfig,
-  { fetchImpl = fetch as FetchLike, ref = 'main' } = {},
+  { fetchImpl = fetch as FetchLike, ref = 'main', symbols = [] as readonly string[] } = {},
 ): Promise<void> {
   if (!cfg.token) throw new GithubError(401, 'A GitHub token is required to trigger the workflow');
-  const res = await fetchImpl(
-    `${API}/repos/${cfg.owner}/${cfg.repo}/actions/workflows/${WORKFLOW_FILE}/dispatches`,
-    {
+  const post = (body: unknown) =>
+    fetchImpl(`${API}/repos/${cfg.owner}/${cfg.repo}/actions/workflows/${WORKFLOW_FILE}/dispatches`, {
       method: 'POST',
       headers: { ...apiHeaders(cfg), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ref }),
-    },
-  );
+      body: JSON.stringify(body),
+    });
+  const list = [...new Set(symbols.map((s) => s.trim()).filter(Boolean))];
+  let res = await post(list.length ? { ref, inputs: { symbols: list.join(',') } } : { ref });
+  if (res.status === 422 && list.length) res = await post({ ref });
   if (!res.ok) throw await failure(res, 'Triggering the quotes workflow failed');
 }
 
@@ -190,7 +198,7 @@ export async function testConnection(
 }
 
 /**
- * "Update now": trigger the workflow, then poll quotes.json until generatedAt changes.
+ * "Update now" (all symbols, or only `symbols`): trigger the workflow, then poll quotes.json until generatedAt changes.
  * Returns the new file, or null on timeout.
  */
 export async function updateNow(
@@ -202,10 +210,12 @@ export async function updateNow(
     timeoutMs = 240_000,
     wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
     onPoll = (_elapsedMs: number) => {},
+    /** Only these quote symbols (empty = all). */
+    symbols = [] as readonly string[],
   } = {},
 ): Promise<QuotesFile | null> {
   if (!cfg.token) return readQuotesFile(cfg, { fetchImpl });
-  await dispatchQuotesWorkflow(cfg, { fetchImpl });
+  await dispatchQuotesWorkflow(cfg, { fetchImpl, symbols });
   for (let elapsed = intervalMs; elapsed <= timeoutMs; elapsed += intervalMs) {
     await wait(intervalMs);
     onPoll(elapsed);

@@ -8,7 +8,7 @@ import { AlertTriangle, ArrowDownRight, ArrowUpRight, Check, ChevronLeft, Chevro
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { toMoney, type Decimal } from '../../domain/money';
+import { moneyCurrencyOf, toMoney, type Decimal } from '../../domain/money';
 import type { Currency, QuoteUnit } from '../../domain/types';
 import type { AccountRow, SecurityRow } from '../../services/appData';
 import { formatDate, formatDateTime, formatMoney, formatPct, formatPrice, formatQuantity } from '../format';
@@ -219,14 +219,19 @@ export function SecurityCell({ ticker, name, className }: { ticker: ReactNode; n
   );
 }
 
-/** Currency as its short symbol in the currency colour (₪, $, agorot); the full word in the tooltip. */
+/**
+ * Currency as its short symbol in the currency colour (₪, $); the full word in the tooltip. An
+ * agorot-priced (ILA) security shows ₪ like any shekel one: agorot is a storage unit only and
+ * prices are displayed in shekels (owner, 2026-12-10).
+ */
 export function CurrencySymbol({ currency }: { currency: QuoteUnit | null | undefined }) {
   const { t } = useTranslation();
   if (!currency) return null;
-  const word = t(`common:currency.${currency}`);
+  const shown = moneyCurrencyOf(currency);
+  const word = t(`common:currency.${shown}`);
   return (
-    <span className={cx('font-medium', CURRENCY_TEXT[currency === 'USD' ? 'USD' : 'ILS'])} title={word} aria-label={word} role="img">
-      {t(`common:currencySymbol.${currency}`)}
+    <span className={cx('font-medium', CURRENCY_TEXT[shown])} title={word} aria-label={word} role="img">
+      {t(`common:currencySymbol.${shown}`)}
     </span>
   );
 }

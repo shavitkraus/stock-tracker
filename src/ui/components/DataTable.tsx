@@ -43,6 +43,8 @@ export interface Column<T> {
   headerClassName?: string;
   /** Shown by default when the table is compact ('show', the default) or hidden ('hide'). Wide tables show every column. */
   compact?: 'show' | 'hide';
+  /** Hidden by default in both modes (still offered in the column chooser and exported). */
+  defaultHidden?: boolean;
   /**
    * Free text (name, notes, description …): wraps onto at most two lines with the full text in
    * the tooltip, instead of staying on one line like numbers, money and dates.

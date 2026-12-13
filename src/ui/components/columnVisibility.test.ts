@@ -45,6 +45,16 @@ describe('visibleColumnIds', () => {
     expect(ids(visibleColumnIds(cols, 'compact', { security: false }))).toContain('security');
   });
 
+  it('hides defaultHidden columns in both modes until the owner shows them', () => {
+    const withHidden: ColumnVisibilityMeta[] = [...cols, { id: 'source', defaultHidden: true }];
+    expect(ids(visibleColumnIds(withHidden, 'wide', undefined))).not.toContain('source');
+    expect(ids(visibleColumnIds(withHidden, 'compact', undefined))).not.toContain('source');
+    const shown = setColumnVisible(withHidden, 'wide', undefined, 'source', true);
+    expect(shown).toEqual({ source: true });
+    expect(ids(visibleColumnIds(withHidden, 'wide', shown))).toContain('source');
+    expect(isDefaultChoice(withHidden, 'wide', { source: false })).toBe(true);
+  });
+
   it('ignores non-boolean saved values', () => {
     expect(ids(visibleColumnIds(cols, 'compact', { currency: 'yes' as unknown as boolean }))).toEqual(['security', 'quantity']);
   });

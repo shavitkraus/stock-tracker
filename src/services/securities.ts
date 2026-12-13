@@ -262,12 +262,16 @@ export interface ApplyQuotesResult {
 /**
  * Applies a quotes.json (spec §6.4). OK quotes set the price (units normalised); failures keep the
  * price and its update time and mark the security FAILED. The FX rate is stored in fx_rates.
+ * `only` limits it to the securities with those quote symbols ("Update now" on one row): every
+ * other security keeps its price, update time and status.
  */
-export function applyQuotes(env: ServiceEnv, file: QuotesFile): Promise<ApplyQuotesResult> {
+export function applyQuotes(env: ServiceEnv, file: QuotesFile, { only }: { only?: readonly string[] } = {}): Promise<ApplyQuotesResult> {
   return write(env, 'APP', async (ctx) => {
     const result: ApplyQuotesResult = { updated: 0, failed: 0, missing: 0 };
     const rows = await ctx.tx.exec('SELECT * FROM securities WHERE is_custom = 0 AND quote_symbol IS NOT NULL');
+    const wanted = only ? new Set(only) : null;
     for (const s of rows.map(securityFromRow)) {
+      if (wanted && !wanted.has(s.quoteSymbol!)) continue;
       const q = file.quotes[s.quoteSymbol!];
       if (!q) {
         result.missing++;

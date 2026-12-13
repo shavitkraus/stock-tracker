@@ -25,6 +25,8 @@ export interface ColumnVisibilityMeta {
   id: string;
   /** Default in compact mode; wide mode shows every column by default. */
   compact?: 'show' | 'hide';
+  /** Hidden by default in both modes; the owner can still show it from the chooser. */
+  defaultHidden?: boolean;
   /** Exported to Excel only, never on screen (e.g. ticker and name merged into one screen column). */
   exportOnly?: boolean;
 }
@@ -40,7 +42,7 @@ export function lockedColumnId(columns: readonly ColumnVisibilityMeta[]): string
 }
 
 export function defaultVisible(column: ColumnVisibilityMeta, mode: TableMode): boolean {
-  if (column.exportOnly) return false;
+  if (column.exportOnly || column.defaultHidden) return false;
   return mode === 'wide' || column.compact !== 'hide';
 }
 

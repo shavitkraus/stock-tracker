@@ -2,10 +2,18 @@ name: quotes
 
 # Fetches prices and the USD/ILS rate and publishes quotes.json on the `data` branch.
 # To change the frequency, edit the cron line below.
+# The app's "Update now" on one security row passes that security's quote symbol in the
+# `symbols` input: the run then fetches only it and keeps the rest of quotes.json as it was.
 on:
   schedule:
     - cron: '17 * * * *'
   workflow_dispatch:
+    inputs:
+      symbols:
+        description: 'Quote symbols to refresh, comma separated (empty = all)'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: write
@@ -38,6 +46,9 @@ jobs:
           fi
 
       - name: Fetch quotes
+        env:
+          # Passed through the environment, never interpolated into the script.
+          QUOTE_SYMBOLS: ${{ inputs.symbols }}
         run: node scripts/fetch-quotes.mjs data-wt
 
       - name: Publish

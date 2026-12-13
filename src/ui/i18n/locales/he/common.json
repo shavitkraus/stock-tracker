@@ -144,6 +144,8 @@
     "veryStale": "המחירים לא התעדכנו מעל 24 שעות. ייתכן שה-workflow הושבת — ראה הגדרות.",
     "updating": "מעדכן מחירים…",
     "updatingFor": "מעדכן מחירים… {{seconds}} שניות",
+    "updatingSymbol": "מעדכן את המחיר של",
+    "seconds": "{{seconds}} שניות",
     "updated": "המחירים עודכנו: {{updated}} עודכנו, {{failed}} נכשלו",
     "timeout": "ה-workflow לא סיים תוך 4 דקות. המחירים יתעדכנו בבדיקה הבאה.",
     "failed": "קריאת המחירים נכשלה: {{message}}",

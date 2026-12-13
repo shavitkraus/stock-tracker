@@ -1,11 +1,12 @@
-// "Update now" (spec §6.4) for Securities Management: per row and global both run the whole
-// workflow (it fetches every symbol anyway). Shows progress and the outcome of the run the
-// owner started from this screen.
+// "Update now" (spec §6.4) for Securities Management. The header button refreshes every
+// security; a row's action (and the button after adding a security) refreshes only that
+// security: the workflow is started with its quote symbol and only its price is applied.
+// Shows progress and the outcome of the run the owner started from this screen.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useEnv } from '../../app/env';
-import { updateNowAll, useQuotes } from '../../app/quotes';
-import { Alert } from '../../components/ui';
+import { updateNowAll, updateNowFor, useQuotes } from '../../app/quotes';
+import { Alert, Ltr } from '../../components/ui';
 
 export function useUpdateNow() {
   const env = useEnv();
@@ -14,9 +15,15 @@ export function useUpdateNow() {
   return {
     busy,
     requested,
+    /** Every security. */
     start: () => {
       setRequested(true);
       void updateNowAll(env);
+    },
+    /** One security, by its quote symbol. */
+    startFor: (quoteSymbol: string) => {
+      setRequested(true);
+      void updateNowFor(env, quoteSymbol);
     },
   };
 }
@@ -24,12 +31,21 @@ export function useUpdateNow() {
 /** Progress while busy; afterwards the result, error, timeout or "no repository" message. */
 export function UpdateNowStatus({ requested }: { requested: boolean }) {
   const { t } = useTranslation();
-  const { busy, waitingSeconds, lastResult, error, timedOut, noRepo } = useQuotes();
+  const { busy, waitingSeconds, lastResult, error, timedOut, noRepo, target } = useQuotes();
   if (busy) {
     return (
       <Alert kind="info" className="animate-pulse">
         <span data-testid="quotes-progress">
-          {waitingSeconds !== null ? t('quotes.updatingFor', { seconds: waitingSeconds }) : t('quotes.updating')}
+          {target ? (
+            <>
+              {t('quotes.updatingSymbol')} <Ltr>{target}</Ltr>
+              {waitingSeconds !== null && ` (${t('quotes.seconds', { seconds: waitingSeconds })})`}
+            </>
+          ) : waitingSeconds !== null ? (
+            t('quotes.updatingFor', { seconds: waitingSeconds })
+          ) : (
+            t('quotes.updating')
+          )}
         </span>
       </Alert>
     );

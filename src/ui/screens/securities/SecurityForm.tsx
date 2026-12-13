@@ -1,7 +1,9 @@
 // Add / Edit security (spec §9.8, §6.4, §6.5 simplified): the quote symbol follows ticker and
 // exchange until the owner edits it; exchange OTHER = custom, manually priced security.
+// Currency offers shekel and dollar only: whether a shekel security is stored in agorot (ILA)
+// is kept as stored (see quoteUnitFor). Industry is a combobox of the industries in use.
 import { RefreshCw } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import type { SecurityRow, SecurityType } from '../../../services/appData';
@@ -11,7 +13,8 @@ import {
   EXCHANGES,
   type SecurityDraft,
 } from '../../../services/securities';
-import type { QuoteUnit } from '../../../domain/types';
+import { moneyCurrencyOf } from '../../../domain/money';
+import type { Currency, QuoteUnit } from '../../../domain/types';
 import { useAppData, useWrite } from '../../app/env';
 import { useGoBack } from '../../app/navigation';
 import { Alert, Button, Card, Field, Input, ScreenHeader, Select, Textarea } from '../../components/ui';
@@ -20,10 +23,11 @@ import { parseNumberInput } from '../../format';
 import { UpdateNowStatus, useUpdateNow } from './UpdateNow';
 import { convertPriceUnit, editSecurity } from '../../../services/securityEdit';
 import { syncSymbolsQuietly } from '../../app/quotes';
+import { distinctIndustries, quoteUnitFor } from './securityFormFields';
 
 type Exchange = (typeof EXCHANGES)[number];
 const TYPES: readonly SecurityType[] = ['STOCK', 'ETF', 'BOND', 'FUND', 'OTHER'];
-const CURRENCIES: readonly QuoteUnit[] = ['USD', 'ILS', 'ILA'];
+const CURRENCIES: readonly Currency[] = ['USD', 'ILS'];
 const US = new Set<Exchange>(['NYSE', 'NASDAQ', 'NYSE_ARCA', 'NYSE_AMERICAN']);
 
 export function SecurityForm() {
@@ -35,7 +39,7 @@ export function SecurityForm() {
   const security = securityId === null ? null : data.securityMap.get(securityId);
   if (securityId !== null && !security) return <Alert>{t('common:error.notFound')}</Alert>;
   const used = securityId !== null && data.transactions.some((tx) => tx.securityId === securityId);
-  return <SecurityFormBody key={securityId ?? 'new'} security={security ?? null} currencyLocked={used} />;
+  return <SecurityFormBody key={securityId ?? 'new'} security={security ?? null} currencyLocked={used} industries={data.securities} />;
 }
 
 interface Draft {
@@ -85,14 +89,26 @@ function initialDraft(s: SecurityRow | null): Draft {
   };
 }
 
-function SecurityFormBody({ security, currencyLocked }: { security: SecurityRow | null; currencyLocked: boolean }) {
+function SecurityFormBody({
+  security,
+  currencyLocked,
+  industries,
+}: {
+  security: SecurityRow | null;
+  currencyLocked: boolean;
+  industries: readonly SecurityRow[];
+}) {
   const { t } = useTranslation('securities');
+  const industryListId = useId();
+  const industryOptions = useMemo(() => distinctIndustries(industries), [industries]);
+  /** The quote unit behind "shekel": as stored for an existing security, else ILS. */
+  const shekelUnit = quoteUnitFor('ILS', security?.currency);
   const goBack = useGoBack('/securities');
   const { run, error, busy } = useWrite();
   const updateNow = useUpdateNow();
   const [draft, setDraft] = useState<Draft>(() => initialDraft(security));
   const [priceError, setPriceError] = useState<string | null>(null);
-  const [created, setCreated] = useState<string | null>(null);
+  const [created, setCreated] = useState<{ ticker: string; quoteSymbol: string } | null>(null);
 
   const isCustom = draft.exchange === 'OTHER';
   const described = error ? describeError(error, t) : null;
@@ -103,7 +119,7 @@ function SecurityFormBody({ security, currencyLocked }: { security: SecurityRow 
       const next = { ...d, ...p };
       if (p.exchange && p.exchange !== d.exchange) {
         if (US.has(p.exchange)) next.currency = 'USD';
-        else if (p.exchange === 'TASE' && next.currency === 'USD') next.currency = 'ILS';
+        else if (p.exchange === 'TASE' && next.currency === 'USD') next.currency = shekelUnit;
       }
       if (currencyLocked) next.currency = d.currency;
       if (next.currency !== d.currency) {
@@ -148,7 +164,7 @@ function SecurityFormBody({ security, currencyLocked }: { security: SecurityRow 
     });
     if (!ok) return;
     // §6.5, simplified: the price of a new automatically priced security comes with the next update.
-    if (!security && payload.quoteSymbol) setCreated(draft.ticker.trim());
+    if (!security && payload.quoteSymbol) setCreated({ ticker: draft.ticker.trim(), quoteSymbol: payload.quoteSymbol });
     else goBack();
   }
 
@@ -157,11 +173,11 @@ function SecurityFormBody({ security, currencyLocked }: { security: SecurityRow 
       <div className="mx-auto flex max-w-xl flex-col gap-3">
         <ScreenHeader title={t('created.title')} />
         <Alert kind="info">
-          <span data-testid="security-created-info">{t('created.message', { ticker: created })}</span>
+          <span data-testid="security-created-info">{t('created.message', { ticker: created.ticker })}</span>
         </Alert>
         <UpdateNowStatus requested={updateNow.requested} />
         <div className="flex justify-end gap-2">
-          <Button onClick={updateNow.start} disabled={updateNow.busy} data-testid="security-created-update">
+          <Button onClick={() => updateNow.startFor(created.quoteSymbol)} disabled={updateNow.busy} data-testid="security-created-update">
             <RefreshCw className={updateNow.busy ? 'size-4 animate-spin' : 'size-4'} />
             {t('common:action.updateNow')}
           </Button>
@@ -221,9 +237,9 @@ function SecurityFormBody({ security, currencyLocked }: { security: SecurityRow 
             {(p) => (
               <Select
                 {...p}
-                value={draft.currency}
+                value={moneyCurrencyOf(draft.currency)}
                 disabled={currencyLocked}
-                onChange={(e) => update({ currency: e.target.value as QuoteUnit })}
+                onChange={(e) => update({ currency: quoteUnitFor(e.target.value as Currency, shekelUnit) })}
                 data-testid="security-currency"
               >
                 {CURRENCIES.map((c) => (
@@ -245,8 +261,24 @@ function SecurityFormBody({ security, currencyLocked }: { security: SecurityRow 
               </Select>
             )}
           </Field>
-          <Field label={t('fields.industry')} error={fieldError('industry')}>
-            {(p) => <Input {...p} value={draft.industry} onChange={(e) => update({ industry: e.target.value })} data-testid="security-industry" />}
+          <Field label={t('fields.industry')} error={fieldError('industry')} hint={t('hint.industry')}>
+            {(p) => (
+              <>
+                <Input
+                  {...p}
+                  list={industryListId}
+                  autoComplete="off"
+                  value={draft.industry}
+                  onChange={(e) => update({ industry: e.target.value })}
+                  data-testid="security-industry"
+                />
+                <datalist id={industryListId}>
+                  {industryOptions.map((x) => (
+                    <option key={x} value={x} />
+                  ))}
+                </datalist>
+              </>
+            )}
           </Field>
           <Field label={t('fields.referenceNo')} error={fieldError('referenceNo')}>
             {(p) => <Input {...p} dir="ltr" value={draft.referenceNo} onChange={(e) => update({ referenceNo: e.target.value })} data-testid="security-reference" />}

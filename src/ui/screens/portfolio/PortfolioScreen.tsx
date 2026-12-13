@@ -7,7 +7,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { nowInJerusalem } from '../../../domain/dates';
-import { dec, round6, roundMoney, toMoney, type Decimal } from '../../../domain/money';
+import { dec, moneyCurrencyOf, round6, roundMoney, toMoney, type Decimal } from '../../../domain/money';
 import { isPastExpiry, optionDisplayName, optionTotal } from '../../../domain/options';
 import { orderDisplayStatus } from '../../../domain/orders';
 import type { HoldingRow } from '../../../domain/portfolio';
@@ -78,8 +78,8 @@ export function PortfolioScreen() {
         id: 'currency',
         header: t('col.currency'),
         cell: (r) => <CurrencySymbol currency={r.security.currency} />,
-        sortValue: (r) => r.security.currency,
-        exportValue: (r) => t(`common:currency.${r.security.currency}`),
+        sortValue: (r) => moneyCurrencyOf(r.security.currency),
+        exportValue: (r) => t(`common:currency.${moneyCurrencyOf(r.security.currency)}`),
         align: 'center',
         compact: 'hide',
       },

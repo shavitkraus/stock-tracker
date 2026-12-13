@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildPartialQuotesFile,
   buildQuotesFile,
   createYahooProvider,
   fetchWithRetry,
@@ -7,6 +8,7 @@ import {
   parseBoiPublicApi,
   parseBoiSdmxCsv,
   parseFrankfurter,
+  parseSymbolList,
   parseYahooChart,
 } from './fetch-quotes.mjs';
 
@@ -219,5 +221,57 @@ describe('buildQuotesFile', () => {
       spacing: noWait,
     });
     expect(file).toBeNull();
+  });
+});
+
+describe('single-security run (QUOTE_SYMBOLS)', () => {
+  const now = new Date('2026-12-10T09:00:00Z');
+  const fx = { pair: 'USD/ILS', rate: 3.199, rateDate: '2026-11-13', source: 'BOI', status: 'OK' };
+  const previous = {
+    schemaVersion: 1,
+    generatedAt: '2026-12-10T08:17:00.000Z',
+    fx,
+    quotes: {
+      NVDA: { status: 'OK', price: 150, currency: 'USD', asOf: '2026-12-09T21:00:00.000Z' },
+      'TEVA.TA': { status: 'OK', price: 13000, currency: 'ILA', asOf: '2026-12-09T15:00:00.000Z' },
+    },
+  };
+  const fetched = [];
+  const provider = {
+    async getQuote(symbol) {
+      fetched.push(symbol);
+      return parseYahooChart(200, symbol === 'TEVA.TA' ? TEVA_TA : NVDA);
+    },
+  };
+
+  it('parses the input list', () => {
+    expect(parseSymbolList(' TEVA.TA, ,NVDA,TEVA.TA ')).toEqual(['TEVA.TA', 'NVDA']);
+    expect(parseSymbolList(undefined)).toEqual([]);
+    expect(parseSymbolList('')).toEqual([]);
+  });
+
+  it('fetches only the requested symbol and keeps every other entry and the rate', async () => {
+    fetched.length = 0;
+    const file = await buildPartialQuotesFile({
+      symbols: ['NVDA', 'TEVA.TA'],
+      only: ['TEVA.TA'],
+      previous,
+      provider,
+      now,
+      spacing: noWait,
+    });
+    expect(fetched).toEqual(['TEVA.TA']);
+    expect(file.generatedAt).toBe('2026-12-10T09:00:00.000Z');
+    expect(file.partial).toEqual(['TEVA.TA']);
+    expect(file.fx).toEqual(fx);
+    expect(file.quotes.NVDA).toEqual(previous.quotes.NVDA);
+    expect(file.quotes['TEVA.TA'].price).toBe(14030);
+  });
+
+  it('ignores symbols that are not in symbols.json', async () => {
+    fetched.length = 0;
+    const file = await buildPartialQuotesFile({ symbols: ['NVDA'], only: ['NOPE'], previous, provider, now, spacing: noWait });
+    expect(file).toBeNull();
+    expect(fetched).toEqual([]);
   });
 });

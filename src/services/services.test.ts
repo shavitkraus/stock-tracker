@@ -481,6 +481,28 @@ describe('securities and quotes', () => {
     expect((await getEffectiveRate(env))?.rate.toNumber()).toBe(3.199);
   });
 
+  it('a one-row "Update now" applies only that security\'s quote', async () => {
+    const { usd } = await setup();
+    const teva = await createSecurity(env, { name: 'Teva', ticker: 'TEVA', exchange: 'TASE', currency: 'ILS', securityType: 'STOCK' });
+    await setManualPrice(env, usd, 150);
+    const before = await one('SELECT current_price, price_updated_at, price_source FROM securities WHERE id = ?', [usd]);
+    clock = new Date('2026-11-15T12:00:00Z');
+    const file: QuotesFile = {
+      schemaVersion: 1,
+      generatedAt: '2026-11-15T12:00:00Z',
+      fx: { pair: 'USD/ILS', rate: 3.199, rateDate: '2026-11-13', source: 'BOI', status: 'OK' },
+      quotes: { NVDA: { status: 'OK', price: 162.85, currency: 'USD' }, 'TEVA.TA': { status: 'OK', price: 14030, currency: 'ILA' } },
+      partial: ['TEVA.TA'],
+    };
+    expect(await applyQuotes(env, file, { only: ['TEVA.TA'] })).toEqual({ updated: 1, failed: 0, missing: 0 });
+    expect(await one('SELECT current_price, price_updated_at, price_source FROM securities WHERE id = ?', [usd])).toEqual(before);
+    expect(await one('SELECT current_price, price_updated_at, price_source FROM securities WHERE id = ?', [teva])).toEqual({
+      current_price: 140.3,
+      price_updated_at: '2026-11-15T12:00:00.000Z',
+      price_source: 'AUTO',
+    });
+  });
+
   it('v_holdings reports value and P/L in money', async () => {
     const { acc, usd } = await setup();
     await saveTransaction(env, buy(acc, usd, 10, 5));

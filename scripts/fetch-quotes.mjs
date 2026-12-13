@@ -2,6 +2,10 @@
 // and writes quotes.json (spec §6.2–6.3). No dependencies: Node built-ins only.
 //
 // Usage: node scripts/fetch-quotes.mjs <data-dir>
+//        QUOTE_SYMBOLS="TEVA.TA" node scripts/fetch-quotes.mjs <data-dir>
+//   With QUOTE_SYMBOLS (comma separated; the workflow's `symbols` input, sent by the app's
+//   per-row "Update now") only those symbols are fetched; every other entry of quotes.json and
+//   the rate are kept as they were. Symbols not in symbols.json are ignored.
 //
 // Response shapes were verified against live responses on 2026-11-15:
 //   Yahoo  chart.result[0].meta: regularMarketPrice, currency, regularMarketTime (epoch s),
@@ -194,6 +198,31 @@ export async function buildQuotesFile({ symbols, previous, provider, fx, now = n
   return { schemaVersion: 1, generatedAt: now.toISOString(), fx: fxBlock, quotes };
 }
 
+/** "A, B,,C" -> ['A', 'B', 'C'] (unique, trimmed). */
+export function parseSymbolList(text) {
+  return [...new Set(String(text ?? '').split(',').map((s) => s.trim()).filter(Boolean))];
+}
+
+/**
+ * The next quotes.json after a run limited to `only` (a subset of `symbols`): those symbols are
+ * fetched again, every other entry and the fx block are copied from `previous`. Records the
+ * fetched symbols in `partial`. Returns null when none of `only` is a current symbol.
+ */
+export async function buildPartialQuotesFile({ symbols, only, previous, provider, fx = null, now = new Date(), spacing = () => sleep(300 + Math.random() * 200) }) {
+  const wanted = new Set(only);
+  const fetchList = symbols.filter((s) => wanted.has(s));
+  if (fetchList.length === 0) return null;
+  const fresh = await buildQuotesFile({ symbols: fetchList, previous, provider, fx: fx ?? previous?.fx ?? null, now, spacing });
+  const fetched = fresh?.quotes ?? {};
+  const quotes = {};
+  for (const symbol of symbols) {
+    const entry = fetched[symbol] ?? previous?.quotes?.[symbol];
+    if (entry) quotes[symbol] = entry;
+  }
+  const fxBlock = fx ?? previous?.fx ?? { pair: 'USD/ILS', rate: null, rateDate: null, source: null, status: 'FAILED' };
+  return { schemaVersion: 1, generatedAt: now.toISOString(), fx: fxBlock, quotes, partial: fetchList };
+}
+
 async function readJson(file) {
   try {
     return JSON.parse(await readFile(file, 'utf8'));
@@ -208,6 +237,20 @@ async function main() {
   const symbols = [...new Set((symbolsFile?.symbols ?? []).filter((s) => typeof s === 'string' && s.trim()))];
   const quotesPath = path.join(dataDir, 'quotes.json');
   const previous = await readJson(quotesPath);
+  const only = parseSymbolList(process.env.QUOTE_SYMBOLS);
+
+  if (only.length > 0) {
+    // One security's "Update now": the rate is fetched only when there is none to keep.
+    const fx = previous?.fx ? null : await getFx();
+    const next = await buildPartialQuotesFile({ symbols, only, previous, provider: createYahooProvider(), fx });
+    if (!next) {
+      console.log(`None of ${only.join(', ')} is in symbols.json. quotes.json left unchanged.`);
+      return;
+    }
+    await writeFile(quotesPath, JSON.stringify(next, null, 2) + '\n');
+    for (const symbol of next.partial) console.log(`  ${symbol}: ${next.quotes[symbol].status} ${next.quotes[symbol].error ?? ''}`);
+    return;
+  }
 
   const fx = await getFx();
   const next = await buildQuotesFile({ symbols, previous, provider: createYahooProvider(), fx });

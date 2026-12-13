@@ -18,6 +18,8 @@ interface QuotesState {
   error: string | null;
   timedOut: boolean;
   noRepo: boolean;
+  /** The quote symbol of a one-security "Update now" in progress or last run; null = all. */
+  target: string | null;
 }
 
 export const useQuotes = create<QuotesState>(() => ({
@@ -28,13 +30,14 @@ export const useQuotes = create<QuotesState>(() => ({
   error: null,
   timedOut: false,
   noRepo: false,
+  target: null,
 }));
 
 let lastPollAt = 0;
 
-async function run(env: ServiceEnv, mode: 'poll' | 'now'): Promise<void> {
+async function run(env: ServiceEnv, mode: 'poll' | 'now', symbol?: string): Promise<void> {
   if (useQuotes.getState().busy) return;
-  useQuotes.setState({ busy: true, error: null, timedOut: false, waitingSeconds: null });
+  useQuotes.setState({ busy: true, error: null, timedOut: false, waitingSeconds: null, ...(mode === 'now' ? { target: symbol ?? null } : {}) });
   try {
     const cfg = await loadGithubConfig(env.db);
     if (!cfg) {
@@ -46,7 +49,9 @@ async function run(env: ServiceEnv, mode: 'poll' | 'now'): Promise<void> {
     const result =
       mode === 'poll'
         ? await pollQuotes(env, cfg)
-        : await updatePricesNow(env, cfg, (ms) => useQuotes.setState({ waitingSeconds: Math.round(ms / 1000) }));
+        : await updatePricesNow(env, cfg, (ms) => useQuotes.setState({ waitingSeconds: Math.round(ms / 1000) }), {
+            symbols: symbol ? [symbol] : undefined,
+          });
     if (result) useQuotes.setState({ generatedAt: result.generatedAt, lastResult: result });
     else useQuotes.setState({ timedOut: true });
   } catch (err) {
@@ -61,6 +66,8 @@ async function run(env: ServiceEnv, mode: 'poll' | 'now'): Promise<void> {
 
 export const pollNow = (env: ServiceEnv) => run(env, 'poll');
 export const updateNowAll = (env: ServiceEnv) => run(env, 'now');
+/** "Update now" for one security: the workflow fetches only this quote symbol. */
+export const updateNowFor = (env: ServiceEnv, quoteSymbol: string) => run(env, 'now', quoteSymbol);
 
 /**
  * Starts polling for the lifetime of the app shell, in the leader tab only (several tabs must not

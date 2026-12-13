@@ -74,8 +74,8 @@ export interface QuotesSyncResult extends ApplyQuotesResult {
   generatedAt: string;
 }
 
-async function apply(env: ServiceEnv, file: QuotesFile): Promise<QuotesSyncResult> {
-  const result = await applyQuotes(env, file);
+async function apply(env: ServiceEnv, file: QuotesFile, only?: readonly string[]): Promise<QuotesSyncResult> {
+  const result = await applyQuotes(env, file, { only });
   await setSetting(env.db, SETTING.generatedAt, file.generatedAt, new Date().toISOString());
   if (file.fx.status !== 'OK') await refreshRateFromFrankfurter(env).catch(() => undefined);
   return { ...result, generatedAt: file.generatedAt };
@@ -89,11 +89,14 @@ export async function pollQuotes(env: ServiceEnv, cfg: GithubConfig): Promise<Qu
 /**
  * "Update now" (spec §6.4): sync the symbol list, trigger the workflow, wait for a new
  * quotes.json and apply it. Without a token it only re-reads the file. Null on timeout.
+ * With `symbols` (one row's "Update now") the workflow fetches only those and only those
+ * securities are updated; the rest keep their prices.
  */
 export async function updatePricesNow(
   env: ServiceEnv,
   cfg: GithubConfig,
   onProgress?: (elapsedMs: number) => void,
+  { symbols }: { symbols?: readonly string[] } = {},
 ): Promise<QuotesSyncResult | null> {
   if (cfg.token) await syncSymbols(env, cfg);
   let previous: string | null = null;
@@ -102,8 +105,9 @@ export async function updatePricesNow(
   } catch {
     // no quotes.json yet
   }
-  const file = await updateNow(cfg, previous, { onPoll: onProgress });
-  return file ? apply(env, file) : null;
+  const only = symbols?.length ? [...symbols] : undefined;
+  const file = await updateNow(cfg, previous, { onPoll: onProgress, symbols: only });
+  return file ? apply(env, file, only) : null;
 }
 
 const FRANKFURTER_URL = 'https://api.frankfurter.dev/v2/rates?base=USD&quotes=ILS&providers=boi';

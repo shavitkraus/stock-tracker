@@ -118,6 +118,28 @@ describe('workflow', () => {
     expect(calls[0]!.init?.body).toBe('{"ref":"main"}');
   });
 
+  it('passes the symbols input for a single-security refresh', async () => {
+    const { calls, fetchImpl } = recorder(() => new Response(null, { status: 204 }));
+    await dispatchQuotesWorkflow(cfg, { fetchImpl, symbols: ['TEVA.TA', ' TEVA.TA ', ''] });
+    expect(calls).toHaveLength(1);
+    expect(JSON.parse(String(calls[0]!.init?.body))).toEqual({ ref: 'main', inputs: { symbols: 'TEVA.TA' } });
+  });
+
+  it('falls back to a full run when the workflow file has no symbols input (422)', async () => {
+    const { calls, fetchImpl } = recorder(({ init }) =>
+      String(init?.body).includes('inputs') ? json(422, { message: 'Unexpected inputs provided: ["symbols"]' }) : new Response(null, { status: 204 }),
+    );
+    await dispatchQuotesWorkflow(cfg, { fetchImpl, symbols: ['NVDA'] });
+    expect(calls.map((c) => c.init?.body)).toEqual(['{"ref":"main","inputs":{"symbols":"NVDA"}}', '{"ref":"main"}']);
+  });
+
+  it('updateNow forwards the symbols to the dispatch', async () => {
+    const { calls, fetchImpl } = recorder(({ init }) => (init?.method === 'POST' ? new Response(null, { status: 204 }) : json(200, quotes('new'))));
+    await updateNow(cfg, 'old', { fetchImpl, wait: async () => {}, symbols: ['NVDA'] });
+    const post = calls.find((c) => c.init?.method === 'POST')!;
+    expect(JSON.parse(String(post.init?.body)).inputs).toEqual({ symbols: 'NVDA' });
+  });
+
   it('updateNow polls the API until generatedAt changes', async () => {
     let reads = 0;
     const { fetchImpl } = recorder(({ init }) => {

@@ -33,8 +33,7 @@
   },
   "currency": {
     "USD": "US dollar (USD)",
-    "ILS": "Shekel (ILS)",
-    "ILA": "ILS Penny (agorot)"
+    "ILS": "Shekel (ILS)"
   },
   "fields": {
     "name": "Name",
@@ -55,13 +54,13 @@
     "quoteSymbol": "The symbol used to fetch the automatic price. Leave empty for no automatic price.",
     "custom": "A security on exchange \"Other\" is priced by hand only and has no quote symbol.",
     "doubleClick": "Double-click a row to edit it.",
-    "currencyLocked": "The currency cannot change once transactions use this security."
+    "currencyLocked": "The currency cannot change once transactions use this security.",
+    "industry": "Pick an existing industry or type a new one."
   },
   "action": {
     "edit": "Edit",
     "delete": "Delete",
     "updateNow": "Update price now",
-    "addTask": "Add task",
     "addWatch": "Add to watchlist"
   },
   "delete": {
