@@ -3,14 +3,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { nowInJerusalem } from '../../../domain/dates';
 import { toMoney } from '../../../domain/money';
-import type { AccountFilter } from '../../../domain/types';
 import type { SecurityRow } from '../../../services/appData';
 import { EXCHANGES, setManualPrice } from '../../../services/securities';
 import { useAppData, useWrite } from '../../app/env';
 import { useSavedState, useUi } from '../../app/uiStore';
 import { DataTable, type Column } from '../../components/DataTable';
 import { DateTimeCell, ManualIcon, SecurityCell, SecurityPrice } from '../../components/display';
-import { AccountSelect, DateRangeFilter, defaultDateRange, inDateRange, SearchBox, type DateRange } from '../../components/filters';
+import { DateRangeFilter, defaultDateRange, inDateRange, SearchBox, type DateRange } from '../../components/filters';
 import { Alert, Checkbox, Ltr, ScreenHeader, Select } from '../../components/ui';
 import { describeError } from '../../errors';
 import { matchesSearch } from '../securities/securityFilters';
@@ -32,12 +31,17 @@ export function PriceUpdateScreen() {
   const data = useAppData();
   const { run, error } = useWrite();
   const pageSize = useUi((s) => s.pageSize);
-  const globalAccount = useUi((s) => s.accountFilter);
-  const [account, setAccount] = useState<AccountFilter>(globalAccount);
+  const account = useUi((s) => s.accountFilter);
   const [initial] = useState<PriceFilters>(() => ({ search: '', exchange: 'ALL', range: defaultDateRange(), includeNever: true }));
   // Only what the owner changed is stored; defaults (the rolling one-month range) resolve on each render.
   const [filters, setFilters] = useSavedState<Partial<PriceFilters>>('ui.filters.prices', {});
   const [page, setPage] = useState(0);
+  // Another account in the top bar: back to the first page.
+  const [pagedAccount, setPagedAccount] = useState(account);
+  if (pagedAccount !== account) {
+    setPagedAccount(account);
+    setPage(0);
+  }
   const patch = (p: Partial<PriceFilters>) => {
     setFilters((prev) => ({ ...prev, ...p }));
     setPage(0);
@@ -174,18 +178,6 @@ export function PriceUpdateScreen() {
       {error !== null && <Alert>{describeError(error, t).message}</Alert>}
       <div className="flex flex-wrap items-end gap-2">
         <SearchBox value={f.search} onChange={(search) => patch({ search })} placeholder={t('searchPlaceholder')} />
-        <label className="flex flex-col text-xs text-slate-600">
-          {t('filter.account')}
-          <AccountSelect
-            accounts={data.accounts}
-            value={account}
-            onChange={(v) => {
-              setAccount(v);
-              setPage(0);
-            }}
-            className="w-44"
-          />
-        </label>
         <label className="flex flex-col text-xs text-slate-600">
           {t('filter.exchange')}
           <Select className="w-40" value={f.exchange} onChange={(e) => patch({ exchange: e.target.value })} data-testid="prices-filter-exchange">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeReminders, defaultAlertDirection, isTaskDue, isTaskOverdue, reminderCounts, watchAlertReached } from './reminders';
+import { computeReminders, defaultAlertDirection, isTaskDue, isTaskOverdue, optionExpiryDays, reminderCounts, watchAlertReached } from './reminders';
 import type { Task, Tx, WatchItem } from './types';
 
 const TODAY = '2026-12-03';
@@ -49,7 +49,8 @@ describe('tasks', () => {
 
 describe('computeReminders (§7.9)', () => {
   const securities = new Map([[10, { currentPrice: 95 }], [11, { currentPrice: 200 }]]);
-  const reminders = computeReminders({
+  const option = (id: number, expiryDate: string, p: { accountId?: number; closePrice?: number } = {}) => ({ id, accountId: 1, underlyingSecurityId: 11, closePrice: null, expiryDate, ...p });
+  const input: Parameters<typeof computeReminders>[0] = {
     today: TODAY,
     securities,
     accountIds: new Set([1]),
@@ -64,13 +65,29 @@ describe('computeReminders (§7.9)', () => {
     ],
     watchlist: [watch(7, { securityId: 11, alertPrice: 180, alertDirection: 'ABOVE' }), watch(8, { alertPrice: 90, alertDirection: 'BELOW' })],
     tasks: [task(20, { dueDate: '2026-12-01' }), task(23, { accountId: 2 }), task(24, { accountId: 1, dueDate: '2026-12-02' }), task(21, { dueDate: '2026-12-10' }), task(22, { status: 'CANCELLED' })],
-  });
+    options: [
+      option(30, '2026-12-10'), // exactly 7 days
+      option(31, '2026-12-11'), // 8 days
+      option(32, TODAY),
+      option(33, '2026-12-02'), // passed: closed by the app
+      option(34, '2026-12-04', { closePrice: 1 }),
+      option(35, '2026-12-04', { accountId: 2 }),
+    ],
+    optionExpiryDays: 7,
+  };
+  const reminders = computeReminders(input);
 
   it('lists every reminder in order', () => {
-    expect(reminders.map((r) => r.key)).toEqual(['ORDER_TRIGGERED:1', 'ORDER_EXPIRING:1', 'ORDER_EXPIRING:2', 'WATCH_REACHED:7', 'TASK_DUE:20', 'TASK_DUE:24']);
+    expect(reminders.map((r) => r.key)).toEqual(['ORDER_TRIGGERED:1', 'ORDER_EXPIRING:1', 'ORDER_EXPIRING:2', 'OPTION_EXPIRING:32', 'OPTION_EXPIRING:30', 'WATCH_REACHED:7', 'TASK_DUE:20', 'TASK_DUE:24']);
   });
 
   it('counts an order once per menu badge', () => {
-    expect(reminderCounts(reminders)).toEqual({ stopLoss: 2, watchlist: 1, tasks: 2 });
+    expect(reminderCounts(reminders)).toEqual({ stopLoss: 2, watchlist: 1, tasks: 2, options: 2 });
+  });
+
+  it('follows the days set for options; 0 is the expiry day only, null is off', () => {
+    const ids = (days: number | null) => computeReminders({ ...input, optionExpiryDays: days }).filter((r) => r.kind === 'OPTION_EXPIRING').map((r) => r.refId);
+    expect([ids(8), ids(0), ids(null)]).toEqual([[32, 30, 31], [32], []]);
+    expect([undefined, 3, 0, null, -1, 2.5, 'x'].map(optionExpiryDays)).toEqual([7, 3, 0, null, 7, 7, 7]);
   });
 });

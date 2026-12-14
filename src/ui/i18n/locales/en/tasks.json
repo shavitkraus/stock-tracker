@@ -38,11 +38,8 @@
   "delete": {
     "message": "Delete the task \"{{description}}\"? This cannot be undone."
   },
-  "doneDialog": {
-    "title": "Mark task done",
-    "question": "What was done?",
-    "confirm": "Done"
-  },
+  "doneNotice": "Task \"{{description}}\" is done and closed.",
+  "undo": "Undo",
   "fields": {
     "securityId": "Security",
     "accountId": "Account",

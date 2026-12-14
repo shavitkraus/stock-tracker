@@ -39,7 +39,7 @@ const text = (n: number | null | undefined): string => (n === null || n === unde
 
 export function initialOptionForm(
   option: OptionPosition | null,
-  defaults: { accountId: number | null; today: string; commission: number | null; strategyId?: number | null; underlyingSecurityId?: number | null },
+  defaults: { accountId: number | null; today: string; /** Time now (HH:MM): the opening time of a new option. */ now?: string; commission: number | null; strategyId?: number | null; underlyingSecurityId?: number | null },
 ): OptionFormState {
   if (option) {
     return {
@@ -77,7 +77,7 @@ export function initialOptionForm(
     iv: '',
     quantity: '1',
     openDate: defaults.today,
-    openTime: '',
+    openTime: defaults.now ?? '',
     openPrice: '',
     openCommission: text(defaults.commission),
     strategyId: defaults.strategyId ?? null,

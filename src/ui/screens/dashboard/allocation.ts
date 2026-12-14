@@ -8,6 +8,9 @@ import type { Currency } from '../../../domain/types';
 /** Slices below this share (in %) are grouped into "Other". */
 export const OTHER_THRESHOLD_PCT = 2;
 
+/** At most this many securities get their own slice and colour; the rest are grouped into "Other". */
+export const MAX_SLICES = 8;
+
 export const OTHER_KEY = 'OTHER';
 
 export interface AllocationInput {
@@ -69,10 +72,12 @@ export function buildAllocation(
     }))
     .sort((a, b) => b.valueUsd.comparedTo(a.valueUsd) || a.ticker.localeCompare(b.ticker));
 
-  const big = all.filter((s) => s.pct.gte(thresholdPct));
-  const small = all.filter((s) => s.pct.lt(thresholdPct));
+  // Sorted by value, so the ones over the threshold come first.
+  const named = Math.min(all.filter((s) => s.pct.gte(thresholdPct)).length, MAX_SLICES);
+  const big = all.slice(0, named);
+  const small = all.slice(named);
   // Grouping a single small slice gains nothing: keep it under its own ticker.
-  if (small.length < 2) return { slices: all, totalUsd };
+  if (all.length <= MAX_SLICES && small.length < 2) return { slices: all, totalUsd };
 
   const otherValue = small.reduce((sum, s) => sum.plus(s.valueUsd), ZERO);
   return {

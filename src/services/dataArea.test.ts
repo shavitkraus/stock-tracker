@@ -137,6 +137,14 @@ describe('reading', () => {
     const target = await resolveForeignKey(env, 'transactions', 'security_id', sec);
     expect(target).toMatchObject({ table: 'securities', column: 'id', value: sec, row: { ticker: 'NVDA' } });
     expect(await resolveForeignKey(env, 'transactions', 'notes', 'x')).toBeNull();
+    // the page names the rows its links point to, without the token
+    const page = await readTable(env, { table: 'transactions' });
+    expect(page.labels.security_id![String(sec)]).toBe('NVDA — Nvidia');
+    expect(page.labels.account_id![String(acc)]).toBe('Main');
+    expect(page.labels.notes).toBeUndefined();
+    await db.exec('UPDATE accounts SET name = ? WHERE id = ?', [`Main ${TOKEN}`, acc]);
+    expect(JSON.stringify((await readTable(env, { table: 'transactions' })).labels)).not.toContain(TOKEN);
+    await db.exec("UPDATE accounts SET name = 'Main' WHERE id = ?", [acc]);
     expect(await foreignKeyChoices(env, 'transactions', 'account_id')).toEqual([
       { key: acc, label: 'Main' },
       { key: acc + 1, label: 'Other' },
@@ -279,6 +287,11 @@ describe('edit mode', () => {
     expect(await getTableRow(env, 'tasks', task)).toMatchObject({ status: 'DONE', done_note: 'ok' });
     const strategy = await insertTableRow(env, 'option_strategies', { name: 'My wheel', visible: 0 });
     expect(await getTableRow(env, 'option_strategies', strategy)).toMatchObject({ name: 'My wheel', visible: 0, catalog_key: null });
+    const legs = '[{"side":"BUY","type":"CALL","quantity":2,"note":null}]';
+    const full = await insertTableRow(env, 'option_strategies', { name: 'Full', direction: 'BULLISH', summary: 'why', legs });
+    expect(await getTableRow(env, 'option_strategies', full)).toMatchObject({ direction: 'BULLISH', summary: 'why', legs });
+    expect(await getTableRow(env, 'option_strategies', await duplicateTableRow(env, 'option_strategies', full, { name: 'Full 2' }))).toMatchObject({ legs });
+    expect(await issueCodes(insertTableRow(env, 'option_strategies', { name: 'Bad', legs: '{oops' }))).toEqual(['legs:legs_json']);
   });
 
   it('never duplicates the token setting, and masks the token in other drafts', async () => {

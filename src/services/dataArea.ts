@@ -38,6 +38,7 @@ import {
   updateStrategy,
   zodIssues,
   type OptionDraft,
+  type StrategyDraft,
 } from './options';
 import { createSecurityIn, deleteSecurity, setManualPriceIn, updateSecurityIn, type SecurityDraft } from './securities';
 import { deleteTask, taskSchema } from './tasks';
@@ -186,6 +187,9 @@ export interface TableQuery {
   pageSize?: number;
 }
 
+/** Column → key (as text) → name of the referenced row; only columns that link to a named row. */
+export type LinkLabels = Record<string, Record<string, string>>;
+
 export interface TablePage {
   table: TableInfo;
   /** Raw rows keyed by real column names; the token is masked. */
@@ -194,6 +198,8 @@ export interface TablePage {
   total: number;
   page: number;
   pageSize: number;
+  /** Names of the rows that the foreign keys on this page point to. */
+  labels: LinkLabels;
 }
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
@@ -299,8 +305,37 @@ export async function readTable(env: ServiceEnv, q: TableQuery): Promise<TablePa
       page * pageSize,
     ]);
     const token = await tokenOf(tx);
-    return { table: info, rows: rows.map((r) => maskTokenRow(info.name, r, token)), total, page, pageSize };
+    return { table: info, rows: rows.map((r) => maskTokenRow(info.name, r, token)), total, page, pageSize, labels: await linkLabels(tx, info, rows, token) };
   });
+}
+
+/** What to show beside a foreign key's number, by referenced table. */
+const LINK_LABELS: Record<string, string> = {
+  accounts: 'name',
+  securities: "ticker || ' — ' || name",
+  option_strategies: 'name',
+};
+
+/** Names of the rows that the foreign keys of `rows` point to: column → key → name (token masked). */
+async function linkLabels(r: SqlRunner, info: TableInfo, rows: readonly Row[], token: string | null): Promise<LinkLabels> {
+  const out: LinkLabels = {};
+  for (const c of info.columns) {
+    const label = c.references && LINK_LABELS[c.references.table];
+    if (!c.references || !label) continue;
+    const { table, column } = c.references;
+    const keys = [...new Set(rows.map((x) => x[c.name]).filter((v) => v !== null && v !== undefined))];
+    const names: Record<string, string> = {};
+    for (let i = 0; i < keys.length; i += 500) {
+      const part = keys.slice(i, i + 500);
+      const found = await r.exec(
+        `SELECT ${quoteIdent(column)} AS k, ${label} AS label FROM ${quoteIdent(table)} WHERE ${quoteIdent(column)} IN (${part.map(() => '?').join(', ')})`,
+        part as SqlValue[],
+      );
+      for (const x of found) names[String(x.k)] = String(maskTokenRow(table, x, token).label ?? '');
+    }
+    out[c.name] = names;
+  }
+  return out;
 }
 
 /** Every row matching the query (no paging), for "export the current view / the whole table". */
@@ -599,6 +634,20 @@ function watchDraft(m: RowValues): WatchDraft {
   };
 }
 
+/** The legs column is edited as its JSON text; the service checks the content. */
+function strategyDraft(m: RowValues): StrategyDraft {
+  const legsText = str(m.legs);
+  let legs: StrategyDraft['legs'] = [];
+  if (legsText) {
+    try {
+      legs = JSON.parse(legsText) as StrategyDraft['legs'];
+    } catch {
+      throw new ValidationError([{ path: 'legs', code: 'legs_json', message: 'Not valid JSON' }]);
+    }
+  }
+  return { name: str(m.name) ?? '', notes: str(m.notes), direction: (str(m.direction) || null) as StrategyDraft['direction'], summary: str(m.summary), legs };
+}
+
 function optionDraft(m: RowValues): OptionDraft {
   return {
     accountId: num(m.account_id) ?? 0,
@@ -810,7 +859,7 @@ const ADAPTERS: Record<string, Adapter> = {
       const issues: Issue[] = [];
       const visible = flag(m.visible, 'visible', issues, true);
       failIf(issues);
-      const id = await createStrategy(env, { name: str(m.name) ?? '', notes: str(m.notes) }, ORIGIN);
+      const id = await createStrategy(env, strategyDraft(m), ORIGIN);
       if (!visible) await setStrategiesVisible(env, [id], false, ORIGIN);
       return id;
     },
@@ -819,8 +868,8 @@ const ADAPTERS: Record<string, Adapter> = {
       const visible = flag(m.visible, 'visible', issues, true);
       failIf(issues);
       const id = Number(key);
-      if (!same(m.name, existing.name) || !same(m.notes, existing.notes)) {
-        await updateStrategy(env, id, { name: str(m.name) ?? '', notes: str(m.notes) }, ORIGIN);
+      if ((['name', 'notes', 'direction', 'summary', 'legs'] as const).some((c) => !same(m[c], existing[c]))) {
+        await updateStrategy(env, id, strategyDraft(m), ORIGIN);
       }
       if (visible !== (Number(existing.visible) !== 0)) await setStrategiesVisible(env, [id], visible, ORIGIN);
     },

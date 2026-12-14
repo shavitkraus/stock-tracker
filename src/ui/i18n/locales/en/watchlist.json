@@ -20,6 +20,10 @@
     "auto": "Automatic",
     "autoIs": "Automatic ({{direction}})"
   },
+  "directionWord": {
+    "ABOVE": "Alert when the price is above",
+    "BELOW": "Alert when the price is below"
+  },
   "filter": {
     "search": "Security name or ticker",
     "notes": "Text in notes",

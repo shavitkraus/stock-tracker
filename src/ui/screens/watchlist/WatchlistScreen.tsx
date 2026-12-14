@@ -1,6 +1,6 @@
 // Watchlist (מניות במעקב, spec §9.6): watched securities with an optional price alert, newest
 // first; reached alerts are highlighted. Add, edit, delete, and add a task for the security.
-import { ListPlus, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ListPlus, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -15,7 +15,7 @@ import { DataTable, type Column } from '../../components/DataTable';
 import { useConfirm } from '../../components/Dialog';
 import { CurrencySymbol, Pct, PriceDisplay, SecurityCell } from '../../components/display';
 import { DateRangeFilter, SearchBox } from '../../components/filters';
-import { Alert, Button, Checkbox, Input, Ltr, ScreenHeader } from '../../components/ui';
+import { Alert, Button, Checkbox, cx, Input, Ltr, ScreenHeader } from '../../components/ui';
 import { describeError } from '../../errors';
 import { formatDate } from '../../format';
 import { defaultWatchFilters, effectiveDirection, filterWatchlist, pctToAlert, rememberSavedWatchItem, savedWatchItem, type WatchFilters } from './watchList';
@@ -83,7 +83,17 @@ export function WatchlistScreen() {
       {
         id: 'alertPrice',
         header: t('col.alertPrice'),
-        cell: (w) => <PriceDisplay price={w.alertPrice} unit={unit(w)} />,
+        // The arrow is the alert's direction: up = reached at or above the price, down = at or below.
+        cell: (w) => {
+          const d = effectiveDirection(w, price(w));
+          const Arrow = d === 'BELOW' ? ArrowDown : ArrowUp;
+          return (
+            <span className="inline-flex items-center gap-1" dir="ltr">
+              {d && <Arrow className={cx('size-4 shrink-0', d === 'BELOW' ? 'text-loss' : 'text-gain')} role="img" aria-label={t(`directionWord.${d}`)} />}
+              <PriceDisplay price={w.alertPrice} unit={unit(w)} />
+            </span>
+          );
+        },
         sortValue: (w) => money(w.alertPrice, w),
         exportFormat: PRICE_FMT,
         align: 'end',
@@ -96,7 +106,7 @@ export function WatchlistScreen() {
         exportFormat: PRICE_FMT,
         align: 'end',
       },
-      { id: 'direction', header: t('col.direction'), cell: dirLabel, sortValue: dirLabel, exportValue: (w) => dirLabel(w) || null },
+      { id: 'direction', header: t('col.direction'), cell: () => null, exportOnly: true, sortValue: dirLabel, exportValue: (w) => dirLabel(w) || null },
       {
         id: 'pct',
         header: t('col.pct'),

@@ -9,6 +9,9 @@
   "resetFilters": "איפוס סינון",
   "deleteFailed": "המחיקה נכשלה",
   "fxPair": "{{from}} ← {{to}}",
+  "fxRateHint": "שער ההמרה: שקלים לדולר",
+  "balanceHelp": "היתרה היא המזומן בחשבון של השורה אחרי הפעולה, לפי סדר התאריכים. הסינון לא משנה אותה.",
+  "optionEvent": { "OPTION_OPEN": "פתיחת אופציה", "OPTION_CLOSE": "סגירת אופציה", "OPTION_EXPIRE": "פקיעת אופציה" },
   "col": {
     "date": "תאריך",
     "account": "חשבון",
@@ -21,6 +24,8 @@
     "commission": "עמלה",
     "otherFee": "עמלה אחרת",
     "cashEffect": "השפעה על המזומן",
+    "balanceILS": "יתרה ₪",
+    "balanceUSD": "יתרה $",
     "order": "תוקף / סטטוס הוראה",
     "notes": "הערות"
   },

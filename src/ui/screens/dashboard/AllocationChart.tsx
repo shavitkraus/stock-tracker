@@ -7,10 +7,10 @@ import { Money, Pct } from '../../components/display';
 import { Ltr } from '../../components/ui';
 import type { Allocation, AllocationSlice } from './allocation';
 
-// Petrol / ink family, alternating dark and light so neighbouring slices separate. Indigo and ochre
-// are left out on purpose: they mean ₪ and $ elsewhere in the app.
-const PALETTE = ['#0b6e7a', '#77bec6', '#0e2f3a', '#3e9ba6', '#5f7f8a', '#abd8dd', '#095a64', '#9fb3ba', '#2b8a95', '#3b5560', '#c9e3e6', '#16808c'];
-const OTHER_COLOR = '#c2ced3';
+// Categorical palette in fixed order, checked for colour-blind separation of neighbouring slices.
+// One colour per named slice (allocation.ts MAX_SLICES); the legend and labels carry the identity too.
+const PALETTE = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+const OTHER_COLOR = '#9fb3ba';
 
 /** Slices smaller than this get no label on the ring (they stay in the legend). */
 const MIN_LABEL_PCT = 4;
@@ -53,8 +53,10 @@ export function AllocationChart({ allocation }: { allocation: Allocation }) {
   }
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-      <div className="h-56 w-full min-w-0 sm:w-1/2" aria-hidden="true">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+      {/* Absolute, so on a desktop the chart takes the height the card has instead of setting it. */}
+      <div className="relative h-56 w-full min-w-0 sm:w-1/2 lg:h-auto lg:self-stretch" aria-hidden="true">
+        <div className="absolute inset-0">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart margin={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <Pie
@@ -62,14 +64,14 @@ export function AllocationChart({ allocation }: { allocation: Allocation }) {
               dataKey="value"
               nameKey="label"
               innerRadius="52%"
-              outerRadius="72%"
+              outerRadius="80%"
               paddingAngle={data.length > 1 ? 1 : 0}
               label={renderLabel}
               labelLine={false}
               isAnimationActive={false}
             >
               {data.map((d) => (
-                <Cell key={d.key} fill={d.color} stroke="#ffffff" strokeWidth={1} />
+                <Cell key={d.key} fill={d.color} stroke="#ffffff" strokeWidth={2} />
               ))}
             </Pie>
             <Tooltip
@@ -95,8 +97,9 @@ export function AllocationChart({ allocation }: { allocation: Allocation }) {
             />
           </PieChart>
         </ResponsiveContainer>
+        </div>
       </div>
-      <ul className="flex flex-col gap-1 text-sm sm:w-1/2" aria-label={t('allocation.legend')} data-testid="allocation-legend">
+      <ul className="flex flex-col gap-1 text-sm sm:w-1/2 lg:max-h-full lg:overflow-y-auto" aria-label={t('allocation.legend')} data-testid="allocation-legend">
         {data.map((d) => (
           <li key={d.key} className="flex items-center gap-2" title={d.slice.members.join(', ') || undefined}>
             <span className="inline-block size-3 shrink-0 rounded-sm" style={{ backgroundColor: d.color }} aria-hidden="true" />

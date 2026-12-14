@@ -1,11 +1,5 @@
 {
   "filters": "Report filters",
-  "accounts": "Accounts",
-  "accountsFollowGlobal": "As the account filter: {{label}}",
-  "accountsPicked_one": "{{names}}",
-  "accountsPicked_other": "{{count}} accounts",
-  "accountsHelp": "Pick accounts for this report only. With none picked, the report follows the account filter at the top.",
-  "accountsClear": "Follow the account filter",
   "securities": "Securities",
   "securitiesAll": "All securities",
   "addSecurity": "Add a security…",
@@ -19,6 +13,17 @@
   "resetColumns": "Reset column order",
   "dateHint": "Dates: a pair is shown when its sale date is in the range; an open remainder is shown when it was bought by the end date, with the quantity still held then.",
   "caption": "Buy lots with the sales matched to them first in, first out",
+  "status": {
+    "label": "Show",
+    "all": "All",
+    "closed": "Without open",
+    "open": "Only open"
+  },
+  "partOfLot": "of",
+  "partOfLotTitle": "The whole quantity bought; only the units in the rows below are shown",
+  "realisedTitle": "Realised: sale minus buy, before fees",
+  "unrealisedTitle": "Unrealised: at the current price, before fees",
+  "unpricedNote": "Some open units have no current price, so their value and P/L are not part of the totals.",
   "kind": {
     "buy": "Buy",
     "sell": "Sell",
@@ -32,7 +37,7 @@
   "opening": "opening balance",
   "openTitle": "Not sold yet: valued at the current price",
   "unmatchedTitle": "No earlier buy was found for this quantity (history incomplete)",
-  "unmatchedNote": "Some sales have no matching buy in the history (incomplete history). They are listed as \"Sale without a buy\" and are not part of the realised profit.",
+  "unmatchedNote": "Some sales have no matching buy in the history (incomplete history). They are listed as \"Sale without a buy\" and are not part of the totals.",
   "rateMissing": "No USD/ILS rate is known yet: totals are shown per currency only.",
   "col": {
     "kind": "Row",
@@ -42,15 +47,11 @@
     "quantity": "Quantity",
     "price": "Price",
     "currency": "Currency",
-    "cost": "Cost of units sold",
-    "openCost": "Cost of open units",
-    "proceeds": "Proceeds",
-    "profitLoss": "Realised P/L",
-    "profitLossPct": "P/L %",
-    "buyFees": "Buy fees",
-    "sellFees": "Sell fees",
-    "netProfitLoss": "Net P/L",
-    "unrealised": "Unrealised P/L (open)"
+    "buyTotal": "Buy total",
+    "sellTotal": "Sell / current total",
+    "fees": "Fees",
+    "profitLoss": "P/L",
+    "profitLossPct": "P/L %"
   },
   "dnd": {
     "handle": "Move column: {{column}}",

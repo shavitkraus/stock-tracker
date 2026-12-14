@@ -7,6 +7,12 @@
     "pollMinutes": "Check prices every (minutes)",
     "pollHint": "How often the app re-reads the quotes file. The workflow itself fetches prices hourly."
   },
+  "alerts": {
+    "title": "Alerts",
+    "optionDays": "Alert before an option expires (days)",
+    "optionDaysHint": "The alert shows from that many days before the expiry until the expiry day. 0 = on the expiry day only; empty = no alert.",
+    "optionDaysError": "Enter a whole number from 0 to {{max}}"
+  },
   "github": {
     "title": "GitHub connection",
     "intro": "Prices come from the workflow in your GitHub repository. The token is stored only in this browser, never in backups, and never shown.",

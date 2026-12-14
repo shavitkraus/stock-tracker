@@ -8,6 +8,7 @@ import {
   defaultStrategyListFilters,
   groupOrder,
   groupToggleIds,
+  legQuantity,
   strategyChoices,
   type StrategyListFilters,
 } from './strategyList';
@@ -17,14 +18,14 @@ const catalogRows: OptionStrategy[] = STRATEGY_CATALOG.map((c, i) => ({
   id: i + 1,
   name: c.name,
   notes: null,
-  catalogKey: c.key,
+  catalogKey: c.key, direction: null, summary: null, legs: [],
   visible: i !== 0,
 }));
-const zeta: OptionStrategy = { id: 1001, name: 'zeta mine', notes: 'rolls puts monthly', catalogKey: null, visible: true };
-const alpha: OptionStrategy = { id: 1002, name: 'Alpha mine', notes: null, catalogKey: null, visible: true };
-const hiddenMine: OptionStrategy = { id: 1003, name: 'Old idea', notes: null, catalogKey: null, visible: false };
+const zeta: OptionStrategy = { id: 1001, name: 'zeta mine', notes: 'rolls puts monthly', catalogKey: null, direction: null, summary: null, legs: [], visible: true };
+const alpha: OptionStrategy = { id: 1002, name: 'Alpha mine', notes: null, catalogKey: null, direction: null, summary: null, legs: [], visible: true };
+const hiddenMine: OptionStrategy = { id: 1003, name: 'Old idea', notes: null, catalogKey: null, direction: null, summary: null, legs: [], visible: false };
 // A key no longer in the catalogue counts as the owner's own.
-const orphan: OptionStrategy = { id: 1004, name: 'Gone', notes: null, catalogKey: 'no-longer-in-catalogue', visible: true };
+const orphan: OptionStrategy = { id: 1004, name: 'Gone', notes: null, catalogKey: 'no-longer-in-catalogue', direction: null, summary: null, legs: [], visible: true };
 const all = [...catalogRows, zeta, alpha, hiddenMine, orphan];
 const rows = strategyRows(all, [], new Map(), '2026-12-05');
 const f = (p: Partial<StrategyListFilters> = {}): StrategyListFilters => ({ ...defaultStrategyListFilters(), ...p });
@@ -176,5 +177,24 @@ describe('strategyChoices', () => {
     const level = c.levels.find((l) => l.level === STRATEGY_CATALOG[0]!.level)!;
     expect(level.choices.find((x) => x.id === 1)).toEqual({ id: 1, name: STRATEGY_CATALOG[0]!.name, hidden: true });
     expect(strategyChoices(all, hiddenMine.id).custom.find((x) => x.id === hiddenMine.id)?.hidden).toBe(true);
+  });
+});
+
+describe('own strategy details', () => {
+  const bear: OptionStrategy = { ...zeta, id: 2001, name: 'Bear mine', direction: 'BEARISH', summary: 'expects a drop', legs: [{ side: 'BUY', type: 'PUT', quantity: 1, note: 'weekly' }] };
+  const own = strategyRows([bear, alpha], [], new Map(), '2026-12-05');
+
+  it('filters by the direction given; without one a bias filter leaves the strategy out', () => {
+    expect(ids(buildStrategyList(own, f({ bias: 'BEARISH' })))).toEqual([2001]);
+    expect(ids(buildStrategyList(own, f({ bias: 'BULLISH' })))).toEqual([]);
+  });
+
+  it('searches the explanation and the leg notes', () => {
+    expect(ids(buildStrategyList(own, f({ search: 'DROP' })))).toEqual([2001]);
+    expect(ids(buildStrategyList(own, f({ search: 'weekly' })))).toEqual([2001]);
+  });
+
+  it('takes only positive whole leg quantities', () => {
+    expect(['2', ' 10 ', '0', '-1', '1.5', '', 'x'].map(legQuantity)).toEqual([2, 10, null, null, null, null, null]);
   });
 });

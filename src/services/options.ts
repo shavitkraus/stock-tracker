@@ -4,7 +4,7 @@ import { isValidDate, nowInJerusalem } from '../domain/dates';
 import { store6, storeMoney } from '../domain/money';
 import { optionsToExpire } from '../domain/options';
 import { catalogByKey, STRATEGY_CATALOG, type CatalogStrategy } from '../domain/strategyCatalog';
-import type { OptionStrategy } from '../domain/types';
+import type { OptionStrategy, StrategyLeg } from '../domain/types';
 import type { SqlRunner } from '../db/client';
 import type { Row } from '../db/protocol';
 import { auditedDelete, auditedInsert, auditedUpdate, type AuditOrigin, type WriteContext } from '../db/repositories/audit';
@@ -309,7 +309,25 @@ export function expireOptions(env: ServiceEnv, today: string): Promise<number[]>
 
 // ---------------------------------------------------------------- strategies
 
-const strategySchema = z.object({ name: z.string().trim().min(1, 'Required'), notes: z.string().trim().nullable().default(null) });
+const strategyLegSchema = z.object({
+  side: z.enum(['BUY', 'SELL']),
+  type: z.enum(['CALL', 'PUT']),
+  quantity: z.number().int().positive(),
+  note: z
+    .string()
+    .trim()
+    .nullable()
+    .default(null)
+    .transform((v) => v || null),
+});
+const strategySchema = z.object({
+  name: z.string().trim().min(1, 'Required'),
+  notes: z.string().trim().nullable().default(null),
+  // Left out of the draft = left as stored.
+  direction: z.enum(['BULLISH', 'BEARISH']).nullable().optional(),
+  summary: z.string().trim().nullable().optional(),
+  legs: z.array(strategyLegSchema).optional(),
+});
 export type StrategyDraft = z.input<typeof strategySchema>;
 
 function parseStrategy(draft: StrategyDraft) {
@@ -320,12 +338,37 @@ function parseStrategy(draft: StrategyDraft) {
 
 const strOrNull = (v: unknown): string | null => (v === null || v === undefined || v === '' ? null : String(v));
 
+/** Column values of a draft; the details only when the draft has them. */
+function strategyValues(s: ReturnType<typeof parseStrategy>): Record<string, string | null> {
+  return {
+    name: s.name,
+    notes: s.notes || null,
+    ...(s.direction !== undefined && { direction: s.direction }),
+    ...(s.summary !== undefined && { summary: s.summary || null }),
+    ...(s.legs !== undefined && { legs: s.legs.length ? JSON.stringify(s.legs) : null }),
+  };
+}
+
+/** The legs column. A value the app did not write (SQL console) reads as no legs, never as a crash. */
+function readLegs(v: unknown): StrategyLeg[] {
+  if (typeof v !== 'string' || !v) return [];
+  try {
+    const r = z.array(strategyLegSchema).safeParse(JSON.parse(v));
+    return r.success ? r.data : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Every strategy, by name. */
 export async function loadStrategies(r: SqlRunner): Promise<OptionStrategy[]> {
-  return (await r.exec('SELECT id, name, notes, catalog_key, visible FROM option_strategies ORDER BY name COLLATE NOCASE')).map((row) => ({
+  return (await r.exec('SELECT id, name, notes, direction, summary, legs, catalog_key, visible FROM option_strategies ORDER BY name COLLATE NOCASE')).map((row) => ({
     id: Number(row.id),
     name: String(row.name),
     notes: strOrNull(row.notes),
+    direction: row.direction === 'BULLISH' || row.direction === 'BEARISH' ? row.direction : null,
+    summary: strOrNull(row.summary),
+    legs: readLegs(row.legs),
     catalogKey: strOrNull(row.catalog_key),
     visible: Number(row.visible ?? 1) !== 0,
   }));
@@ -364,11 +407,14 @@ export async function createStrategy(env: ServiceEnv, draft: StrategyDraft, orig
   const s = parseStrategy(draft);
   return write(env, origin, async (ctx) => {
     await assertUniqueStrategy(ctx.tx, s.name);
-    return auditedInsert(ctx, 'option_strategies', { name: s.name, notes: s.notes || null });
+    return auditedInsert(ctx, 'option_strategies', strategyValues(s));
   });
 }
 
-/** Renames and sets the notes. A catalogue strategy keeps its name (only the notes change). */
+/**
+ * Sets the name, notes and the details given (direction, summary, legs). A catalogue strategy keeps
+ * its name and has no details of its own: only its notes change.
+ */
 export async function updateStrategy(env: ServiceEnv, id: number, draft: StrategyDraft, origin: AuditOrigin = 'APP'): Promise<void> {
   const s = parseStrategy(draft);
   return write(env, origin, async (ctx) => {
@@ -377,8 +423,13 @@ export async function updateStrategy(env: ServiceEnv, id: number, draft: Strateg
     if (catalogRow(before) && s.name !== String(before.name)) {
       throw new ValidationError([{ path: 'name', code: 'catalog_rename', message: 'A built-in strategy cannot be renamed' }]);
     }
+    const values = strategyValues(s);
+    if (catalogRow(before)) {
+      const changed = (['direction', 'summary', 'legs'] as const).find((k) => k in values && values[k] !== null && values[k] !== strOrNull(before[k]));
+      if (changed) throw new ValidationError([{ path: changed, code: 'catalog_details', message: 'A built-in strategy keeps its own details' }]);
+    }
     await assertUniqueStrategy(ctx.tx, s.name, id);
-    await auditedUpdate(ctx, 'option_strategies', id, { name: s.name, notes: s.notes || null });
+    await auditedUpdate(ctx, 'option_strategies', id, values);
   });
 }
 

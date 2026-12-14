@@ -79,6 +79,26 @@ describe('migrate', () => {
     expect(() => db.exec('UPDATE options SET last_price = -1')).toThrow(/CHECK/);
   });
 
+  it('007 adds direction, summary and legs to strategies and keeps the rows', async () => {
+    const sqlite3 = await sqlite3InitModule();
+    const db = new sqlite3.oo1.DB(':memory:');
+    const target = {
+      userVersion: () => Number(execOn(db, 'PRAGMA user_version')[0]?.user_version ?? 0),
+      script: (sql: string) => execScript(db, sql),
+    };
+    for (const m of MIGRATIONS.filter((x) => x.version <= 6)) execScript(db, m.sql);
+    execScript(db, 'PRAGMA user_version = 6');
+    db.exec("INSERT INTO option_strategies (name, notes, created_at, updated_at) VALUES ('Wheel', 'mine', 'x', 'x')");
+
+    migrate(target);
+    expect(target.userVersion()).toBe(LATEST_SCHEMA_VERSION);
+    expect(execOn(db, 'SELECT name, notes, direction, summary, legs FROM option_strategies')).toEqual([
+      { name: 'Wheel', notes: 'mine', direction: null, summary: null, legs: null },
+    ]);
+    expect(() => db.exec("UPDATE option_strategies SET direction = 'UP'")).toThrow(/CHECK/);
+    expect(() => db.exec("UPDATE option_strategies SET legs = 'oops'")).toThrow(/CHECK/);
+  });
+
   it('refuses a database from a newer app version', async () => {
     const sqlite3 = await sqlite3InitModule();
     const db = new sqlite3.oo1.DB(':memory:');

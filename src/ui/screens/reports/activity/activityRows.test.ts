@@ -288,7 +288,7 @@ describe('activityReport agrees with the pairs report (b)', () => {
         securities,
         accounts,
         scope,
-        filters: { securityIds: [], ticker: search, from, to, order: 'security' },
+        filters: { securityIds: [], ticker: search, from, to, order: 'security', status: 'all' },
         rate: null,
       });
       for (const c of pairs.byCurrency) {
@@ -302,12 +302,9 @@ describe('activityReport agrees with the pairs report (b)', () => {
 });
 
 describe('resolveActivityFilters', () => {
-  it('falls back to the global account when the remembered one was deleted', () => {
-    const ids = new Set([1, 2]);
-    expect(resolveActivityFilters({ account: 9 }, TODAY_DATE, 2, ids).account).toBe(2);
-    expect(resolveActivityFilters({ account: 9 }, TODAY_DATE, 'ALL', ids).account).toBe('ALL');
-    expect(resolveActivityFilters({ account: 1 }, TODAY_DATE, 2, ids).account).toBe(1);
-    expect(resolveActivityFilters({ account: 'ALL' }, TODAY_DATE, 2, ids).account).toBe('ALL');
-    expect(resolveActivityFilters({}, TODAY_DATE, 1, ids)).toEqual(defaultActivityFilters(TODAY_DATE, 1));
+  it('always uses the global account, also over one remembered by an older version', () => {
+    expect(resolveActivityFilters({ account: 1 }, TODAY_DATE, 2).account).toBe(2);
+    expect(resolveActivityFilters({ account: 1 }, TODAY_DATE, 'ALL').account).toBe('ALL');
+    expect(resolveActivityFilters({ search: 'x' }, TODAY_DATE, 1)).toEqual({ ...defaultActivityFilters(TODAY_DATE, 1), search: 'x' });
   });
 });

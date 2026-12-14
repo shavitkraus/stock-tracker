@@ -6,10 +6,10 @@
 // (Named "Editor" because the pure form logic lives in optionForm.ts, and Windows file names
 // ignore case.)
 import { useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { ExternalLink, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { nowInJerusalem } from '../../../domain/dates';
 import { accountDefaultCommission, feeCurrencyOf } from '../../../domain/fees';
 import type { OptionPosition } from '../../../domain/types';
@@ -69,9 +69,11 @@ export function OptionEditor() {
     (activeAccounts.length === 1 ? activeAccounts[0]!.id : null);
   const prefillStrategy = idParam(params.get('strategy'));
   const prefillSecurity = idParam(params.get('security'));
+  const now = nowInJerusalem();
   const initial = initialOptionForm(option ?? null, {
     accountId: prefillAccount,
-    today: nowInJerusalem().date,
+    today: now.date,
+    now: now.time,
     commission: typeof lastCommission.data === 'number' ? lastCommission.data : null,
     strategyId: prefillStrategy !== null && data.strategyMap.has(prefillStrategy) ? prefillStrategy : null,
     underlyingSecurityId: prefillSecurity !== null && data.securityMap.has(prefillSecurity) ? prefillSecurity : null,
@@ -236,30 +238,49 @@ function OptionEditorBody({ data, option, initial }: { data: AppData; option: Op
             </Field>
             <Field label={t('fields.underlyingSecurityId')} error={fieldError('underlyingSecurityId')}>
               {(p) => (
-                <SecurityPicker
-                  id={p.id}
-                  invalid={p['aria-invalid']}
-                  aria-describedby={p['aria-describedby']}
-                  securities={data.securities}
-                  value={f.underlyingSecurityId}
-                  onChange={(v) => set({ underlyingSecurityId: v })}
-                  autoFocus={!option && initial.underlyingSecurityId === null}
-                />
+                <>
+                  <SecurityPicker
+                    id={p.id}
+                    invalid={p['aria-invalid']}
+                    aria-describedby={p['aria-describedby']}
+                    securities={data.securities}
+                    value={f.underlyingSecurityId}
+                    onChange={(v) => set({ underlyingSecurityId: v })}
+                    autoFocus={!option && initial.underlyingSecurityId === null}
+                  />
+                  {underlying && (
+                    // A new tab, so nothing typed in this form is lost.
+                    <Link
+                      to={`/securities/${underlying.id}`}
+                      target="_blank"
+                      className="mt-1 inline-flex items-center gap-1 text-xs text-petrol-700 hover:underline"
+                      data-testid="option-open-underlying"
+                    >
+                      <ExternalLink className="size-3.5" aria-hidden />
+                      {t('openUnderlying', { name: underlying.name })}
+                    </Link>
+                  )}
+                </>
               )}
             </Field>
-            <Field label={t('fields.optionType')} error={fieldError('optionType')}>
+            <Field label={t('fields.action')} error={fieldError('optionType') ?? fieldError('side')}>
               {(p) => (
-                <Select {...p} value={f.optionType} onChange={(e) => set({ optionType: e.target.value as OptionFormState['optionType'] })} data-testid="option-type">
-                  <option value="CALL">{t('type.CALL')}</option>
-                  <option value="PUT">{t('type.PUT')}</option>
-                </Select>
-              )}
-            </Field>
-            <Field label={t('fields.side')} error={fieldError('side')}>
-              {(p) => (
-                <Select {...p} value={f.side} onChange={(e) => set({ side: e.target.value as OptionFormState['side'] })} data-testid="option-side">
-                  <option value="BUY">{t('side.BUY')}</option>
-                  <option value="SELL">{t('side.SELL')}</option>
+                <Select
+                  {...p}
+                  value={`${f.side}_${f.optionType}`}
+                  onChange={(e) => {
+                    const [side, optionType] = e.target.value.split('_') as [OptionFormState['side'], OptionFormState['optionType']];
+                    set({ side, optionType });
+                  }}
+                  data-testid="option-action"
+                >
+                  {(['CALL', 'PUT'] as const).flatMap((type) =>
+                    (['BUY', 'SELL'] as const).map((side) => (
+                      <option key={`${side}_${type}`} value={`${side}_${type}`}>
+                        {`${t(`side.${side}`)} ${t(`type.${type}`)}`}
+                      </option>
+                    )),
+                  )}
                 </Select>
               )}
             </Field>
@@ -341,7 +362,7 @@ function OptionEditorBody({ data, option, initial }: { data: AppData; option: Op
             <dt className="text-slate-500">{t('preview.name')}</dt>
             <dd data-testid="option-preview-name">{preview.name ? <Ltr className="font-medium">{preview.name}</Ltr> : t('preview.pending')}</dd>
             <dt className="text-slate-500">{t('preview.total')}</dt>
-            <dd data-testid="option-preview-total">{preview.total ? <Money value={preview.total} currency="USD" className="font-medium" /> : t('preview.pending')}</dd>
+            <dd data-testid="option-preview-total">{preview.total ? <Money value={preview.total} currency="USD" neutral className="font-medium" /> : t('preview.pending')}</dd>
             {f.closed && (
               <>
                 <dt className="text-slate-500">{t('preview.pl')}</dt>

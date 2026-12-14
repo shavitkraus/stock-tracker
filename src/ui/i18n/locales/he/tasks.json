@@ -38,11 +38,8 @@
   "delete": {
     "message": "למחוק את המשימה \"{{description}}\"? לא ניתן לבטל פעולה זו."
   },
-  "doneDialog": {
-    "title": "סימון משימה כבוצעה",
-    "question": "מה בוצע?",
-    "confirm": "בוצעה"
-  },
+  "doneNotice": "המשימה \"{{description}}\" בוצעה ונסגרה.",
+  "undo": "ביטול",
   "fields": {
     "securityId": "נייר ערך",
     "accountId": "חשבון",

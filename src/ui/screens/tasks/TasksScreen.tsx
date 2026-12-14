@@ -1,5 +1,5 @@
 // Tasks (משימות, spec §9.7): open tasks by due date, overdue in red and due today marked;
-// Edit, Mark done (asks what was done), Delete. Completed and cancelled tasks open in a popup.
+// Edit, Mark done (closes the task at once, with Undo), Delete. Completed and cancelled tasks open in a popup.
 import { CircleCheck, ListChecks, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,8 +13,8 @@ import { useSavedState, useUi } from '../../app/uiStore';
 import { DataTable, type Column } from '../../components/DataTable';
 import { Modal, useConfirm } from '../../components/Dialog';
 import { AccountChip, DateTimeCell, SecurityCell } from '../../components/display';
-import { AccountSelect, DateRangeFilter, SearchBox } from '../../components/filters';
-import { Alert, Button, Field, Input, Ltr, ScreenHeader, Textarea } from '../../components/ui';
+import { DateRangeFilter, SearchBox } from '../../components/filters';
+import { Alert, Button, Input, Ltr, ScreenHeader } from '../../components/ui';
 import { describeError } from '../../errors';
 import { formatDate } from '../../format';
 import {
@@ -74,9 +74,9 @@ export function TasksScreen() {
   const { run, error } = useWrite();
   const globalAccount = useUi((s) => s.accountFilter);
   const today = nowInJerusalem().date;
-  // A remembered filter wins; the account starts as the global account filter (spec §7.1).
+  // A remembered filter wins, except the account: that is always the one picked in the top bar.
   const [saved, setFilters] = useSavedState<Partial<OpenTaskFilters>>('ui.filters.tasks', {});
-  const filters = useMemo<OpenTaskFilters>(() => ({ ...defaultOpenTaskFilters(globalAccount), ...saved }), [saved, globalAccount]);
+  const filters = useMemo<OpenTaskFilters>(() => ({ ...defaultOpenTaskFilters(globalAccount), ...saved, account: globalAccount }), [saved, globalAccount]);
   const [keepId, setKeepId] = useState<number | null>(() => savedTask());
   const patch = (p: Partial<OpenTaskFilters>) => {
     rememberSavedTask(null);
@@ -84,7 +84,8 @@ export function TasksScreen() {
     setFilters((prev) => ({ ...prev, ...p }));
   };
   const [doneOpen, setDoneOpen] = useState(false);
-  const [completing, setCompleting] = useState<Task | null>(null);
+  /** The task just marked done, offered for Undo. */
+  const [done, setDone] = useState<Task | null>(null);
 
   const rows = useMemo(() => (data ? filterOpenTasks(data.tasks, filters, data.securityMap, keepId) : []), [data, filters, keepId]);
   const shared = useTaskColumns(data);
@@ -129,6 +130,22 @@ export function TasksScreen() {
     if (ok) await run((env) => deleteTask(env, k.id));
   }
 
+  async function complete(k: Task) {
+    const ok = await run(async (env) => {
+      await completeTask(env, k.id);
+      return true;
+    });
+    if (ok) setDone(k);
+  }
+
+  async function undo(k: Task) {
+    const ok = await run(async (env) => {
+      await reopenTask(env, k.id);
+      return true;
+    });
+    if (ok) setDone(null);
+  }
+
   return (
     <div className="flex flex-col gap-3">
       <ScreenHeader title={t('title')}>
@@ -144,12 +161,20 @@ export function TasksScreen() {
 
       {error !== null && <Alert>{describeError(error, t, names).message}</Alert>}
 
+      {done && (
+        <Alert kind="success">
+          <span className="flex flex-wrap items-center justify-between gap-2">
+            <span data-testid="task-done-notice">{t('doneNotice', { description: done.description })}</span>
+            <Button size="sm" onClick={() => void undo(done)} data-testid="task-done-undo">
+              <RotateCcw className="size-4" />
+              {t('undo')}
+            </Button>
+          </span>
+        </Alert>
+      )}
+
       <div className="flex flex-wrap items-end gap-2">
         <SearchBox value={filters.search} onChange={(search) => patch({ search })} placeholder={t('filter.search')} />
-        <label className="flex flex-col text-xs text-slate-600">
-          {t('filter.account')}
-          <AccountSelect accounts={data.accounts} value={filters.account} onChange={(account) => patch({ account })} className="w-48" />
-        </label>
         <Button
           variant="ghost"
           onClick={() => {
@@ -174,86 +199,14 @@ export function TasksScreen() {
         rowTitle={(k) => (dueState(k, today) === 'overdue' ? t('due.overdue') : undefined)}
         onRowDoubleClick={(k) => navigate(`/tasks/${k.id}`)}
         rowActions={(k) => [
-          { id: 'edit', label: t('action.edit'), icon: <Pencil className="size-4" />, onSelect: () => navigate(`/tasks/${k.id}`), testId: `task-edit-${k.id}`, primary: true },
-          { id: 'done', label: t('action.done'), icon: <CircleCheck className="size-4 text-gain" />, onSelect: () => setCompleting(k), testId: `task-done-${k.id}` },
+          { id: 'edit', label: t('action.edit'), icon: <Pencil className="size-4" />, onSelect: () => navigate(`/tasks/${k.id}`), testId: `task-edit-${k.id}` },
+          { id: 'done', label: t('action.done'), icon: <CircleCheck className="size-4 text-gain" />, onSelect: () => void complete(k), testId: `task-done-${k.id}`, primary: true },
           { id: 'delete', label: t('action.delete'), icon: <Trash2 className="size-4" />, onSelect: () => void remove(k), testId: `task-delete-${k.id}`, destructive: true },
         ]}
       />
 
-      {completing && <MarkDoneDialog task={completing} data={data} onClose={() => setCompleting(null)} />}
       {doneOpen && <CompletedTasks data={data} onClose={() => setDoneOpen(false)} />}
     </div>
-  );
-}
-
-/** "Mark done": asks what was done (required) and completes the task. */
-function MarkDoneDialog({ task, data, onClose }: { task: Task; data: AppData; onClose: () => void }) {
-  const { t } = useTranslation('tasks');
-  const { run, error, busy } = useWrite();
-  const [note, setNote] = useState('');
-  const [missing, setMissing] = useState(false);
-  const sec = data.securityMap.get(task.securityId);
-  const described = error ? describeError(error, t) : null;
-
-  async function submit() {
-    if (!note.trim()) {
-      setMissing(true);
-      return;
-    }
-    const ok = await run(async (env) => {
-      await completeTask(env, task.id, note);
-      return true;
-    });
-    if (ok) onClose();
-  }
-
-  return (
-    <Modal
-      open
-      onOpenChange={(open) => !open && onClose()}
-      title={t('doneDialog.title')}
-      footer={
-        <>
-          <Button onClick={onClose}>{t('common:action.cancel')}</Button>
-          <Button variant="primary" disabled={busy} onClick={() => void submit()} data-testid="task-done-confirm">
-            <CircleCheck className="size-4" />
-            {t('doneDialog.confirm')}
-          </Button>
-        </>
-      }
-    >
-      <form
-        className="flex flex-col gap-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submit();
-        }}
-      >
-        <div className="text-sm text-slate-700">
-          {sec && (
-            <div className="font-medium">
-              <Ltr>{sec.ticker}</Ltr> — {sec.name}
-            </div>
-          )}
-          <div className="whitespace-pre-line">{task.description}</div>
-        </div>
-        {described?.message && !described.fields.doneNote && <Alert>{described.message}</Alert>}
-        <Field label={t('doneDialog.question')} error={missing ? t('common:error.required') : described?.fields.doneNote}>
-          {(p) => (
-            <Textarea
-              {...p}
-              value={note}
-              autoFocus
-              onChange={(e) => {
-                setNote(e.target.value);
-                if (e.target.value.trim()) setMissing(false);
-              }}
-              data-testid="task-done-note"
-            />
-          )}
-        </Field>
-      </form>
-    </Modal>
   );
 }
 

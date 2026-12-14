@@ -9,6 +9,9 @@
   "resetFilters": "Reset filters",
   "deleteFailed": "Delete failed",
   "fxPair": "{{from}} → {{to}}",
+  "fxRateHint": "Conversion rate: shekels per dollar",
+  "balanceHelp": "The balance is the cash in the row's account after the action, in date order. Filters do not change it.",
+  "optionEvent": { "OPTION_OPEN": "Option opened", "OPTION_CLOSE": "Option closed", "OPTION_EXPIRE": "Option expired" },
   "col": {
     "date": "Date",
     "account": "Account",
@@ -21,6 +24,8 @@
     "commission": "Commission",
     "otherFee": "Other fee",
     "cashEffect": "Cash effect",
+    "balanceILS": "Balance ₪",
+    "balanceUSD": "Balance $",
     "order": "Order expiry / status",
     "notes": "Notes"
   },

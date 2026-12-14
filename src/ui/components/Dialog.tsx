@@ -19,7 +19,8 @@ export function Modal({
   title: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
-  wide?: boolean;
+  /** true: up to 64rem; "medium": up to 48rem; default 32rem. */
+  wide?: boolean | 'medium';
 }) {
   const { t } = useTranslation();
   return (
@@ -31,7 +32,7 @@ export function Modal({
             'fixed z-50 flex flex-col bg-white shadow-float focus:outline-none',
             'inset-0 sm:inset-auto sm:start-1/2 sm:top-1/2 sm:max-h-[90vh] sm:w-[calc(100vw-2rem)] sm:-translate-y-1/2 sm:rounded-lg',
             'sm:ltr:-translate-x-1/2 sm:rtl:translate-x-1/2',
-            wide ? 'sm:max-w-5xl' : 'sm:max-w-lg',
+            wide === 'medium' ? 'sm:max-w-3xl' : wide ? 'sm:max-w-5xl' : 'sm:max-w-lg',
           )}
           aria-describedby={undefined}
         >

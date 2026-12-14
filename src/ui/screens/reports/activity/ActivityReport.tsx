@@ -15,7 +15,7 @@ import { useAppData } from '../../../app/env';
 import { useSavedState, useUi } from '../../../app/uiStore';
 import { DataTable, type Column, type TotalsRow } from '../../../components/DataTable';
 import { AccountChip, CurrencySymbol, Money, Pct, PriceDisplay, Quantity, SecurityCell } from '../../../components/display';
-import { AccountSelect, DateRangeFilter, SearchBox } from '../../../components/filters';
+import { DateRangeFilter, SearchBox } from '../../../components/filters';
 import { Alert, Button, cx, Ltr } from '../../../components/ui';
 import type { ExportCell } from '../../../export/excel';
 import { formatDate, formatMoney, formatQuantity } from '../../../format';
@@ -37,14 +37,12 @@ export function ActivityReport() {
   const data = useAppData();
   const globalAccount = useUi((s) => s.accountFilter);
   const today = nowInJerusalem().date;
-  // Only what the owner changed is stored; the account falls back to the global filter and the
+  // Only what the owner changed is stored; the account is always the one picked in the top bar and the
   // date range to the rolling month (spec §7.1, §7.3), as on Stop Loss and Transactions.
   const [saved, setFilters] = useSavedState<Partial<ActivityFilters>>('ui.filters.reportActivity', {});
-  // A remembered account that was deleted falls back to the global filter.
-  const accountIds = useMemo(() => new Set(data?.accountMap.keys() ?? []), [data]);
   const filters = useMemo<ActivityFilters>(
-    () => resolveActivityFilters(saved, today, globalAccount, accountIds),
-    [saved, today, globalAccount, accountIds],
+    () => resolveActivityFilters(saved, today, globalAccount),
+    [saved, today, globalAccount],
   );
   const patch = (p: Partial<ActivityFilters>) => setFilters((prev) => ({ ...prev, ...p }));
   const allAccounts = filters.account === 'ALL';
@@ -113,16 +111,24 @@ export function ActivityReport() {
         id: 'date',
         header: t('col.date'),
         exportValue: (r) => actionOnly(r, (a) => ({ date: a.tx.tradeDate })),
-        cell: (r) => actionOnly(r, (a) => <Ltr className="tabular-nums">{formatDate(a.tx.tradeDate)}</Ltr>),
+        cell: (r) =>
+          actionOnly(r, (a) => (
+            <span className="inline-flex flex-col leading-tight">
+              <Ltr className="tabular-nums">{formatDate(a.tx.tradeDate)}</Ltr>
+              {a.tx.type === 'BUY' && a.tx.isOpening && <span className="text-xs text-slate-500">{t('opening')}</span>}
+            </span>
+          )),
       },
       {
+        // Export only (owner, 2026-12-14): on screen the sign of the amount says it.
         id: 'action',
         header: t('col.action'),
+        exportOnly: true,
         exportValue: (r) =>
           actionOnly(r, (a) =>
             a.unmatched.gt(0) ? `${actionLabel(a.tx)} · ${t('unmatched', { quantity: formatQuantity(a.unmatched) })}` : actionLabel(a.tx),
           ),
-        cell: (r) => actionOnly(r, (a) => <span className={a.tx.type === 'SELL' ? 'text-amber-800' : 'text-petrol-800'}>{actionLabel(a.tx)}</span>),
+        cell: () => null,
       },
       {
         id: 'quantity',
@@ -141,48 +147,20 @@ export function ActivityReport() {
         cell: (r) => actionOnly(r, (a) => <PriceDisplay price={a.tx.price} unit={a.security.currency} />),
       },
       {
-        // One column for both directions (owner, 2026-12-08): a buy is money out (−, red), a sale
-        // money in (+, blue). The summary row shows both totals. The export keeps the two columns.
-        id: 'flow',
-        header: `${t('col.bought')} / ${t('col.sold')}`,
+        // One signed amount (owner, 2026-12-14): a buy is money out (−, red), a sale money in (+, blue);
+        // the summary and the grand total are the net of both.
+        id: 'amount',
+        header: t('col.amount'),
         align: 'end',
-        noExport: true,
-        sortValue: (r) => (r.kind === 'summary' ? null : (r.tx.type === 'BUY' ? -1 : 1) * r.amount.toNumber()),
-        cell: (r) =>
-          r.kind === 'summary' ? (
-            <span className="inline-flex flex-col items-end leading-tight">
-              {!r.bought.isZero() && <SignedFlow value={r.bought} sign="-" currency={cur(r)} />}
-              {!r.sold.isZero() && <SignedFlow value={r.sold} sign="+" currency={cur(r)} />}
-            </span>
-          ) : (
-            <SignedFlow value={r.amount} sign={r.tx.type === 'BUY' ? '-' : '+'} currency={cur(r)} />
-          ),
-      },
-      {
-        id: 'bought',
-        header: t('col.bought'),
-        exportOnly: true,
-        compact: 'hide',
-        align: 'end',
-        exportValue: (r) => (r.kind === 'summary' ? moneyCell(r.bought) : r.tx.type === 'BUY' ? moneyCell(r.amount) : null),
+        sortValue: (r) => (r.kind === 'summary' ? null : flowOf(r).toNumber()),
+        exportValue: (r) => moneyCell(flowOf(r)),
         exportFormat: MONEY_FMT,
-        cell: (r) =>
-          r.kind === 'summary' ? <Money value={r.bought} currency={cur(r)} /> : r.tx.type === 'BUY' ? <Money value={r.amount} currency={cur(r)} /> : null,
-      },
-      {
-        id: 'sold',
-        header: t('col.sold'),
-        exportOnly: true,
-        compact: 'hide',
-        align: 'end',
-        exportValue: (r) => (r.kind === 'summary' ? moneyCell(r.sold) : r.tx.type === 'SELL' ? moneyCell(r.amount) : null),
-        exportFormat: MONEY_FMT,
-        cell: (r) =>
-          r.kind === 'summary' ? <Money value={r.sold} currency={cur(r)} /> : r.tx.type === 'SELL' ? <Money value={r.amount} currency={cur(r)} /> : null,
+        cell: (r) => <SignedFlow value={flowOf(r)} currency={cur(r)} />,
       },
       {
         id: 'fees',
         header: t('col.fees'),
+        hideBelow: 900,
         align: 'end',
         exportValue: (r) => (r.fees.isZero() ? null : moneyCell(r.fees)),
         exportFormat: MONEY_FMT,
@@ -308,8 +286,7 @@ export function ActivityReport() {
           cells: {
             ticker: <span title={g.unpricedCount > 0 ? t('unpricedHint', { count: g.unpricedCount }) : undefined}>{label}</span>,
             currency: t(`common:currency.${g.currency}`),
-            bought: m(g.bought),
-            sold: m(g.sold),
+            amount: <SignedFlow value={g.sold.minus(g.bought)} currency={g.currency} />,
             fees: g.fees.isZero() ? null : m(g.fees),
             unrealised: m(g.unrealised),
             realised: m(g.realised),
@@ -318,8 +295,7 @@ export function ActivityReport() {
           exportCells: {
             ticker: label,
             currency: t(`common:currency.${g.currency}`),
-            bought: moneyCell(g.bought),
-            sold: moneyCell(g.sold),
+            amount: moneyCell(g.sold.minus(g.bought)),
             fees: g.fees.isZero() ? null : moneyCell(g.fees),
             unrealised: moneyCell(g.unrealised),
             realised: moneyCell(g.realised),
@@ -344,10 +320,6 @@ export function ActivityReport() {
           <span aria-hidden="true">{t('security')}</span>
           <SearchBox value={filters.search} onChange={(search) => patch({ search })} placeholder={t('searchPlaceholder')} />
         </div>
-        <label className="flex w-full flex-col text-xs text-slate-600 sm:w-auto">
-          {t('common:filter.account')}
-          <AccountSelect accounts={data.accounts} value={filters.account} onChange={(account) => patch({ account })} className="w-full sm:w-48" />
-        </label>
         <DateRangeFilter value={filters.range} onChange={(range) => patch({ range })} />
         <Button variant="ghost" onClick={() => setFilters({})} data-testid="ra-filter-reset">
           {t('resetFilters')}
@@ -382,11 +354,15 @@ export function ActivityReport() {
   );
 }
 
-/** A buy or sale amount with its direction: − in red for money out, + in blue for money in. */
-function SignedFlow({ value, sign, currency }: { value: Decimal; sign: '-' | '+'; currency: Currency }) {
+/** Money that moved: − for a buy, + for a sale; net of both on a summary row. */
+const flowOf = (r: Row): Decimal => (r.kind === 'summary' ? r.sold.minus(r.bought) : r.tx.type === 'BUY' ? r.amount.negated() : r.amount);
+
+/** A signed amount: − in red for money out, + in blue for money in. */
+function SignedFlow({ value, currency }: { value: Decimal; currency: Currency }) {
+  const out = value.lt(0);
   return (
-    <Ltr className={cx('tabular-nums', sign === '-' ? 'text-loss' : 'text-blue-700')}>
-      {sign === '-' ? '−' : '+'}
+    <Ltr className={cx('tabular-nums', value.isZero() ? undefined : out ? 'text-loss' : 'text-blue-700')}>
+      {value.isZero() ? '' : out ? '−' : '+'}
       {formatMoney(value.abs(), currency)}
     </Ltr>
   );

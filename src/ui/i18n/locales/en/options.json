@@ -7,16 +7,17 @@
   "col": {
     "name": "Instrument",
     "account": "Account",
-    "type": "Type",
-    "side": "Side",
+    "action": "Action",
     "quantity": "Position",
     "openDate": "Open date",
     "openPrice": "Average price",
     "total": "Cost basis",
+    "cash": "Cash effect",
     "last": "Last",
     "changePct": "Change %",
     "marketValue": "Market value",
     "dailyPl": "Daily P&L",
+    "profit": "P/L",
     "unrealisedPl": "Unrealised P/L",
     "prevPrice": "Previous price",
     "lastPriceAt": "Price updated",
@@ -37,16 +38,17 @@
   "state": { "OPEN": "Open", "OPEN_PAST_EXPIRY": "Open – past expiry", "CLOSED": "Closed", "EXPIRED": "Expired" },
   "expiryFailed": "Closing expired options automatically failed. It is retried every minute; if this message stays, reload the app.",
   "pastExpiryOpen": "Expiry has passed; it will be closed at 0 automatically",
+  "unrealisedShort": "unrealised",
+  "realisedShort": "realised",
+  "openUnderlying": "Open the underlying: {{name}}",
   "filter": {
     "expiry": "Expiry date",
     "underlying": "Underlying",
     "underlyingPlaceholder": "Name or ticker",
-    "type": "Type",
-    "side": "Side",
+    "action": "Action",
     "state": "State",
     "all": "All",
-    "expired": "Expired",
-    "notExpired": "Not expired",
+    "states": { "OPEN": "Open", "CLOSED": "Closed", "EXPIRED": "Expired", "ALL": "All" },
     "reset": "Reset filters"
   },
   "totalsLabel": "Total (USD)",
@@ -101,6 +103,7 @@
   },
   "fields": {
     "accountId": "Account",
+    "action": "Action",
     "optionType": "Option type",
     "side": "Side",
     "underlyingSecurityId": "Underlying",
@@ -123,7 +126,7 @@
     "name": "Strategy name"
   },
   "hint": {
-    "quantity": "Type the number of contracts; the sign follows the side.",
+    "quantity": "Type the number of contracts; the sign follows the action.",
     "signed": "Recorded as:",
     "price": "One contract = 100 units. Money is always USD.",
     "lastPrice": "Entered by hand; a new price moves the current one to \"previous\" for the daily change.",
@@ -157,6 +160,10 @@
       "pl": "Realised P/L"
     },
     "fields": {
+      "direction": "Direction",
+      "directionNone": "None",
+      "summary": "Short explanation",
+      "execution": "Execution notes",
       "name": "Name",
       "notes": "Notes"
     },
@@ -171,6 +178,8 @@
     "deleted_one": "Strategy deleted; one option was unlinked.",
     "deleted_other": "Strategy deleted; {{count}} options were unlinked.",
     "detail": {
+      "noDetails": "This strategy has no details yet. Edit it to add them.",
+      "openPage": "Options and notes",
       "options": "Options in this strategy",
       "premium": "Total premium",
       "pl": "Total realised P/L",
@@ -191,6 +200,7 @@
       "hiddenNote": "This strategy is hidden: it is not in the strategies list or in the option form's list."
     },
     "list": {
+      "noSummary": "No explanation",
       "custom": "My strategies",
       "customEmpty": "You have no strategies of your own yet.",
       "show": "Show",
@@ -216,6 +226,16 @@
       "linkedNotice": "These strategies of yours were matched to built-in ones (same name), with their notes and options:",
       "linkedDismiss": "Got it",
       "builtInLink": "Open the built-in strategy"
+    },
+    "legs": {
+      "add": "Add leg",
+      "empty": "No legs yet. For example: buy 2 CALL and sell 1 PUT.",
+      "note": "Leg note",
+      "quantityAria": "Quantity of leg {{n}}",
+      "actionAria": "Action of leg {{n}}",
+      "noteAria": "Note of leg {{n}}",
+      "removeAria": "Remove leg {{n}}",
+      "quantityError": "The quantity must be a whole number above 0"
     },
     "example": {
       "title": "Worked example",

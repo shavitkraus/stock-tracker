@@ -10,19 +10,21 @@
 //   after the to-date, consumed) — FIFO consumes in date order, so this is exact;
 // - a sell without a matching lot is shown when its sell date is in range;
 // - a buy line is shown only when at least one of its pairs or its open remainder is shown.
+// - the status filter then drops the open remainders ("closed") or everything else ("open").
 // FIFO always runs over the full history; the filters only choose what is shown.
 import { sortChrono } from '../../../../domain/chrono';
 import { fifoMatch, type FifoMatch } from '../../../../domain/fifo';
 import { pairTotal } from '../../../../domain/fx';
 import { dec, moneyCurrencyOf, toMoney, ZERO, type Decimal } from '../../../../domain/money';
-import type { AccountFilter, Currency, Security, Tx } from '../../../../domain/types';
+import type { Currency, Security, Tx } from '../../../../domain/types';
 import { resolveRange } from '../../../components/filters';
 
 export type GroupOrder = 'account' | 'security';
+/** closed = without the units still held; open = only them (owner, 2026-12-14). */
+export const PAIRS_STATUSES = ['all', 'closed', 'open'] as const;
+export type PairsStatus = (typeof PAIRS_STATUSES)[number];
 
 export interface PairsFilters {
-  /** Accounts picked on this screen; empty = follow the global account filter. */
-  accounts: number[];
   /** Securities picked; empty = all. */
   securityIds: number[];
   /** Matched against ticker or name. */
@@ -31,15 +33,16 @@ export interface PairsFilters {
   to: string | null;
   /** Default: account, security, date (spec). */
   order: GroupOrder;
+  status: PairsStatus;
 }
 
 export const defaultPairsFilters = (range: { from: string | null; to: string | null }): PairsFilters => ({
-  accounts: [],
   securityIds: [],
   ticker: '',
   from: range.from,
   to: range.to,
   order: 'account',
+  status: 'all',
 });
 
 type SecurityLike = Pick<Security, 'id' | 'name' | 'ticker' | 'currency' | 'currentPrice'>;
@@ -50,12 +53,17 @@ export interface PairsTotals {
   quantity: Decimal;
   cost: Decimal;
   proceeds: Decimal;
+  /** Realised: proceeds − cost. */
   profitLoss: Decimal;
   buyFees: Decimal;
   sellFees: Decimal;
-  netProfitLoss: Decimal;
-  /** Open remainders: cost basis and P/L against the current price (null part when no price). */
+  /** Open remainders: units, cost, buy fees, value and P/L at the current price. */
+  openQuantity: Decimal;
   openCost: Decimal;
+  openBuyFees: Decimal;
+  /** Cost of the open units that have a current price: the base of their P/L %. */
+  pricedOpenCost: Decimal;
+  marketValue: Decimal;
   unrealised: Decimal;
 }
 
@@ -66,14 +74,22 @@ export const zeroTotals = (): PairsTotals => ({
   profitLoss: ZERO,
   buyFees: ZERO,
   sellFees: ZERO,
-  netProfitLoss: ZERO,
+  openQuantity: ZERO,
   openCost: ZERO,
+  openBuyFees: ZERO,
+  pricedOpenCost: ZERO,
+  marketValue: ZERO,
   unrealised: ZERO,
 });
 
-/** Realised P/L % of a total: P/L ÷ cost × 100; null when there is no cost. */
-export const totalsPct = (t: Pick<PairsTotals, 'profitLoss' | 'cost'>): Decimal | null =>
-  t.cost.gt(0) ? t.profitLoss.div(t.cost).times(100) : null;
+/** The one P/L of a total: realised for units sold, unrealised for units still held. */
+export const totalsPl = (t: Pick<PairsTotals, 'profitLoss' | 'unrealised'>): Decimal => t.profitLoss.plus(t.unrealised);
+
+/** That P/L ÷ the cost it was made on × 100; null when there is no cost. */
+export const totalsPct = (t: PairsTotals): Decimal | null => {
+  const cost = t.cost.plus(t.pricedOpenCost);
+  return cost.gt(0) ? totalsPl(t).div(cost).times(100) : null;
+};
 
 export interface OpenRemainder {
   quantity: Decimal;
@@ -149,15 +165,6 @@ export interface PairsReport<S extends SecurityLike> {
   converted: ConvertedTotals[];
 }
 
-/** Accounts the report covers: the screen's own pick, else the global filter ("All" = active). */
-export function pairsScope(accounts: readonly AccountLike[], picked: readonly number[], global: AccountFilter): Set<number> {
-  const known = new Set(accounts.map((a) => a.id));
-  const chosen = picked.filter((id) => known.has(id));
-  if (chosen.length > 0) return new Set(chosen);
-  if (global === 'ALL') return new Set(accounts.filter((a) => a.isActive).map((a) => a.id));
-  return new Set(known.has(global) ? [global] : []);
-}
-
 const inRange = (d: string, from: string | null, to: string | null) => (from === null || d >= from) && (to === null || d <= to);
 
 const collator = new Intl.Collator(['he', 'en'], { numeric: true, sensitivity: 'base' });
@@ -171,12 +178,19 @@ function addMatch(t: PairsTotals, m: FifoMatch): PairsTotals {
     profitLoss: t.profitLoss.plus(m.profitLoss),
     buyFees: t.buyFees.plus(m.buyFees),
     sellFees: t.sellFees.plus(m.sellFees),
-    netProfitLoss: t.netProfitLoss.plus(m.netProfitLoss),
   };
 }
 
 function addOpen(t: PairsTotals, o: OpenRemainder): PairsTotals {
-  return { ...t, openCost: t.openCost.plus(o.cost), unrealised: t.unrealised.plus(o.unrealised ?? ZERO) };
+  return {
+    ...t,
+    openQuantity: t.openQuantity.plus(o.quantity),
+    openCost: t.openCost.plus(o.cost),
+    openBuyFees: t.openBuyFees.plus(o.buyFees),
+    pricedOpenCost: t.pricedOpenCost.plus(o.marketValue === null ? ZERO : o.cost),
+    marketValue: t.marketValue.plus(o.marketValue ?? ZERO),
+    unrealised: t.unrealised.plus(o.unrealised ?? ZERO),
+  };
 }
 
 export function sumTotals(a: PairsTotals, b: PairsTotals): PairsTotals {
@@ -196,14 +210,14 @@ export function pairsReport<S extends SecurityLike>(input: {
   securities: ReadonlyMap<number, S>;
   accounts: ReadonlyMap<number, AccountLike>;
   scope: ReadonlySet<number>;
-  filters: Pick<PairsFilters, 'securityIds' | 'ticker' | 'from' | 'to' | 'order'>;
+  filters: PairsFilters;
   /** ILS per USD; null when unknown (grand total per currency only). */
   rate: Decimal | number | null;
   /** Today in Israel, for a saved "today" marker; defaults to the real today. */
   today?: string;
 }): PairsReport<S> {
   const { securities, accounts, scope, filters, rate } = input;
-  // A saved security that no longer exists is ignored (as accounts are in pairsScope).
+  // A saved security that no longer exists is ignored .
   const picked = new Set(filters.securityIds.filter((id) => securities.has(id)));
   const q = filters.ticker.trim().toLowerCase();
   const securityOk = (id: number | null): boolean => {
@@ -253,14 +267,17 @@ export function pairsReport<S extends SecurityLike>(input: {
 
   // Quantity of each lot consumed by sells after the to-date: still open at the end of the period.
   const laterSold = new Map<number, Decimal>();
+  const showSold = filters.status !== 'open';
+  const showOpen = filters.status !== 'closed';
   for (const m of fifo.matches) {
-    if (inRange(m.sellDate, from, to)) blocks.get(m.buyTxId)!.sells.push(m);
-    else if (to !== null && m.sellDate > to) laterSold.set(m.buyTxId, (laterSold.get(m.buyTxId) ?? ZERO).plus(m.quantity));
+    if (inRange(m.sellDate, from, to)) {
+      if (showSold) blocks.get(m.buyTxId)!.sells.push(m);
+    } else if (to !== null && m.sellDate > to) laterSold.set(m.buyTxId, (laterSold.get(m.buyTxId) ?? ZERO).plus(m.quantity));
   }
   const remainingNow = new Map(fifo.openLots.map((l) => [l.buyTxId, l.remaining]));
 
   for (const block of blocks.values()) {
-    if (to !== null && block.buyDate > to) continue;
+    if (!showOpen || (to !== null && block.buyDate > to)) continue;
     const qty = (remainingNow.get(block.buyTxId) ?? ZERO).plus(laterSold.get(block.buyTxId) ?? ZERO);
     if (qty.lte(0)) continue;
     const tx = txById.get(block.buyTxId)!;
@@ -291,7 +308,7 @@ export function pairsReport<S extends SecurityLike>(input: {
 
   for (const u of fifo.unmatchedSells) {
     const tx = txById.get(u.txId)!;
-    if (!inRange(tx.tradeDate, from, to)) continue;
+    if (!showSold || !inRange(tx.tradeDate, from, to)) continue;
     const unit = securities.get(tx.securityId!)!.currency;
     groupOf(tx.accountId, tx.securityId!).unmatched.push({
       txId: tx.id,
@@ -323,7 +340,7 @@ export function pairsReport<S extends SecurityLike>(input: {
       const out = zeroTotals();
       for (const k of Object.keys(out) as (keyof PairsTotals)[]) {
         // Quantities are units, not money: they are never converted (nor shown on these lines).
-        if (k !== 'quantity') out[k] = pairTotal({ ILS: ils[k], USD: usd[k] }, c, rate);
+        if (k !== 'quantity' && k !== 'openQuantity') out[k] = pairTotal({ ILS: ils[k], USD: usd[k] }, c, rate);
       }
       converted.push({ currency: c, totals: out });
     }
@@ -351,31 +368,23 @@ export const roundTotals = (t: PairsTotals): PairsTotals => mapTotals(t, (d) => 
 // ---------------------------------------------------------------------------------------------
 // Columns: the on-screen order is the owner's (drag and drop, persisted); the export follows it.
 
-export const PAIRS_COLUMNS = [
-  'kind',
-  'account',
-  'security',
-  'date',
-  'quantity',
-  'price',
-  'currency',
-  'cost',
-  'openCost',
-  'proceeds',
-  'profitLoss',
-  'profitLossPct',
-  'buyFees',
-  'sellFees',
-  'netProfitLoss',
-  'unrealised',
-] as const;
-export type PairsColumnId = (typeof PAIRS_COLUMNS)[number];
+// Account, security and currency are in the group's heading (and the money signs), so on screen they
+// have no column; the export starts with them.
 
-/** A stored order made valid: unknown ids dropped, duplicates removed, missing ids appended. */
+export const PAIRS_COLUMNS = ['kind', 'date', 'quantity', 'price', 'buyTotal', 'sellTotal', 'fees', 'profitLoss', 'profitLossPct'] as const;
+export type PairsColumnId = (typeof PAIRS_COLUMNS)[number];
+export const PAIRS_EXPORT_ONLY = ['account', 'security', 'currency'] as const;
+export type PairsExportColumnId = PairsColumnId | (typeof PAIRS_EXPORT_ONLY)[number];
+
+/**
+ * A stored order made valid: unknown ids dropped, duplicates removed, missing ids appended. An
+ * order stored before the columns were merged (it has "cost") is dropped as a whole.
+ */
 export function normaliseColumnOrder(saved: unknown): PairsColumnId[] {
   const known = new Set<string>(PAIRS_COLUMNS);
   const out: PairsColumnId[] = [];
-  if (Array.isArray(saved)) for (const id of saved) if (typeof id === 'string' && known.has(id) && !out.includes(id as PairsColumnId)) out.push(id as PairsColumnId);
+  if (Array.isArray(saved) && !saved.includes('cost'))
+    for (const id of saved) if (typeof id === 'string' && known.has(id) && !out.includes(id as PairsColumnId)) out.push(id as PairsColumnId);
   for (const id of PAIRS_COLUMNS) if (!out.includes(id)) out.push(id);
   return out;
 }
@@ -394,9 +403,10 @@ export function moveColumn(order: readonly PairsColumnId[], active: PairsColumnI
 // ---------------------------------------------------------------------------------------------
 // Flat lines: one list in display order, shared by the table and the Excel export.
 
-// Cost columns: "cost" holds only the cost of units SOLD (sell lines, subtotals, totals), so it
-// adds up and realised P/L % = P/L ÷ cost; "openCost" holds the cost of units still open. The buy
-// line shows quantity × price but no cost of its own, so neither column counts a lot twice.
+// Every column adds up to the subtotal (owner, 2026-12-14): the buy line holds the total and the
+// fees of buying the units shown under it; a sale holds its proceeds and fees, an open remainder
+// its current value; and each of those has one P/L, realised when sold and unrealised when open.
+// P/L = sell total − buy total, before fees. A sale without a buy is listed but not summed.
 export type LineKind = 'buy' | 'sell' | 'open' | 'unmatched' | 'subtotal' | 'securityTotal' | 'total' | 'converted';
 
 export interface PairsLine {
@@ -409,20 +419,21 @@ export interface PairsLine {
   securityId: number | null;
   date: string | null;
   quantity: Decimal | null;
+  /** Buy line: the whole lot, when part of it is not shown (sold outside the dates, or filtered out). */
+  lotQuantity?: Decimal;
   /** Quote-unit price with its unit, shown in money. */
   price: number | null;
+  /** Sale or current price against the buy price: 1 above, −1 below, 0 equal; null when not comparable. */
+  priceVsBuy: -1 | 0 | 1 | null;
   currency: Currency | null;
-  /** Cost of the units sold. */
-  cost: Decimal | null;
-  /** Cost of the units still open. */
-  openCost: Decimal | null;
-  proceeds: Decimal | null;
+  buyTotal: Decimal | null;
+  /** Proceeds of a sale; current value of open units. */
+  sellTotal: Decimal | null;
+  fees: Decimal | null;
   profitLoss: Decimal | null;
   profitLossPct: Decimal | null;
-  buyFees: Decimal | null;
-  sellFees: Decimal | null;
-  netProfitLoss: Decimal | null;
-  unrealised: Decimal | null;
+  /** Totals: some open units have no current price, so their value is missing from sellTotal and the P/L. */
+  unpriced?: boolean;
   /** Opening-balance buy (history before the app). */
   isOpening?: boolean;
   /** Under a buy line (sell, open): Excel outline level 1. */
@@ -438,33 +449,27 @@ const blank = (kind: LineKind): PairsLine => ({
   date: null,
   quantity: null,
   price: null,
+  priceVsBuy: null,
   currency: null,
-  cost: null,
-  openCost: null,
-  proceeds: null,
+  buyTotal: null,
+  sellTotal: null,
+  fees: null,
   profitLoss: null,
   profitLossPct: null,
-  buyFees: null,
-  sellFees: null,
-  netProfitLoss: null,
-  unrealised: null,
 });
 
 function totalsLine(kind: LineKind, currency: Currency, t: PairsTotals): PairsLine {
   return {
     ...blank(kind),
     currency,
-    // Units sold; summed only within one security.
-    quantity: kind === 'subtotal' || kind === 'securityTotal' ? t.quantity : null,
-    cost: t.cost,
-    openCost: t.openCost,
-    proceeds: t.proceeds,
-    profitLoss: t.profitLoss,
+    // Units bought and shown; summed only within one security.
+    quantity: kind === 'subtotal' || kind === 'securityTotal' ? t.quantity.plus(t.openQuantity) : null,
+    buyTotal: t.cost.plus(t.openCost),
+    sellTotal: t.proceeds.plus(t.marketValue),
+    fees: t.buyFees.plus(t.sellFees).plus(t.openBuyFees),
+    profitLoss: totalsPl(t),
     profitLossPct: totalsPct(t),
-    buyFees: t.buyFees,
-    sellFees: t.sellFees,
-    netProfitLoss: t.netProfitLoss,
-    unrealised: t.unrealised,
+    unpriced: t.openCost.gt(t.pricedOpenCost),
   };
 }
 
@@ -476,13 +481,19 @@ export function pairsLines<S extends SecurityLike>(report: PairsReport<S>): Pair
     const base = { groupKey: g.key, accountId: g.accountId, securityId: g.security.id, currency: g.moneyCurrency };
     for (const b of g.blocks) {
       const bi = blockIndex++;
+      const sumOf = (f: (m: FifoMatch) => Decimal, open: Decimal | undefined) => b.sells.reduce((a, m) => a.plus(f(m)), open ?? ZERO);
+      const shown = sumOf((m) => m.quantity, b.open?.quantity);
+      const versusBuy = (price: number | null) => (price === null ? null : (Math.sign(price - b.buyPrice) as -1 | 0 | 1));
       out.push({
         ...blank('buy'),
         ...base,
         blockIndex: bi,
         date: b.buyDate,
-        quantity: b.buyQuantity,
+        quantity: shown,
+        lotQuantity: shown.lt(b.buyQuantity) ? b.buyQuantity : undefined,
         price: b.buyPrice,
+        buyTotal: sumOf((m) => m.cost, b.open?.cost),
+        fees: sumOf((m) => m.buyFees, b.open?.buyFees),
         isOpening: b.isOpening,
       });
       for (const m of b.sells)
@@ -494,13 +505,11 @@ export function pairsLines<S extends SecurityLike>(report: PairsReport<S>): Pair
           date: m.sellDate,
           quantity: m.quantity,
           price: m.sellPrice,
-          cost: m.cost,
-          proceeds: m.proceeds,
+          priceVsBuy: versusBuy(m.sellPrice),
+          sellTotal: m.proceeds,
+          fees: m.sellFees,
           profitLoss: m.profitLoss,
           profitLossPct: m.profitLossPct,
-          buyFees: m.buyFees,
-          sellFees: m.sellFees,
-          netProfitLoss: m.netProfitLoss,
         });
       if (b.open)
         out.push({
@@ -511,13 +520,14 @@ export function pairsLines<S extends SecurityLike>(report: PairsReport<S>): Pair
           quantity: b.open.quantity,
           // The current price: open units are valued at it (§8.7).
           price: b.open.currentPrice,
-          openCost: b.open.cost,
-          // Fees of open units are realised only on sale, so the fee columns add up to the subtotal.
-          unrealised: b.open.unrealised,
+          priceVsBuy: versusBuy(b.open.currentPrice),
+          sellTotal: b.open.marketValue,
+          profitLoss: b.open.unrealised,
+          profitLossPct: b.open.unrealisedPct,
         });
     }
     for (const u of g.unmatched)
-      out.push({ ...blank('unmatched'), ...base, date: u.date, quantity: u.quantity, price: u.price, proceeds: u.proceeds });
+      out.push({ ...blank('unmatched'), ...base, date: u.date, quantity: u.quantity, price: u.price, sellTotal: u.proceeds });
     out.push({ ...totalsLine('subtotal', g.moneyCurrency, g.subtotal), groupKey: g.key, accountId: g.accountId, securityId: g.security.id });
     // Security-first order: the security's combined subtotal after its last account group.
     const st = report.securityTotals.get(g.security.id);

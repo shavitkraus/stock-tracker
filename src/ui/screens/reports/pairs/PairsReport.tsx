@@ -17,10 +17,10 @@ import {
   type DragEndEvent,
 } from '@dnd-kit/core';
 import { horizontalListSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
-import { ChevronDown, CornerDownLeft, CornerDownRight, FileSpreadsheet, GripVertical, X } from 'lucide-react';
+import { CornerDownLeft, CornerDownRight, FileSpreadsheet, GripVertical, X } from 'lucide-react';
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Decimal } from '../../../../domain/money';
+import { accountsInScope } from '../../../../domain/portfolio';
 import type { AppData } from '../../../../services/appData';
 import { useAppData } from '../../../app/env';
 import { useSavedState, useUi } from '../../../app/uiStore';
@@ -28,7 +28,7 @@ import { AccountChip, Money, Pct, PriceDisplay, Quantity, securityLabel } from '
 import { DateRangeFilter, defaultDateRange, SearchBox } from '../../../components/filters';
 import { Pager } from '../../../components/Pager';
 import { SecurityPicker } from '../../../components/SecurityPicker';
-import { Alert, Button, Checkbox, cx, Ltr, Select } from '../../../components/ui';
+import { Alert, Button, cx, Ltr, Select } from '../../../components/ui';
 import { downloadWorkbook } from '../../../export/excel';
 import { RateDisplay } from '../../../components/RateDisplay';
 import { formatDate, formatRate } from '../../../format';
@@ -38,25 +38,19 @@ import {
   moveColumn,
   normaliseColumnOrder,
   PAIRS_COLUMNS,
+  PAIRS_EXPORT_ONLY,
+  PAIRS_STATUSES,
   pairsLines,
   pairsReport,
-  pairsScope,
   type GroupOrder,
   type PairsColumnId,
+  type PairsExportColumnId,
   type PairsFilters,
   type PairsLine,
+  type PairsStatus,
 } from './pairsRows';
 
-const NUMERIC: ReadonlySet<PairsColumnId> = new Set(['quantity', 'price', 'cost', 'openCost', 'proceeds', 'profitLoss', 'profitLossPct', 'buyFees', 'sellFees', 'netProfitLoss', 'unrealised']);
-
-/** P/L: pine with + and an arrow when positive, brick with a minus when negative. */
-function PlMoney({ value, currency }: { value: Decimal | null; currency: PairsLine['currency'] }) {
-  return <Money value={value} currency={currency} change />;
-}
-
-function PlPct({ value }: { value: Decimal | null }) {
-  return <Pct value={value} change />;
-}
+const NUMERIC: ReadonlySet<PairsColumnId> = new Set(['quantity', 'price', 'buyTotal', 'sellTotal', 'fees', 'profitLoss', 'profitLossPct']);
 
 export function PairsReport() {
   const { t, i18n } = useTranslation('reportPairs');
@@ -83,13 +77,13 @@ export function PairsReport() {
       transactions: data.transactions,
       securities: data.securityMap,
       accounts: data.accountMap,
-      scope: pairsScope(data.accounts, filters.accounts, globalAccount),
+      scope: accountsInScope(data.accounts, globalAccount),
       filters,
       rate: data.rate?.rate ?? null,
     });
   }, [data, filters, globalAccount]);
 
-  const headers = useMemo(() => Object.fromEntries(PAIRS_COLUMNS.map((c) => [c, t(`col.${c}`)])) as Record<PairsColumnId, string>, [t]);
+  const headers = useMemo(() => Object.fromEntries([...PAIRS_EXPORT_ONLY, ...PAIRS_COLUMNS].map((c) => [c, t(`col.${c}`)])) as Record<PairsExportColumnId, string>, [t]);
 
   if (!data || !report) return <p>{t('common:common.loading')}</p>;
 
@@ -97,6 +91,7 @@ export function PairsReport() {
   const current = Math.min(page, pages - 1);
   const bodyLines = pairsLines({ ...report, groups: report.groups.slice(current * pageSize, (current + 1) * pageSize), byCurrency: [], converted: [] });
   const totalLines = pairsLines({ ...report, groups: [] });
+  const hasUnpriced = totalLines.some((l) => l.unpriced);
   const hasUnmatched = report.groups.some((g) => g.unmatched.length > 0);
   const currencyName = (c: string) => t(`common:currency.${c}`);
   const kindText = (l: PairsLine): string => {
@@ -166,19 +161,19 @@ export function PairsReport() {
           <td
             key={col}
             className={cx(
-              'px-3 whitespace-nowrap',
+              'px-2 whitespace-nowrap',
               align(col),
               ci === 0 && stickyCell,
               inBlock
                 ? cx(
                     // The block's frame: top on the buy line, bottom on its last line, sides on the outer cells.
-                    'border-slate-400 py-1.5',
-                    l.kind === 'buy' && 'border-t-2 pt-2',
-                    lastInBlock && 'border-b-2 pb-2',
+                    'border-slate-400 py-1',
+                    l.kind === 'buy' && 'border-t-2',
+                    lastInBlock && 'border-b-2',
                     ci === 0 && 'border-s-2',
                     ci === order.length - 1 && 'border-e-2',
                   )
-                : cx('py-2', (l.kind === 'subtotal' || l.kind === 'securityTotal') && 'border-t border-b-2 border-slate-300'),
+                : cx('py-1.5', (l.kind === 'subtotal' || l.kind === 'securityTotal') && 'border-t border-b-2 border-slate-300'),
             )}
           >
             {cellFor(l, col)}
@@ -193,6 +188,7 @@ export function PairsReport() {
       <PairsFiltersBar data={data} filters={filters} patch={patch} reset={() => setSaved({})} />
 
       {hasUnmatched && <Alert kind="warning">{t('unmatchedNote')}</Alert>}
+      {hasUnpriced && <Alert kind="warning">{t('unpricedNote')}</Alert>}
       {!data.rate && report.byCurrency.length > 0 && <Alert kind="info">{t('rateMissing')}</Alert>}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -244,7 +240,7 @@ export function PairsReport() {
                 <tbody key={s.key} data-testid={h ? 'pairs-group' : 'pairs-security-total'}>
                   {h && (
                     <tr className="bg-slate-100">
-                      <th scope="rowgroup" colSpan={order.length} className="border-t-2 border-slate-400 px-3 pt-4 pb-2 text-start font-semibold text-slate-800">
+                      <th scope="rowgroup" colSpan={order.length} className="border-t-2 border-slate-400 px-2 pt-3 pb-1.5 text-start font-semibold text-slate-800">
                         <span className="sticky start-3 inline-flex flex-wrap items-center gap-2">
                           <AccountChip account={data.accountMap.get(h.accountId!)} />
                           <span className="text-slate-400" aria-hidden>
@@ -271,7 +267,7 @@ export function PairsReport() {
                       <td
                         key={col}
                         className={cx(
-                          'px-3 py-2 whitespace-nowrap',
+                          'px-2 py-1.5 whitespace-nowrap',
                           align(col),
                           ci === 0 && stickyCell,
                           i === 0 ? 'border-t-4 border-double border-slate-400' : 'border-t border-line',
@@ -312,7 +308,7 @@ function renderCell(
       if (l.kind === 'sell' || l.kind === 'open' || l.kind === 'unmatched') {
         const Arrow = rtl ? CornerDownLeft : CornerDownRight;
         return (
-          <span className="inline-flex items-center gap-1 ps-4">
+          <span className="inline-flex items-center gap-1 ps-2">
             <Arrow className="size-3.5 text-slate-400" aria-hidden />
             {l.kind === 'open' ? (
               <span className="rounded bg-amber-200 px-1.5 text-xs font-semibold text-amber-900" title={t('openTitle')}>
@@ -337,30 +333,38 @@ function renderCell(
         </span>
       );
     }
-    case 'account':
-      return l.accountId === null || l.kind === 'subtotal' ? null : <AccountChip account={data.accountMap.get(l.accountId)} />;
-    case 'security':
-      return sec && l.kind !== 'subtotal' && l.kind !== 'securityTotal' ? (
-        <span title={sec.name}>
-          <Ltr className="font-medium">{sec.ticker}</Ltr>
-        </span>
-      ) : sec ? (
-        <Ltr>{sec.ticker}</Ltr>
-      ) : null;
     case 'date':
       return l.date ? <Ltr className="tabular-nums">{formatDate(l.date)}</Ltr> : null;
     case 'quantity':
-      return l.quantity === null ? null : <Quantity value={l.quantity} />;
+      return l.quantity === null ? null : (
+        <span className="inline-flex flex-col items-end leading-tight">
+          <Quantity value={l.quantity} />
+          {l.lotQuantity && (
+            <span className="text-[11px] font-normal text-slate-500" title={t('partOfLotTitle')}>
+              {t('partOfLot')} <Quantity value={l.lotQuantity} />
+            </span>
+          )}
+        </span>
+      );
     case 'price':
-      return l.price === null || !sec ? null : <PriceDisplay price={l.price} unit={sec.currency} />;
-    case 'currency':
-      return l.currency ? t(`common:currency.${l.currency}`) : null;
+      return l.price === null || !sec ? null : (
+        // Sale or current price in green above the buy price, in red below it.
+        <PriceDisplay
+          price={l.price}
+          unit={sec.currency}
+          className={l.priceVsBuy === 1 ? 'text-gain! font-medium' : l.priceVsBuy === -1 ? 'text-loss! font-medium' : undefined}
+        />
+      );
     case 'profitLoss':
-    case 'netProfitLoss':
-    case 'unrealised':
-      return <PlMoney value={l[col]} currency={l.currency} />;
+      return l.profitLoss === null ? null : (
+        <span title={l.kind === 'open' ? t('unrealisedTitle') : l.kind === 'sell' ? t('realisedTitle') : undefined}>
+          <Money value={l.profitLoss} currency={l.currency} change />
+        </span>
+      );
     case 'profitLossPct':
-      return <PlPct value={l.profitLossPct} />;
+      return <Pct value={l.profitLossPct} change />;
+    case 'fees':
+      return l.fees === null || l.fees.isZero() ? null : <Money value={l.fees} currency={l.currency} />;
     default:
       return <Money value={l[col]} currency={l.currency} />;
   }
@@ -470,15 +474,6 @@ function PairsFiltersBar({
   reset: () => void;
 }) {
   const { t } = useTranslation('reportPairs');
-  const globalAccount = useUi((s) => s.accountFilter);
-  const picked = filters.accounts.filter((id) => data.accountMap.has(id));
-  const ordered = [...data.accounts.filter((a) => a.isActive), ...data.accounts.filter((a) => !a.isActive)];
-  const globalLabel = globalAccount === 'ALL' ? t('common:filter.allAccounts') : (data.accountMap.get(globalAccount)?.name ?? t('common:filter.allAccounts'));
-  const accountSummary =
-    picked.length === 0
-      ? t('accountsFollowGlobal', { label: globalLabel })
-      : t('accountsPicked', { count: picked.length, names: picked.map((id) => data.accountMap.get(id)?.name).join(', ') });
-
   // Only securities that were ever bought or sold can appear in the report.
   const traded = useMemo(() => {
     const ids = new Set<number>();
@@ -487,40 +482,9 @@ function PairsFiltersBar({
   }, [data]);
   const pickedSecurities = filters.securityIds.map((id) => data.securityMap.get(id)).filter((s) => s !== undefined);
 
-  const toggleAccount = (id: number, on: boolean) => patch({ accounts: on ? [...picked, id] : picked.filter((x) => x !== id) });
-
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-line bg-white p-3" role="group" aria-label={t('filters')} data-testid="pairs-filters">
       <div className="flex flex-wrap items-end gap-3">
-        <div className="flex w-full flex-col text-xs text-slate-600 sm:w-auto">
-          <span id="pairs-accounts-label">{t('accounts')}</span>
-          <details className="relative" data-testid="pairs-accounts">
-            <summary
-              className="flex min-h-11 w-full cursor-pointer list-none items-center justify-between gap-2 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 sm:w-64"
-              aria-describedby="pairs-accounts-label"
-            >
-              <span className="truncate">{accountSummary}</span>
-              <ChevronDown className="size-4 shrink-0 text-slate-400" aria-hidden />
-            </summary>
-            <fieldset className="absolute start-0 z-20 mt-1 flex w-72 max-w-[calc(100vw-2rem)] flex-col rounded-md border border-line bg-white p-2 shadow-float">
-              <legend className="sr-only">{t('accounts')}</legend>
-              <p className="px-1 pb-1 text-xs text-slate-500">{t('accountsHelp')}</p>
-              {ordered.map((a) => (
-                <Checkbox
-                  key={a.id}
-                  label={<AccountChip account={a} />}
-                  checked={picked.includes(a.id)}
-                  onChange={(e) => toggleAccount(a.id, e.target.checked)}
-                  data-testid={`pairs-account-${a.id}`}
-                />
-              ))}
-              <Button size="sm" variant="ghost" onClick={() => patch({ accounts: [] })} disabled={picked.length === 0}>
-                {t('accountsClear')}
-              </Button>
-            </fieldset>
-          </details>
-        </div>
-
         <div className="flex w-full flex-col text-xs text-slate-600 sm:w-64">
           <span>{t('securities')}</span>
           <SecurityPicker
@@ -543,6 +507,17 @@ function PairsFiltersBar({
           <Select value={filters.order} onChange={(e) => patch({ order: e.target.value as GroupOrder })} className="w-full sm:w-56" data-testid="pairs-order">
             <option value="account">{t('orderAccount')}</option>
             <option value="security">{t('orderSecurity')}</option>
+          </Select>
+        </label>
+
+        <label className="flex w-full flex-col text-xs text-slate-600 sm:w-auto">
+          {t('status.label')}
+          <Select value={filters.status} onChange={(e) => patch({ status: e.target.value as PairsStatus })} className="w-full sm:w-36" data-testid="pairs-status">
+            {PAIRS_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {t(`status.${s}`)}
+              </option>
+            ))}
           </Select>
         </label>
 

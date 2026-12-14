@@ -72,7 +72,9 @@ describe('tasks', () => {
     let t = (await loadAppData(env)).tasks[0]!;
     expect(t).toMatchObject({ accountId: null, dueDate: '2026-12-12', description: 'Check earnings call', status: 'OPEN' });
 
-    await expect(completeTask(env, id, '  ')).rejects.toBeInstanceOf(ValidationError);
+    await completeTask(env, id);
+    expect((await loadAppData(env)).tasks[0]).toMatchObject({ status: 'DONE', doneNote: null, doneAt: '2026-12-03T10:00:00.000Z' });
+    await reopenTask(env, id);
     await completeTask(env, id, 'Listened, holding');
     t = (await loadAppData(env)).tasks[0]!;
     expect(t).toMatchObject({ status: 'DONE', doneNote: 'Listened, holding', doneAt: '2026-12-03T10:00:00.000Z' });

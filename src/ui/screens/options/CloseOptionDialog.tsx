@@ -1,5 +1,5 @@
 // "Close" (SPEC_ADDENDUM §D.2): the opposite trade for the whole quantity, recorded on the same
-// option. Asks for the close date (default today), optional time, price and commission (default:
+// option. Asks for the close date (default today), optional time (default now), price and commission (default:
 // the account's default option fees, else the commission used last), and previews the cash
 // effect and the realised P/L.
 import { useEffect, useState } from 'react';
@@ -47,7 +47,7 @@ export function CloseOptionDialog({
   const [today] = useState(() => nowInJerusalem().date);
   const bounds = closeDateBounds(o, today);
   const [date, setDate] = useState(bounds.initial);
-  const [time, setTime] = useState('');
+  const [time, setTime] = useState(() => nowInJerusalem().time);
   const [price, setPrice] = useState('');
   const [commission, setCommission] = useState('');
   const [touched, setTouched] = useState(false);

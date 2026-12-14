@@ -102,11 +102,27 @@ export interface OptionPosition {
   lastPriceAt?: string | null;
 }
 
+/** One leg of the owner's own strategy, e.g. buy 2 CALL. */
+export interface StrategyLeg {
+  side: 'BUY' | 'SELL';
+  type: 'CALL' | 'PUT';
+  /** Contracts, a positive whole number. */
+  quantity: number;
+  note: string | null;
+}
+
+export type StrategyDirection = 'BULLISH' | 'BEARISH';
+
 /** A named group of options (SPEC_ADDENDUM §D.4). */
 export interface OptionStrategy {
   id: number;
   name: string;
+  /** Own strategies: notes on executing it. Built-in ones: the owner's notes. */
   notes: string | null;
+  /** direction, summary and legs: the owner's own strategies only (built-in ones use the catalogue). */
+  direction: StrategyDirection | null;
+  summary: string | null;
+  legs: StrategyLeg[];
   /** Key of the built-in catalogue entry (strategyCatalog.ts); null for the owner's own strategies. */
   catalogKey: string | null;
   /** Shown in the Strategies list and the option form's strategy list. */

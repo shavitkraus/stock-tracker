@@ -13,7 +13,7 @@ import { Alert, Button, Field, IconButton, Input, Ltr } from './ui';
 
 /**
  * `compact` drops the label. `header` is the app-header form (shown on every screen): the label
- * and the date appear from the sm breakpoint up, so it stays one short item on a phone.
+ * appears on a desktop and the date from the sm breakpoint up, so the top bar stays one line.
  */
 export function RateDisplay({ compact = false, header = false }: { compact?: boolean; header?: boolean }) {
   const { t } = useTranslation();
@@ -53,7 +53,7 @@ export function RateDisplay({ compact = false, header = false }: { compact?: boo
 
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5 text-sm" data-testid="rate-display">
-      {!compact && <span className={header ? 'hidden text-slate-600 sm:inline' : 'text-slate-600'}>{t('rate.label')}:</span>}
+      {!compact && <span className={header ? 'hidden text-slate-600 lg:inline' : 'text-slate-600'}>{t('rate.label')}:</span>}
       {rate ? (
         <>
           <Ltr className="font-semibold text-ink tabular-nums">{t('rate.value', { rate: formatRate(rate.rate) })}</Ltr>

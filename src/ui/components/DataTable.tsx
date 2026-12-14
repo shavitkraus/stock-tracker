@@ -43,6 +43,8 @@ export interface Column<T> {
   headerClassName?: string;
   /** Shown by default when the table is compact ('show', the default) or hidden ('hide'). Wide tables show every column. */
   compact?: 'show' | 'hide';
+  /** Hidden by default while the table is narrower than this many px (a half-width window, a phone). */
+  hideBelow?: number;
   /** Hidden by default in both modes (still offered in the column chooser and exported). */
   defaultHidden?: boolean;
   /**
@@ -151,14 +153,18 @@ export function sortRows<T>(rows: readonly T[], columns: readonly Column<T>[], s
 }
 
 /** Compact or wide, from the width of the element (measured, not the window). */
-function useTableMode(): [RefObject<HTMLDivElement | null>, TableMode] {
+function useTableMode(): [RefObject<HTMLDivElement | null>, TableMode, number] {
   const ref = useRef<HTMLDivElement | null>(null);
   const [mode, setMode] = useState<TableMode>('wide');
+  // Rounded down, so dragging a window edge does not render the table for every pixel.
+  const [width, setWidth] = useState(Infinity);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const measure = (width: number) => {
-      if (width > 0) setMode(tableMode(width));
+    const measure = (px: number) => {
+      if (px <= 0) return;
+      setMode(tableMode(px));
+      setWidth(Math.floor(px / 20) * 20);
     };
     measure(el.getBoundingClientRect().width);
     if (typeof ResizeObserver === 'undefined') return;
@@ -169,7 +175,7 @@ function useTableMode(): [RefObject<HTMLDivElement | null>, TableMode] {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  return [ref, mode];
+  return [ref, mode, width];
 }
 
 interface SavedTable {
@@ -207,12 +213,14 @@ export interface DataTableProps<T> {
   /** Shows the Columns button (default: whenever the table has a toolbar, i.e. paging or export). */
   columnChooser?: boolean;
   testId?: string;
+  /** Smaller type, tighter cells and the compact row actions in every mode, for tables with many columns. */
+  dense?: boolean;
 }
 
 export function DataTable<T>({
   screen,
   rows,
-  columns,
+  columns: allColumns,
   rowKey,
   defaultSort = null,
   rowClassName,
@@ -229,12 +237,17 @@ export function DataTable<T>({
   exportName,
   columnChooser,
   testId,
+  dense = false,
 }: DataTableProps<T>) {
   const { t, i18n } = useTranslation();
   const pageSize = useUi((s) => s.pageSize);
   const [saved, setSaved] = useSavedState<SavedTable>(`ui.columns.${screen}`, { sort: defaultSort });
   const sort = saved.sort === undefined ? defaultSort : saved.sort;
-  const [rootRef, mode] = useTableMode();
+  const [rootRef, mode, width] = useTableMode();
+  const columns = useMemo(
+    () => allColumns.map((c) => (c.hideBelow !== undefined && width < c.hideBelow ? { ...c, defaultHidden: true } : c)),
+    [allColumns, width],
+  );
   const [innerPage, setInnerPage] = useState(0);
   const page = pageProp ?? innerPage;
   const setPage = (p: number) => {
@@ -301,7 +314,7 @@ export function DataTable<T>({
 
   const compact = mode === 'compact';
   // Tighter cells when compact, so more columns fit in a half-width window (owner, 2026-12-08).
-  const cellPad = compact ? 'px-2' : 'px-3';
+  const cellPad = dense ? 'px-1.5' : compact ? 'px-2' : 'px-3';
   const align = (c: Column<T>) => (c.align === 'end' ? 'text-end' : c.align === 'center' ? 'text-center' : 'text-start');
   // Pinned on phones only; the background covers cells scrolled underneath.
   const sticky = 'max-md:sticky max-md:start-0 max-md:z-10 bg-inherit';
@@ -347,13 +360,13 @@ export function DataTable<T>({
         </div>
       )}
       <div className="overflow-x-auto overscroll-x-contain rounded-lg border border-line bg-white">
-        <table className="w-full border-collapse text-sm tabular-nums">
+        <table className={cx('w-full border-collapse tabular-nums', dense ? 'text-xs' : 'text-sm')}>
           <thead className="bg-mist text-slate-700">
             <tr>
               {shown.map((c, i) => {
                 const active = sort?.id === c.id;
                 // Headers wrap at spaces (never inside a word) onto at most two short lines.
-                const label = <span className={cx('max-w-28 [overflow-wrap:normal] [word-break:keep-all]', align(c))}>{c.header}</span>;
+                const label = <span className={cx(dense ? 'max-w-20' : 'max-w-28', '[overflow-wrap:normal] [word-break:keep-all]', align(c))}>{c.header}</span>;
                 return (
                   <th
                     key={c.id}
@@ -411,7 +424,7 @@ export function DataTable<T>({
                 ))}
                 {hasActions && (
                   <td className="px-1 py-1 whitespace-nowrap">
-                    {rowActions ? <RowActions actions={rowActions(row)} compact={compact} /> : actions?.(row)}
+                    {rowActions ? <RowActions actions={rowActions(row)} compact={compact || dense} /> : actions?.(row)}
                   </td>
                 )}
               </tr>

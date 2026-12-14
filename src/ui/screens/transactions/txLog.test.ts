@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { mkTx, resetIds } from '../../../test/helpers';
-import { cashEffectLegs, chronoSortValue, defaultLogFilters, matchesLogFilters } from './txLog';
+import { mkOption, mkTx, resetIds } from '../../../test/helpers';
+import { cashEffectLegs, chronoSortValue, defaultLogFilters, logQuantity, matchesLogFilters, matchesOptionEvent, moneyPrice, optionEvents, optionSortValue, savedTypes } from './txLog';
 
 const securities = new Map([
   [1, { currency: 'USD' as const, ticker: 'NVDA', name: 'Nvidia' }],
@@ -24,12 +24,30 @@ describe('matchesLogFilters', () => {
     expect(matchesLogFilters(tx, { ...f, range: { from: null, to: '2026-11-19' } }, securities)).toBe(false);
     expect(matchesLogFilters(tx, { ...f, account: 3 }, securities)).toBe(false);
     expect(matchesLogFilters(tx, { ...f, account: 2 }, securities)).toBe(true);
-    expect(matchesLogFilters(tx, { ...f, type: 'SELL' }, securities)).toBe(false);
+    expect(matchesLogFilters(tx, { ...f, types: ['SELL'] }, securities)).toBe(false);
+    expect(matchesLogFilters(tx, { ...f, types: ['SELL', 'BUY'] }, securities)).toBe(true);
     expect(matchesLogFilters(tx, { ...f, ticker: 'nv' }, securities)).toBe(true);
     expect(matchesLogFilters(tx, { ...f, ticker: 'TEV' }, securities)).toBe(false);
     expect(matchesLogFilters(tx, { ...f, name: 'vid' }, securities)).toBe(true);
     // a cash row has no security: a ticker filter excludes it
     expect(matchesLogFilters(mkTx({ type: 'DEPOSIT', amount: 5, currency: 'USD', tradeDate: '2026-11-20' }), { ...f, ticker: 'n' }, securities)).toBe(false);
+  });
+
+  it('remembered types: a list, a single type of an older version, or nothing', () => {
+    expect(savedTypes({ types: ['SELL', 'BUY', 'bogus'] })).toEqual(['BUY', 'SELL']);
+    expect(savedTypes({ type: 'TAX' })).toEqual(['TAX']);
+    expect(savedTypes({ type: 'ALL' })).toEqual([]);
+    expect(savedTypes({ types: [], type: 'TAX' })).toEqual([]);
+  });
+
+  it('a conversion: quantity is the dollars, price the rate, in both directions', () => {
+    const buy = mkTx({ type: 'FX_CONVERSION', fxFromCurrency: 'ILS', fxToCurrency: 'USD', fxFromAmount: 365, fxToAmount: 100, fxRateIlsPerUsd: 3.65 });
+    const sell = mkTx({ type: 'FX_CONVERSION', fxFromCurrency: 'USD', fxToCurrency: 'ILS', fxFromAmount: 50, fxToAmount: 160 }); // no stored rate
+    expect([buy, sell].map((x) => [logQuantity(x)!.toNumber(), moneyPrice(x, securities)!.toNumber()])).toEqual([
+      [100, 3.65],
+      [50, 3.2],
+    ]);
+    expect(matchesLogFilters(buy, { ...f, quantity: { min: 100, max: 100 }, price: { min: 3.6, max: 3.7 } }, securities)).toBe(true);
   });
 
   it('quantity and price ranges; price compares in money (agorot → shekels)', () => {
@@ -39,6 +57,37 @@ describe('matchesLogFilters', () => {
     expect(matchesLogFilters(teva, { ...f, quantity: { min: 10, max: 10 } }, securities)).toBe(true);
     expect(matchesLogFilters(teva, { ...f, quantity: { min: null, max: 9 } }, securities)).toBe(false);
     expect(matchesLogFilters(mkTx({ type: 'DEPOSIT', amount: 5 }), { ...f, quantity: { min: 1, max: null } }, securities)).toBe(false);
+  });
+});
+
+describe('option lines', () => {
+  const f = { ...defaultLogFilters('2026-12-03', 'ALL' as const), range: { from: null, to: null } };
+  const sold = { side: 'SELL' as const, quantity: -2, openPrice: 5.29, openCommission: 1.5, openDate: '2026-11-01', openTime: '10:00' };
+
+  it('opening and closing of a sold option: received, then paid', () => {
+    const o = mkOption({ ...sold, closeDate: '2026-11-20', closeTime: '11:00', closePrice: 9, closeCommission: 1.5, closeReason: 'CLOSED' });
+    expect(optionEvents([o]).map((e) => [e.ref, e.type, e.side, e.quantity.toNumber(), e.price, e.cash.toNumber()])).toEqual([
+      [`open:${o.id}`, 'OPTION_OPEN', 'SELL', -2, 5.29, 1056.5],
+      [`close:${o.id}`, 'OPTION_CLOSE', 'BUY', 2, 9, -1801.5],
+    ]);
+  });
+
+  it('an open option has one line; an expired one ends without money', () => {
+    expect(optionEvents([mkOption(sold)])).toHaveLength(1);
+    const expired = optionEvents([mkOption({ ...sold, closeDate: '2026-12-18', closePrice: 0, closeCommission: 0, closeReason: 'EXPIRED' })])[1]!;
+    expect([expired.type, expired.side, expired.cash.isZero()]).toEqual(['OPTION_EXPIRE', null, true]);
+  });
+
+  it('filters and order', () => {
+    const [e] = optionEvents([mkOption(sold)]);
+    expect(matchesOptionEvent(e!, f, securities)).toBe(true);
+    expect(matchesOptionEvent(e!, { ...f, types: ['BUY', 'OPTION_OPEN'] }, securities)).toBe(true);
+    expect(matchesOptionEvent(e!, { ...f, types: ['SELL'] }, securities)).toBe(false);
+    expect(matchesOptionEvent(e!, { ...f, ticker: 'nv' }, securities)).toBe(true);
+    expect(matchesOptionEvent(e!, { ...f, account: 2 }, securities)).toBe(false);
+    const tx = chronoSortValue({ tradeDate: '2026-11-01', tradeTime: '10:00', id: 99 });
+    const later = chronoSortValue({ tradeDate: '2026-11-01', tradeTime: '10:01', id: 1 });
+    expect([later, optionSortValue(e!), tx].sort()).toEqual([tx, optionSortValue(e!), later]);
   });
 });
 

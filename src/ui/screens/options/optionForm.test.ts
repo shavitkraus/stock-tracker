@@ -17,6 +17,12 @@ const filled = (p: Partial<OptionFormState> = {}): OptionFormState => ({
 const codes = (f: OptionFormState) => Object.fromEntries(buildOptionDraft(f).issues.map((i) => [i.path, i.code]));
 
 describe('initialOptionForm', () => {
+  it('a new option opens at the time now; a stored one keeps its own, also when empty', () => {
+    const defaults = { accountId: 1, today: '2026-12-14', now: '13:45', commission: null };
+    expect(initialOptionForm(null, defaults).openTime).toBe('13:45');
+    expect(initialOptionForm(mkOption({ openTime: null }), defaults).openTime).toBe('');
+  });
+
   it('starts a new option with the defaults', () => {
     const f = initialOptionForm(null, { accountId: 4, today: '2026-12-04', commission: 2, strategyId: 7 });
     expect(f).toMatchObject({ accountId: 4, openDate: '2026-12-04', openCommission: '2', strategyId: 7, side: 'BUY', quantity: '1', closed: false });

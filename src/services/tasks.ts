@@ -58,10 +58,9 @@ export async function updateTask(env: ServiceEnv, id: number, draft: TaskDraft, 
   });
 }
 
-/** "Mark done": records what was done and when (§9.7). */
-export async function completeTask(env: ServiceEnv, id: number, doneNote: string, origin: AuditOrigin = 'APP'): Promise<void> {
-  const note = doneNote.trim();
-  if (!note) throw new ValidationError([{ path: 'doneNote', code: 'required', message: 'Required' }]);
+/** "Mark done": closes the task at once; a note on what was done is optional (owner, 2026-12-14; amends §9.7). */
+export async function completeTask(env: ServiceEnv, id: number, doneNote: string | null = null, origin: AuditOrigin = 'APP'): Promise<void> {
+  const note = doneNote?.trim() || null;
   return write(env, origin, async (ctx) => {
     const row = await getRow(ctx.tx, 'tasks', id);
     if (!row) throw new NotFoundError('Task', id);

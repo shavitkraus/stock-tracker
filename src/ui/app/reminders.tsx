@@ -10,14 +10,16 @@ import type { TFunction } from 'i18next';
 import { Link } from 'react-router-dom';
 import { create } from 'zustand';
 import { nowInJerusalem } from '../../domain/dates';
+import { optionBrokerName } from '../../domain/options';
 import { accountsInScope } from '../../domain/portfolio';
-import { computeReminders, reminderCounts, type Reminder, type ReminderArea } from '../../domain/reminders';
+import { computeReminders, OPTION_EXPIRY_DAYS_KEY, optionExpiryDays, reminderCounts, type Reminder, type ReminderArea } from '../../domain/reminders';
 import type { AppData } from '../../services/appData';
 import { PriceDisplay } from '../components/display';
 import { cx, Ltr } from '../components/ui';
 import { formatDate } from '../format';
 import { useAppData } from './env';
 import { useIsLeader } from './instanceRole';
+import { useUi } from './uiStore';
 
 export const REMINDER_INTERVAL_MS = 15 * 60_000;
 
@@ -31,12 +33,14 @@ function useTicker(): string {
   return today;
 }
 
-export function remindersFor(data: AppData, today: string): Reminder[] {
+export function remindersFor(data: AppData, today: string, optionDays: number | null): Reminder[] {
   return computeReminders({
     tasks: data.tasks,
     watchlist: data.watchlist,
     transactions: data.transactions,
     securities: data.securityMap,
+    options: data.options,
+    optionExpiryDays: optionDays,
     today,
     // Same scope as "All accounts" on the screens: active accounts only (§8.4).
     accountIds: accountsInScope(data.accounts, 'ALL'),
@@ -50,19 +54,20 @@ interface RemindersState {
   total: number;
 }
 
-const EMPTY: RemindersState = { reminders: [], counts: { tasks: 0, stopLoss: 0, watchlist: 0 }, total: 0 };
+const EMPTY: RemindersState = { reminders: [], counts: { tasks: 0, stopLoss: 0, watchlist: 0, options: 0 }, total: 0 };
 const RemindersContext = createContext<RemindersState>(EMPTY);
 
 /** Computes the reminders once for the whole shell; recomputed when data changes and every 15 minutes. */
 export function RemindersProvider({ children }: { children: ReactNode }) {
   const data = useAppData();
   const today = useTicker();
+  const optionDays = optionExpiryDays(useUi((s) => s.saved[OPTION_EXPIRY_DAYS_KEY]));
   const value = useMemo<RemindersState>(() => {
     if (!data) return EMPTY;
-    const reminders = remindersFor(data, today);
+    const reminders = remindersFor(data, today, optionDays);
     const counts = reminderCounts(reminders);
-    return { reminders, counts, total: counts.tasks + counts.stopLoss + counts.watchlist };
-  }, [data, today]);
+    return { reminders, counts, total: counts.tasks + counts.stopLoss + counts.watchlist + counts.options };
+  }, [data, today, optionDays]);
   return <RemindersContext.Provider value={value}>{children}</RemindersContext.Provider>;
 }
 
@@ -88,6 +93,8 @@ export function reminderLink(r: Reminder): string {
       return `/tasks/${r.refId}`;
     case 'WATCH_REACHED':
       return `/watchlist/${r.refId}`;
+    case 'OPTION_EXPIRING':
+      return `/options/${r.refId}`;
     default:
       return '/stop-loss';
   }
@@ -109,6 +116,10 @@ export function reminderText(r: Reminder, data: AppData, t: TFunction): string {
       return t('reminders.orderTriggered', { ticker });
     case 'WATCH_REACHED':
       return t('reminders.watchReached', { ticker });
+    case 'OPTION_EXPIRING': {
+      const o = data.options.find((x) => x.id === r.refId);
+      return t('reminders.optionExpiring', { name: o ? optionBrokerName(ticker, o.expiryDate, o.strike, o.optionType) : ticker, date });
+    }
   }
 }
 
@@ -166,9 +177,13 @@ function ReminderLine({ r, data, onNavigate }: { r: Reminder; data: AppData; onN
   const { t } = useTranslation();
   const sec = data.securityMap.get(r.securityId);
   const account = r.accountId !== null ? data.accountMap.get(r.accountId) : undefined;
-  const tone = r.kind === 'ORDER_TRIGGERED' ? 'text-red-700' : r.kind === 'ORDER_EXPIRING' ? 'text-amber-700' : 'text-slate-700';
+  const tone = r.kind === 'ORDER_TRIGGERED' ? 'text-red-700' : r.kind === 'ORDER_EXPIRING' || r.kind === 'OPTION_EXPIRING' ? 'text-amber-700' : 'text-slate-700';
   let detail: React.ReactNode = null;
   if (r.kind === 'TASK_DUE') detail = data.tasks.find((k) => k.id === r.refId)?.description;
+  if (r.kind === 'OPTION_EXPIRING') {
+    const o = data.options.find((x) => x.id === r.refId);
+    if (o) detail = <Ltr>{optionBrokerName(sec?.ticker ?? '?', o.expiryDate, o.strike, o.optionType)}</Ltr>;
+  }
   if (r.kind === 'ORDER_TRIGGERED' || r.kind === 'ORDER_EXPIRING') {
     const order = data.transactions.find((x) => x.id === r.refId);
     if (order && sec) {

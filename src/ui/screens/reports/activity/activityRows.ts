@@ -41,7 +41,7 @@ import type { AccountFilter, Currency, Security, Tx } from '../../../../domain/t
 import { resolveRange, type DateRange } from '../../../components/filters';
 
 export interface ActivityFilters {
-  /** The per-screen account filter; its initial value is the global account filter. */
+  /** Always the global account filter (the one picker in the top bar). */
   account: AccountFilter;
   /** Matched against the security's name or ticker. */
   search: string;
@@ -57,18 +57,15 @@ export const defaultActivityFilters = (today: string, globalAccount: AccountFilt
 });
 
 /**
- * The effective filters: remembered values over the defaults; a remembered account that no
- * longer exists falls back to the global account filter.
+ * The effective filters: remembered values over the defaults. An account remembered by an older
+ * version (when this screen had its own picker) is ignored.
  */
 export function resolveActivityFilters(
   saved: Partial<ActivityFilters>,
   today: string,
   globalAccount: AccountFilter,
-  accountIds: ReadonlySet<number>,
 ): ActivityFilters {
-  const f = { ...defaultActivityFilters(today, globalAccount), ...saved };
-  if (f.account !== 'ALL' && !accountIds.has(f.account)) f.account = globalAccount;
-  return f;
+  return { ...defaultActivityFilters(today, globalAccount), ...saved, account: globalAccount };
 }
 
 export type SecurityLike = Pick<Security, 'id' | 'name' | 'ticker' | 'currency' | 'currentPrice'>;

@@ -1,10 +1,12 @@
 // App shell (docs/DESIGN_PLAN.md "Layout"): navigation in the spec's order (§9), grouped by meaning,
 // the global account filter, price status, language, and the quick actions "+" button on every
 // screen (§7.10).
-//   ≥ 1024 px  ink sidebar (title, raised rate box, grouped navigation) and a slim top bar.
-//   768–1023   the sidebar becomes an icon rail; title and rate box move to the top bar.
-//   < 768 px   top bar (menu, title, rate box, notifications), bottom tab bar, "+" above it;
-//              the account filter, language and price status move into the drawer.
+//   ≥ 1024 px  ink sidebar (title, grouped navigation) and a top bar with the rate box.
+//   768–1023   the sidebar becomes an icon rail.
+//   < 768 px   two-line top bar (menu, title, notifications / rate box, account filter), bottom
+//              tab bar, "+" above it; language and price status move into the drawer.
+// The account filter in the top bar is the only one in the app: every screen follows it (owner,
+// 2026-12-14).
 // Each control is rendered in exactly one place per breakpoint, so test ids stay unique.
 import * as Popover from '@radix-ui/react-popover';
 import {
@@ -299,11 +301,11 @@ function QuickActions({ floating }: { floating: boolean }) {
   );
 }
 
-/** The USD/ILS rate is used on every screen, so it sits in a raised box under the title (owner, 2026-12-07). */
+/** The USD/ILS rate is used on every screen, so it sits in a raised box in the top bar (owner, 2026-12-14). */
 function RateBox() {
   return (
     <div
-      className="w-fit max-w-full rounded-lg border border-white/70 bg-linear-to-b from-white to-slate-100 px-2.5 py-0.5 text-ink shadow-raised"
+      className="w-fit max-w-full shrink-0 rounded-lg border border-white/70 bg-linear-to-b from-white to-slate-100 px-2.5 py-0.5 text-ink shadow-raised"
       data-testid="header-rate-box"
     >
       <RateDisplay header />
@@ -367,9 +369,8 @@ function Shell() {
           )}
         >
           {isDesktop ? (
-            <div className="flex flex-col gap-2.5 px-5 pt-5 pb-4">
+            <div className="flex h-14 shrink-0 items-center px-5">
               <span className="text-base font-semibold text-white">{t('appName')}</span>
-              {data && <RateBox />}
             </div>
           ) : (
             <div className="flex h-14 items-center justify-center" aria-hidden="true">
@@ -394,12 +395,8 @@ function Shell() {
               <Menu className="size-5" />
             </button>
           )}
-          {!isDesktop && (
-            <div className="flex min-w-0 flex-col items-start gap-1">
-              <span className="font-semibold text-ink">{t('appName')}</span>
-              {data && <RateBox />}
-            </div>
-          )}
+          {isPhone && <span className="min-w-0 truncate font-semibold text-ink">{t('appName')}</span>}
+          {isTablet && data && <RateBox />}
           <div className="ms-auto flex flex-wrap items-center justify-end gap-1.5 md:gap-2">
             {isTablet && <QuotesIndicator />}
             {data && <NotificationCentre />}
@@ -412,9 +409,18 @@ function Shell() {
             {isTablet && <LanguageToggle />}
             {isTablet && <QuickActions floating={false} />}
           </div>
+          {isPhone && data && (
+            <div className="flex basis-full items-center gap-2">
+              <RateBox />
+              <div className="min-w-0 flex-1">
+                <AccountSelect accounts={data.accounts} value={accountFilter} onChange={setAccountFilter} />
+              </div>
+            </div>
+          )}
         </header>
 
-        <main className={cx('min-w-0 flex-1 p-3 sm:p-4 lg:p-6', isPhone ? 'pb-tabbar' : 'pb-6')}>
+        {/* The dashboard fills the window on a desktop, so main is a column there (forms rely on block layout). */}
+        <main className={cx('min-w-0 flex-1 p-3 sm:p-4', pathname === '/' ? 'lg:flex lg:flex-col' : 'lg:p-6', isPhone ? 'pb-tabbar' : pathname !== '/' && 'pb-6')}>
           <BackupReminderBanner />
           {/* The Data area reads the database directly, so it opens even when the business read model fails (spec §11, §15). */}
           {data || inDataArea ? (
@@ -454,12 +460,9 @@ function Shell() {
                 <X className="size-5" />
               </button>
             </div>
-            <div className="flex flex-col gap-2 border-y border-ink-line px-4 py-3">
-              {data && <AccountSelect accounts={data.accounts} value={accountFilter} onChange={setAccountFilter} />}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <QuotesIndicator onDark />
-                <LanguageToggle onDark />
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-y border-ink-line px-4 py-3">
+              <QuotesIndicator onDark />
+              <LanguageToggle onDark />
             </div>
             <NavGroups onNavigate={() => setMenuOpen(false)} />
           </div>

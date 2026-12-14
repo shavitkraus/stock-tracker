@@ -9,9 +9,9 @@ import {
   moveColumn,
   normaliseColumnOrder,
   PAIRS_COLUMNS,
+  PAIRS_EXPORT_ONLY,
   pairsLines,
   pairsReport,
-  pairsScope,
   totalsPct,
   type PairsFilters,
 } from './pairsRows';
@@ -76,14 +76,14 @@ describe('pairs report — §20.6 FIFO', () => {
     expect(fx2(g.subtotal.profitLoss)).toBe('22.00');
   });
 
-  it('allocates fees and nets them', () => {
+  it('allocates fees', () => {
     resetIds();
     const txs = [
       mkTx({ type: 'BUY', securityId: 1, quantity: 10, price: 5, commission: 2 }),
       mkTx({ type: 'SELL', tradeDate: '2026-01-02', securityId: 1, quantity: 4, price: 7, commission: 1 }),
     ];
     const g = run(txs).groups[0]!;
-    expect([fx2(g.subtotal.buyFees), fx2(g.subtotal.sellFees), fx2(g.subtotal.netProfitLoss)]).toEqual(['0.80', '1.00', '6.20']);
+    expect([fx2(g.subtotal.buyFees), fx2(g.subtotal.sellFees), fx2(g.subtotal.openBuyFees)]).toEqual(['0.80', '1.00', '1.20']);
     expect(fx2(g.blocks[0]!.open!.buyFees)).toBe('1.20');
   });
 
@@ -181,15 +181,6 @@ describe('pairs report — filters', () => {
     expect(run(txs).groups.map((g) => g.accountId)).toEqual([1]);
     expect(run(txs, {}, 3.5, new Set([3])).groups.map((g) => g.accountId)).toEqual([3]);
   });
-
-  it('scope: own pick wins, else the global filter ("All" = active accounts)', () => {
-    expect([...pairsScope(accounts, [], 'ALL')]).toEqual([1, 2]);
-    expect([...pairsScope(accounts, [], 3)]).toEqual([3]);
-    expect([...pairsScope(accounts, [3, 2], 'ALL')]).toEqual([3, 2]);
-    // a picked account that no longer exists is ignored
-    expect([...pairsScope(accounts, [99], 1)]).toEqual([1]);
-    expect([...pairsScope(accounts, [], 99)]).toEqual([]);
-  });
 });
 
 describe('pairs report — order and totals', () => {
@@ -241,7 +232,8 @@ describe('pairs report — order and totals', () => {
     // S: Alpha, Beta, combined; TEVA: one account, no combined line
     expect(kinds).toEqual(['subtotal', 'subtotal', 'securityTotal', 'subtotal']);
     const st = lines.find((l) => l.kind === 'securityTotal')!;
-    expect([st.securityId, st.currency, fx2(st.profitLoss), fx2(st.cost), st.quantity?.toNumber()]).toEqual([1, 'USD', '35.00', '75.00', 16]);
+    // Beta still holds 5 @ 5, now 12: 25 + 10 realised, 35 unrealised
+    expect([st.securityId, st.currency, fx2(st.profitLoss), fx2(st.buyTotal), st.quantity?.toNumber()]).toEqual([1, 'USD', '70.00', '100.00', 21]);
     // never with the account-first order
     expect(pairsLines(run(mixed(), {}, 4)).some((l) => l.kind === 'securityTotal')).toBe(false);
   });
@@ -254,21 +246,72 @@ describe('pairs report — order and totals', () => {
     expect(secondPage.at(-1)!.kind).toBe('securityTotal');
   });
 
-  it('cost columns add up: sold cost on sells, open cost on open rows, both on the subtotal', () => {
+  it('every column adds up to the subtotal, and P/L = sell total − buy total', () => {
     resetIds();
     const txs = [
       mkTx({ type: 'BUY', securityId: 1, quantity: 10, price: 5, commission: 2 }),
       mkTx({ type: 'SELL', tradeDate: '2026-01-02', securityId: 1, quantity: 4, price: 7, commission: 1 }),
     ];
-    const lines = pairsLines(run(txs));
-    const sum = (k: 'cost' | 'openCost' | 'buyFees', kind: string) =>
-      lines.filter((l) => l.kind === kind).reduce((a, l) => a + (l[k]?.toNumber() ?? 0), 0);
+    const lines = pairsLines(run(txs)).filter((l) => l.groupKey !== null);
+    const [buy, sell, open, sub] = lines;
+    const row = (l: typeof buy) => [l!.buyTotal, l!.sellTotal, l!.fees, l!.profitLoss].map((v) => (v ? fx2(v) : null));
+    expect(lines.map((l) => l.kind)).toEqual(['buy', 'sell', 'open', 'subtotal']);
+    expect(row(buy)).toEqual(['50.00', null, '2.00', null]);
+    expect(row(sell)).toEqual([null, '28.00', '1.00', '8.00']);
+    // 6 units at today's 12
+    expect(row(open)).toEqual([null, '72.00', null, '42.00']);
+    expect(row(sub)).toEqual(['50.00', '100.00', '3.00', '50.00']);
+    expect(sub!.profitLoss!.eq(sub!.sellTotal!.minus(sub!.buyTotal!))).toBe(true);
+    expect([fx2(sub!.profitLossPct), sub!.quantity!.toNumber(), sub!.unpriced]).toEqual(['100.00', 10, false]);
+  });
+
+  it('marks the sale or current price against the buy price', () => {
+    const marks = (sellPrice: number) =>
+      pairsLines(
+        run([
+          mkTx({ type: 'BUY', securityId: 1, quantity: 2, price: 5 }),
+          mkTx({ type: 'SELL', tradeDate: '2026-01-02', securityId: 1, quantity: 1, price: sellPrice }),
+        ]),
+      )
+        .filter((l) => l.groupKey !== null)
+        .map((l) => l.priceVsBuy);
+    expect([marks(7), marks(4), marks(5)]).toEqual([
+      [null, 1, 1, null],
+      [null, -1, 1, null],
+      [null, 0, 1, null],
+    ]);
+  });
+
+  it('open units without a current price are left out of the P/L and flagged', () => {
+    const lines = pairsLines(
+      run([
+        mkTx({ type: 'BUY', securityId: 3, quantity: 10, price: 5 }),
+        mkTx({ type: 'SELL', tradeDate: '2026-01-02', securityId: 3, quantity: 4, price: 6 }),
+      ]),
+    );
+    const open = lines.find((l) => l.kind === 'open')!;
     const sub = lines.find((l) => l.kind === 'subtotal')!;
-    expect(lines.find((l) => l.kind === 'buy')!.cost).toBeNull();
-    expect(sum('cost', 'sell')).toBe(sub.cost!.toNumber());
-    expect(sum('openCost', 'open')).toBe(sub.openCost!.toNumber());
-    expect([sub.cost!.toNumber(), sub.openCost!.toNumber()]).toEqual([20, 30]);
-    expect(sum('buyFees', 'sell') + sum('buyFees', 'open')).toBeCloseTo(sub.buyFees!.toNumber(), 10);
+    expect([open.sellTotal, open.profitLoss, open.priceVsBuy]).toEqual([null, null, null]);
+    expect([fx2(sub.profitLoss), fx2(sub.profitLossPct), sub.unpriced]).toEqual(['4.00', '20.00', true]);
+  });
+
+  it('filters without the open units, or only them', () => {
+    const txs = [
+      mkTx({ type: 'BUY', securityId: 1, quantity: 10, price: 5 }),
+      mkTx({ type: 'SELL', tradeDate: '2026-01-02', securityId: 1, quantity: 4, price: 7 }),
+      mkTx({ type: 'BUY', securityId: 2, quantity: 1, price: 100 }),
+      mkTx({ type: 'SELL', tradeDate: '2026-01-02', securityId: 2, quantity: 1, price: 120 }),
+    ];
+    const kinds = (status: PairsFilters['status']) => {
+      const lines = pairsLines(run(txs, { status }));
+      return lines.filter((l) => l.groupKey !== null).map((l) => l.kind);
+    };
+    expect(kinds('closed')).toEqual(['buy', 'sell', 'subtotal', 'buy', 'sell', 'subtotal']);
+    expect(kinds('open')).toEqual(['buy', 'open', 'subtotal']);
+    // The buy line covers the units shown and names the whole lot.
+    const buy = pairsLines(run(txs, { status: 'closed' }))[0]!;
+    expect([buy.quantity!.toNumber(), buy.lotQuantity!.toNumber(), fx2(buy.buyTotal)]).toEqual([4, 10, '20.00']);
+    expect(pairsLines(run(txs))[0]!.lotQuantity).toBeUndefined();
   });
 
   it('shows per-currency totals only when no rate is known', () => {
@@ -303,24 +346,26 @@ describe('column order', () => {
     const fixed = normaliseColumnOrder(['date', 'bogus', 'date', 'kind']);
     expect(fixed.slice(0, 2)).toEqual(['date', 'kind']);
     expect(fixed).toHaveLength(PAIRS_COLUMNS.length);
+    // an order of the older, unmerged columns
+    expect(normaliseColumnOrder(['price', 'cost', 'date'])).toEqual([...PAIRS_COLUMNS]);
   });
   it('moves a column to the drop target', () => {
-    expect(moveColumn(['kind', 'account', 'date'] as never, 'date', 'kind')).toEqual(['date', 'kind', 'account']);
-    expect(moveColumn(['kind', 'account', 'date'] as never, 'kind', 'date')).toEqual(['account', 'date', 'kind']);
+    expect(moveColumn(['kind', 'price', 'date'], 'date', 'kind')).toEqual(['date', 'kind', 'price']);
+    expect(moveColumn(['kind', 'price', 'date'], 'kind', 'date')).toEqual(['price', 'date', 'kind']);
   });
 });
 
 describe('pairs export', () => {
   beforeEach(() => resetIds());
 
-  function sheetFor(order = normaliseColumnOrder(['security', 'kind', 'date', 'quantity', 'price', 'profitLoss'])) {
+  function sheetFor(order = normaliseColumnOrder(['date', 'kind', 'quantity', 'price', 'profitLoss'])) {
     const report = run(scenario().concat(mkTx({ type: 'BUY', tradeDate: '2026-02-01', securityId: 1, quantity: 2, price: 8 })), {}, 4);
     const input: PairsExportInput = {
       name: 'pairs',
       rtl: true,
       lines: pairsLines(report),
       order,
-      headers: Object.fromEntries(PAIRS_COLUMNS.map((c) => [c, c])) as PairsExportInput['headers'],
+      headers: Object.fromEntries([...PAIRS_EXPORT_ONLY, ...PAIRS_COLUMNS].map((c) => [c, c])) as PairsExportInput['headers'],
       kindLabel: (l) => l.kind,
       accountName: (id) => accountMap.get(id)!.name,
       securityLabel: (id) => securities.get(id)!.ticker,
@@ -333,12 +378,12 @@ describe('pairs export', () => {
 
   it('keeps the grouping, the on-screen column order and real numbers', () => {
     const sheet = sheetFor();
-    expect(sheet.columns.slice(0, 6).map((c) => c.header)).toEqual(['security', 'kind', 'date', 'quantity', 'price', 'profitLoss']);
-    expect(sheet.rows.map((r) => r[1])).toEqual(['buy', '    sell', 'buy', '    sell', 'buy', '    open', 'subtotal']);
-    expect(sheet.rows[1]!.slice(0, 6)).toEqual(['S', '    sell', { date: '2026-01-03' }, 10, 7, 20]);
-    // subtotal: 25.00 realised
-    expect(sheet.rows[6]![5]).toBe(25);
-    expect(sheet.totals!.map((r) => r[1])).toEqual(['total', 'converted', 'converted', null]);
+    expect(sheet.columns.slice(0, 8).map((c) => c.header)).toEqual(['account', 'security', 'currency', 'date', 'kind', 'quantity', 'price', 'profitLoss']);
+    expect(sheet.rows.map((r) => r[4])).toEqual(['buy', '    sell', 'buy', '    sell', 'buy', '    open', 'subtotal']);
+    expect(sheet.rows[1]!.slice(0, 8)).toEqual(['Beta', 'S', 'USD', { date: '2026-01-03' }, '    sell', 10, 7, 20]);
+    // subtotal: 25.00 realised + 2 × (12 − 8) unrealised
+    expect(sheet.rows[6]![7]).toBe(33);
+    expect(sheet.totals!.map((r) => r[4])).toEqual(['total', 'converted', 'converted', null]);
     // the rate used for the converted totals, in the first column of the last row
     expect(sheet.totals!.at(-1)![0]).toBe('rate 1$ = 4 ₪ (01/12/2026)');
     // sells and the open row are outlined under their buy row
@@ -348,9 +393,9 @@ describe('pairs export', () => {
   it('writes a workbook with the rows in that order', () => {
     const wb = read(workbookBytes([sheetFor()]), { cellDates: false });
     const ws = wb.Sheets.pairs!;
-    expect(ws.B2?.v).toBe('buy');
-    expect(ws.B3?.v).toBe('    sell');
-    expect(ws.C2).toMatchObject({ t: 'n', v: 46023 }); // 2026-01-01
-    expect(ws.F8).toMatchObject({ t: 'n', v: 25 });
+    expect(ws.E2?.v).toBe('buy');
+    expect(ws.E3?.v).toBe('    sell');
+    expect(ws.D2).toMatchObject({ t: 'n', v: 46023 }); // 2026-01-01
+    expect(ws.H8).toMatchObject({ t: 'n', v: 33 });
   });
 });

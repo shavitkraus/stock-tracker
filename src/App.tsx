@@ -154,6 +154,13 @@ export function App() {
         }
         window.history.replaceState(null, '', window.location.pathname + window.location.hash);
       }
+      // Development only: `?clean=test` deletes everything but securities and accounts, after a
+      // confirmation and a snapshot (src/dev/clearData.ts).
+      if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('clean') === 'test') {
+        window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+        const { clearData, confirmInBrowser } = await import('./dev/clearData');
+        await clearData({ db: tab.client }, confirmInBrowser);
+      }
       queryClient.clear();
       setState({ kind: 'ready', env: { db: tab.client } });
     } catch (err) {

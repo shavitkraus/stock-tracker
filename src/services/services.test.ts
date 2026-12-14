@@ -831,6 +831,41 @@ describe('strategy catalogue', () => {
     await expect(setStrategyVisible(env, 9999, true)).rejects.toThrow('not found');
   });
 
+  it('stores direction, explanation and legs of an own strategy, and updates them', async () => {
+    const legs = [
+      { side: 'BUY' as const, type: 'CALL' as const, quantity: 2, note: ' far strike ' },
+      { side: 'SELL' as const, type: 'PUT' as const, quantity: 1 },
+    ];
+    const id = await createStrategy(env, { name: 'Risk reversal 2:1', direction: 'BULLISH', summary: ' up ', notes: 'on red days', legs });
+    const get = async () => (await loadStrategies(db)).find((s) => s.id === id)!;
+    expect(await get()).toMatchObject({
+      direction: 'BULLISH',
+      summary: 'up',
+      notes: 'on red days',
+      legs: [
+        { side: 'BUY', type: 'CALL', quantity: 2, note: 'far strike' },
+        { side: 'SELL', type: 'PUT', quantity: 1, note: null },
+      ],
+    });
+    // Details left out of the draft stay; the notes editor leaves them alone too.
+    await updateStrategy(env, id, { name: 'Renamed', notes: 'x' });
+    await updateStrategyNotes(env, id, 'y');
+    expect(await get()).toMatchObject({ name: 'Renamed', notes: 'y', direction: 'BULLISH', summary: 'up' });
+    expect((await get()).legs).toHaveLength(2);
+    await updateStrategy(env, id, { name: 'Renamed', direction: 'BEARISH', summary: '', legs: [] });
+    expect(await get()).toMatchObject({ direction: 'BEARISH', summary: null, legs: [] });
+    for (const quantity of [0, -1, 1.5]) {
+      await expect(updateStrategy(env, id, { name: 'Renamed', legs: [{ side: 'BUY', type: 'CALL', quantity }] })).rejects.toBeInstanceOf(ValidationError);
+    }
+    // Valid JSON of another shape (SQL console) reads as no legs.
+    await db.exec("UPDATE option_strategies SET legs = '[1]' WHERE id = ?", [id]);
+    expect((await get()).legs).toEqual([]);
+    // A built-in strategy has no details of its own.
+    await syncStrategyCatalog(env);
+    const cat = (await loadStrategies(db)).find((s) => s.catalogKey === first.key)!;
+    expect(await updateStrategy(env, cat.id, { name: cat.name, direction: 'BEARISH' }).catch((e) => (e as ValidationError).issues[0]?.code)).toBe('catalog_details');
+  });
+
   it('refuses to delete or rename a catalogue strategy, but edits its notes; custom ones keep rename and delete', async () => {
     await syncStrategyCatalog(env);
     const cat = (await loadStrategies(db)).find((s) => s.catalogKey === first.key)!;

@@ -25,6 +25,14 @@ describe('buildAllocation', () => {
     expect(a.slices[0]!.pct.toString()).toBe('100');
   });
 
+  it('names at most 8 securities; the rest go into Other', () => {
+    const rows = Array.from({ length: 10 }, (_, i) => row(i + 1, `T${i}`, 100 - i));
+    const a = buildAllocation(rows, dec(3.6))!;
+    expect(a.slices).toHaveLength(9);
+    expect(a.slices[8]).toMatchObject({ key: OTHER_KEY, members: ['T8', 'T9'] });
+    expect(buildAllocation(rows.slice(0, 8), dec(3.6))!.slices).toHaveLength(8);
+  });
+
   it('groups slices under 2 % into Other', () => {
     const a = buildAllocation([row(1, 'BIG', 960), row(2, 'S1', 15), row(3, 'S2', 15), row(4, 'MID', 10.1)], dec(3.6))!;
     // total 1000.1: S1 and S2 are 1.4998 % each, MID is 1.0099 % → all three are grouped

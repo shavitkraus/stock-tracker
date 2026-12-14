@@ -46,11 +46,14 @@ export function Money({
   currency,
   className,
   change = false,
+  neutral = false,
 }: {
   value: Num;
   currency: Currency | null;
   className?: string;
   change?: boolean;
+  /** No colour: the sign is a direction, not a loss (cost and value of a sold option). */
+  neutral?: boolean;
 }) {
   if (value === null || value === undefined) return null;
   const text = formatMoney(value, currency);
@@ -63,7 +66,7 @@ export function Money({
     );
   }
   return (
-    <Ltr className={cx('tabular-nums', isNeg(value) ? 'text-loss' : currency && CURRENCY_TEXT[currency], className)}>{text}</Ltr>
+    <Ltr className={cx('tabular-nums', !neutral && (isNeg(value) ? 'text-loss' : currency && CURRENCY_TEXT[currency]), className)}>{text}</Ltr>
   );
 }
 
@@ -78,8 +81,9 @@ export function Pct({ value, colored = true, change = false }: { value: Num; col
   return <Ltr className={cx('tabular-nums', colored && isNeg(value) && 'text-loss')}>{text}</Ltr>;
 }
 
-export function Quantity({ value }: { value: Num }) {
-  return <Ltr className={cx('tabular-nums', isNeg(value) && 'text-loss')}>{formatQuantity(value)}</Ltr>;
+/** A quantity; negative is brick. `position`: a bought one is pine, as on the broker's screen. */
+export function Quantity({ value, position = false }: { value: Num; position?: boolean }) {
+  return <Ltr className={cx('tabular-nums', isNeg(value) ? 'text-loss' : position && 'text-gain')}>{formatQuantity(value)}</Ltr>;
 }
 
 /** A price in its quote unit, displayed in money; ILA shows ILS with agorot in the tooltip. */

@@ -1,7 +1,7 @@
 // Dashboard (לוח בקרה, spec §9.1). Cash and totals come from usePortfolio(), the same function My
 // Portfolio uses, so both screens show identical figures for the same account filter (§20.15).
-import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useMemo, type ReactNode } from 'react';
+import { AlertTriangle, Banknote, BellRing, Briefcase, CircleDollarSign, Landmark, ListChecks, PieChart, ShieldAlert, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
+import { useMemo, type ComponentType, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { nowInJerusalem } from '../../../domain/dates';
@@ -10,12 +10,10 @@ import { isTaskDue, watchAlertReached } from '../../../domain/reminders';
 import type { AccountRow } from '../../../services/appData';
 import { useAppData } from '../../app/env';
 import { usePortfolio } from '../../app/portfolio';
-import { useUi } from '../../app/uiStore';
 import { DataTable, type Column } from '../../components/DataTable';
-import { AccountChip, Money, Pct, PriceDisplay, Stat, StatStrip } from '../../components/display';
-import { AccountSelect } from '../../components/filters';
-import { Alert, Card, cx, Ltr, ScreenHeader } from '../../components/ui';
-import { formatDate, formatRate } from '../../format';
+import { AccountChip, Money, Pct, PriceDisplay } from '../../components/display';
+import { Alert, cx, Ltr } from '../../components/ui';
+import { formatDate } from '../../format';
 import { AllocationChart } from './AllocationChart';
 import { buildAllocation } from './allocation';
 import { ordersNeedingAttention } from './stopOrders';
@@ -25,58 +23,81 @@ interface CashRow {
   cash: CurrencyPair;
 }
 
-/** The one bold element: the portfolio's total in large tabular figures, ₪ and $ with the rate between them. */
-function HeroLedger({ view, children }: { view: NonNullable<ReturnType<typeof usePortfolio>>; children: ReactNode }) {
-  const { t } = useTranslation('dashboard');
-  const { i18n } = useTranslation();
-  const Arrow = i18n.dir() === 'rtl' ? ChevronLeft : ChevronRight;
-  const { totals, rateMissing, rate } = view;
-  return (
-    <section className="flex flex-col gap-2 border-b border-line pb-4" data-testid="card-portfolio" aria-labelledby="hero-title">
-      <div className="flex items-center justify-between gap-2">
-        <h2 id="hero-title" className="text-sm font-medium text-slate-600">
-          {t('card.portfolio')}
-        </h2>
-        <Link to="/portfolio" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-petrol-700 hover:underline md:min-h-9">
-          {t('allocation.open')}
-          <Arrow className="size-4" aria-hidden="true" />
-        </Link>
-      </div>
-      {rateMissing ? (
-        <p className="text-base text-slate-600">{t('card.needsRate')}</p>
-      ) : (
-        <div className="tabular flex flex-col gap-x-6 gap-y-1 sm:flex-row sm:flex-wrap sm:items-baseline">
-          <span className="text-2xl leading-tight font-semibold tracking-tight lg:text-3xl">
-            <Money value={totals.inIls.portfolio} currency="ILS" />
-          </span>
-          {rate && (
-            <span className="order-last text-xs text-slate-500 sm:order-none">
-              <Ltr>{t('common:rate.value', { rate: formatRate(rate.rate) })}</Ltr>
-            </span>
-          )}
-          <span className="text-2xl leading-tight font-semibold tracking-tight lg:text-3xl">
-            <Money value={totals.inUsd.portfolio} currency="USD" />
-          </span>
-        </div>
-      )}
-      {children}
-    </section>
+type Icon = ComponentType<{ className?: string }>;
+
+/** Tile colours carry meaning: petrol = portfolio, indigo = ₪, ochre = $, green / red = gain / loss. */
+const TILE = {
+  hero: 'border-petrol-800 bg-linear-to-bl from-petrol-600 to-ink text-white',
+  holdings: 'border-sky-200 bg-linear-to-b from-sky-50 to-sky-100',
+  gain: 'border-emerald-200 bg-linear-to-b from-emerald-50 to-emerald-100',
+  loss: 'border-red-200 bg-linear-to-b from-red-50 to-red-100',
+  ils: 'border-indigo-200 bg-linear-to-b from-indigo-50 to-indigo-100',
+  usd: 'border-amber-200 bg-linear-to-b from-amber-50 to-amber-100',
+} as const;
+const TILE_ICON = {
+  hero: 'bg-white/15 text-white',
+  holdings: 'bg-sky-700 text-white',
+  gain: 'bg-emerald-700 text-white',
+  loss: 'bg-red-700 text-white',
+  ils: 'bg-shekel text-white',
+  usd: 'bg-dollar text-white',
+} as const;
+
+/** One headline figure. All five sit in one row on a wide window (owner, 2026-12-14). */
+function Tile({ tone, icon: Icon, label, to, testId, className, children }: { tone: keyof typeof TILE; icon: Icon; label: string; to?: string; testId: string; className?: string; children: ReactNode }) {
+  const body = (
+    <>
+      <span className={cx('flex items-center gap-2 text-sm font-medium', tone === 'hero' ? 'text-white/85' : 'text-slate-700')}>
+        <span className={cx('inline-flex size-7 shrink-0 items-center justify-center rounded-md', TILE_ICON[tone])}>
+          <Icon className="size-4" />
+        </span>
+        {label}
+      </span>
+      <span className="tabular mt-1.5 flex flex-col">{children}</span>
+    </>
+  );
+  const base = cx('flex min-w-0 flex-col rounded-lg border px-3 py-2.5', TILE[tone], className);
+  return to ? (
+    <Link to={to} className={cx(base, 'transition-shadow hover:shadow-float')} data-testid={testId}>
+      {body}
+    </Link>
+  ) : (
+    <div className={base} data-testid={testId}>
+      {body}
+    </div>
   );
 }
 
-const Big = ({ children }: { children: ReactNode }) => <div className="text-lg font-semibold text-ink">{children}</div>;
-const Small = ({ children }: { children: ReactNode }) => <div className="text-sm text-slate-600">{children}</div>;
+const Big = ({ children }: { children: ReactNode }) => <span className="text-lg font-semibold">{children}</span>;
+const Small = ({ children }: { children: ReactNode }) => <span className="text-sm">{children}</span>;
 
-function SectionTitle({ children, to, linkLabel }: { children: ReactNode; to?: string; linkLabel?: string }) {
+/** Accent of a panel: its top edge and icon. */
+const PANEL = {
+  petrol: ['border-t-petrol-500', 'bg-petrol-100 text-petrol-800'],
+  indigo: ['border-t-indigo-500', 'bg-indigo-100 text-indigo-800'],
+  red: ['border-t-red-500', 'bg-red-100 text-red-800'],
+  amber: ['border-t-amber-500', 'bg-amber-100 text-amber-800'],
+  sky: ['border-t-sky-500', 'bg-sky-100 text-sky-800'],
+} as const;
+
+/** A titled card. On a desktop it keeps the height its row gives it and scrolls inside. */
+function Panel({ accent, icon: Icon, title, to, linkLabel, children }: { accent: keyof typeof PANEL; icon: Icon; title: string; to: string; linkLabel: string; children: ReactNode }) {
+  const [edge, chip] = PANEL[accent];
   return (
-    <div className="mb-2 flex items-center justify-between gap-2">
-      <h2 className="text-base font-semibold text-ink">{children}</h2>
-      {to && linkLabel && (
-        <Link to={to} className="inline-flex min-h-11 items-center text-sm font-medium text-petrol-700 hover:underline md:min-h-9">
+    <section className={cx('flex min-h-0 min-w-0 flex-col rounded-lg border border-t-[3px] border-line bg-white px-4 pt-2 pb-3', edge)}>
+      <div className="mb-1 flex shrink-0 items-center justify-between gap-2">
+        <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-ink">
+          <span className={cx('inline-flex size-6 shrink-0 items-center justify-center rounded-md', chip)}>
+            <Icon className="size-3.5" />
+          </span>
+          {title}
+        </h2>
+        <Link to={to} className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-petrol-700 hover:underline md:min-h-8">
           {linkLabel}
         </Link>
-      )}
-    </div>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col lg:overflow-y-auto">{children}</div>
+    </section>
   );
 }
 
@@ -84,8 +105,6 @@ export function DashboardScreen() {
   const { t } = useTranslation('dashboard');
   const data = useAppData();
   const view = usePortfolio();
-  const accountFilter = useUi((s) => s.accountFilter);
-  const setAccountFilter = useUi((s) => s.setAccountFilter);
   const today = nowInJerusalem().date;
 
   const allocation = useMemo(() => (view ? buildAllocation(view.rows, view.rate?.rate ?? null) : null), [view]);
@@ -151,12 +170,15 @@ export function DashboardScreen() {
 
   const { totals, rateMissing } = view;
   const showCashTotal = cashRows.length > 1;
+  const isLoss = rateMissing ? totals.profitLoss.ILS.lt(0) || totals.profitLoss.USD.lt(0) : totals.inIls.profitLoss.lt(0);
+  const plTone = isLoss ? 'loss' : 'gain';
 
   return (
-    <div className="flex flex-col gap-4" data-testid="dashboard">
-      <ScreenHeader title={t('title')}>
-        <AccountSelect accounts={data.accounts} value={accountFilter} onChange={setAccountFilter} className="w-56 max-w-full" />
-      </ScreenHeader>
+    // On a desktop the screen fills the window: the two panel rows share what the tiles leave, down
+    // to a minimum height (then the page scrolls). Flex bases are 0px, not 0%, so the panels'
+    // content never stretches the rows.
+    <div className="flex flex-col gap-3 lg:flex-1" data-testid="dashboard">
+      <h1 className="text-lg leading-tight font-semibold text-ink">{t('title')}</h1>
 
       {rateMissing && <Alert kind="warning">{t('notice.noRate')}</Alert>}
       {totals.unpricedCount > 0 && (
@@ -167,36 +189,46 @@ export function DashboardScreen() {
         </Alert>
       )}
 
-      <HeroLedger view={view}>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-testid="card-pl">
-          <span className="text-slate-600">{t('card.profitLoss')}:</span>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-6 xl:grid-cols-5" data-testid="dashboard-tiles">
+        <Tile tone="hero" icon={Wallet} label={t('card.portfolio')} to="/portfolio" testId="card-portfolio" className="col-span-2 xl:col-span-1">
+          {rateMissing ? (
+            <Small>{t('card.needsRate')}</Small>
+          ) : (
+            <>
+              <Big>
+                <Money value={totals.inIls.portfolio} currency="ILS" className="text-white!" />
+              </Big>
+              <Small>
+                <Money value={totals.inUsd.portfolio} currency="USD" className="text-white/90!" />
+              </Small>
+            </>
+          )}
+        </Tile>
+
+        <Tile tone={plTone} icon={plTone === 'loss' ? TrendingDown : TrendingUp} label={t('card.profitLoss')} testId="card-pl" className="col-span-2 xl:col-span-1">
           {rateMissing ? (
             <>
-              <span>
+              <Small>
                 {t('card.inIlsSecurities')}: <Money value={totals.profitLoss.ILS} currency="ILS" change />
-              </span>
-              <span>
+              </Small>
+              <Small>
                 {t('card.inUsdSecurities')}: <Money value={totals.profitLoss.USD} currency="USD" change />
-              </span>
+              </Small>
             </>
           ) : (
             <>
-              <span className="font-medium">
+              <Big>
                 <Money value={totals.inIls.profitLoss} currency="ILS" change />
+              </Big>
+              <span className="flex flex-wrap gap-x-3 text-sm">
+                <Money value={totals.inUsd.profitLoss} currency="USD" change />
+                {totals.profitLossPct !== null && <Pct value={totals.profitLossPct} change />}
               </span>
-              {totals.profitLossPct !== null && (
-                <span className="font-medium">
-                  <Pct value={totals.profitLossPct} change />
-                </span>
-              )}
-              <Money value={totals.inUsd.profitLoss} currency="USD" change />
             </>
           )}
-        </div>
-      </HeroLedger>
+        </Tile>
 
-      <StatStrip>
-        <Stat label={t('card.holdings')} to="/portfolio" testId="card-holdings">
+        <Tile tone="holdings" icon={Briefcase} label={t('card.holdings')} to="/portfolio" testId="card-holdings" className="col-span-2 xl:col-span-1">
           {rateMissing ? (
             <>
               <Small>
@@ -216,26 +248,23 @@ export function DashboardScreen() {
               </Small>
             </>
           )}
-        </Stat>
+        </Tile>
 
-        <Stat label={t('card.cashIls')} testId="card-cash-ils">
+        <Tile tone="ils" icon={Banknote} label={t('card.cashIls')} testId="card-cash-ils" className="md:col-span-3 xl:col-span-1">
           <Big>
             <Money value={totals.cash.ILS} currency="ILS" />
           </Big>
-        </Stat>
+        </Tile>
 
-        <Stat label={t('card.cashUsd')} testId="card-cash-usd">
+        <Tile tone="usd" icon={CircleDollarSign} label={t('card.cashUsd')} testId="card-cash-usd" className="md:col-span-3 xl:col-span-1">
           <Big>
             <Money value={totals.cash.USD} currency="USD" />
           </Big>
-        </Stat>
-      </StatStrip>
+        </Tile>
+      </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card>
-          <SectionTitle to="/portfolio" linkLabel={t('allocation.open')}>
-            {t('allocation.title')}
-          </SectionTitle>
+      <div className="grid grid-cols-1 gap-3 lg:min-h-[12.5rem] lg:flex-[5_1_0px] lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]">
+        <Panel accent="petrol" icon={PieChart} title={t('allocation.title')} to="/portfolio" linkLabel={t('allocation.open')}>
           {allocation === null ? (
             <p className="text-sm text-slate-500">{t('card.needsRate')}</p>
           ) : allocation.slices.length === 0 ? (
@@ -243,12 +272,9 @@ export function DashboardScreen() {
           ) : (
             <AllocationChart allocation={allocation} />
           )}
-        </Card>
+        </Panel>
 
-        <Card>
-          <SectionTitle to="/accounts" linkLabel={t('cash.open')}>
-            {t('cash.title')}
-          </SectionTitle>
+        <Panel accent="indigo" icon={Landmark} title={t('cash.title')} to="/accounts" linkLabel={t('cash.open')}>
           <DataTable
             screen="dashboard-cash"
             columnChooser={false}
@@ -276,14 +302,11 @@ export function DashboardScreen() {
                 : undefined
             }
           />
-        </Card>
+        </Panel>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card>
-          <SectionTitle to="/stop-loss" linkLabel={t('orders.open')}>
-            {t('orders.title')}
-          </SectionTitle>
+      <div className="grid grid-cols-1 gap-3 lg:min-h-[7rem] lg:flex-[2_1_0px] lg:grid-cols-3 lg:grid-rows-[minmax(0,1fr)]">
+        <Panel accent="red" icon={ShieldAlert} title={t('orders.title')} to="/stop-loss" linkLabel={t('orders.open')}>
           {orders.length === 0 ? (
             <p className="text-sm text-slate-500">{t('orders.empty')}</p>
           ) : (
@@ -320,12 +343,9 @@ export function DashboardScreen() {
               ))}
             </ul>
           )}
-        </Card>
+        </Panel>
 
-        <Card>
-          <SectionTitle to="/tasks" linkLabel={t('tasks.open')}>
-            {t('tasks.title')}
-          </SectionTitle>
+        <Panel accent="amber" icon={ListChecks} title={t('tasks.title')} to="/tasks" linkLabel={t('tasks.open')}>
           {dueTasks.length === 0 ? (
             <p className="text-sm text-slate-500">{t('tasks.empty')}</p>
           ) : (
@@ -347,12 +367,9 @@ export function DashboardScreen() {
               ))}
             </ul>
           )}
-        </Card>
+        </Panel>
 
-        <Card>
-          <SectionTitle to="/watchlist" linkLabel={t('watchlist.open')}>
-            {t('watchlist.title')}
-          </SectionTitle>
+        <Panel accent="sky" icon={BellRing} title={t('watchlist.title')} to="/watchlist" linkLabel={t('watchlist.open')}>
           {reachedAlerts.length === 0 ? (
             <p className="text-sm text-slate-500">{t('watchlist.empty')}</p>
           ) : (
@@ -374,7 +391,7 @@ export function DashboardScreen() {
               ))}
             </ul>
           )}
-        </Card>
+        </Panel>
       </div>
     </div>
   );

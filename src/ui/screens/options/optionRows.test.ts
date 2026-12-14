@@ -2,19 +2,29 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { mkOption, resetIds } from '../../../test/helpers';
 import type { OptionStrategy } from '../../../domain/types';
 import { TODAY } from '../../components/filters';
-import { defaultOptionFilters, displayState, idParam, matchesOptionFilters, optionRow, optionRows, optionTotals, strategyRows, type OptionFilters } from './optionRows';
+import { defaultOptionFilters, displayState, idParam, matchesOptionFilters, optionRow, optionRows, optionTotals, resolveOptionFilters, strategyRows, type OptionFilters } from './optionRows';
 
 const securities = new Map([
   [1, { id: 1, name: 'Hewlett Packard Enterprise', ticker: 'HPE' }],
   [2, { id: 2, name: 'Nvidia', ticker: 'NVDA' }],
 ]);
-const strategy: OptionStrategy = { id: 7, name: 'Wheel', notes: null, catalogKey: null, visible: true };
+const strategy: OptionStrategy = { id: 7, name: 'Wheel', notes: null, catalogKey: null, direction: null, summary: null, legs: [], visible: true };
 const strategies = new Map([[7, strategy]]);
 const today = '2026-12-04';
 
 const filters = (p: Partial<OptionFilters> = {}): OptionFilters => ({ ...defaultOptionFilters(), ...p });
 
 beforeEach(resetIds);
+
+describe('cash effect', () => {
+  it('a sale brings money in, a purchase takes it out, commission always lowers it; a close adds its own trade', () => {
+    const cash = (p: Parameters<typeof mkOption>[0]) => optionRow(mkOption(p), securities, strategies, today).cash.toNumber();
+    const sold = { side: 'SELL' as const, quantity: -1, openPrice: 3.5, openCommission: 1.5 };
+    expect(cash(sold)).toBe(348.5);
+    expect(cash({ side: 'BUY', quantity: 1, openPrice: 3.5, openCommission: 1.5 })).toBe(-351.5);
+    expect(cash({ ...sold, closeDate: '2026-12-01', closePrice: 1, closeCommission: 1.5, closeReason: 'CLOSED' })).toBe(247);
+  });
+});
 
 describe('optionRow', () => {
   it('builds the name, signed total, state and P/L', () => {
@@ -47,19 +57,27 @@ describe('optionRow', () => {
 describe('matchesOptionFilters', () => {
   const row = (p: Parameters<typeof mkOption>[0]) => optionRow(mkOption(p), securities, strategies, today);
 
-  it('defaults to not expired: the expiry day itself still counts as live', () => {
-    expect(matchesOptionFilters(row({ expiryDate: today }), filters(), today)).toBe(true);
-    expect(matchesOptionFilters(row({ expiryDate: '2026-12-03' }), filters(), today)).toBe(false);
-    expect(matchesOptionFilters(row({ expiryDate: '2026-12-03' }), filters({ state: 'EXPIRED' }), today)).toBe(true);
-    expect(matchesOptionFilters(row({ expiryDate: today }), filters({ state: 'EXPIRED' }), today)).toBe(false);
-    expect(matchesOptionFilters(row({ expiryDate: '2026-12-03' }), filters({ state: 'ALL' }), today)).toBe(true);
+  it('defaults to open options; closed and expired ones have their own choice', () => {
+    const open = row({ expiryDate: '2027-01-15' });
+    const closed = row({ closePrice: 1, closeDate: '2026-11-10', closeReason: 'CLOSED' });
+    const expired = row({ expiryDate: '2026-11-20', closePrice: 0, closeDate: '2026-11-20', closeReason: 'EXPIRED' });
+    const shown = (f: OptionFilters) => [open, closed, expired].map((r) => matchesOptionFilters(r, f, today));
+    expect(shown(filters())).toEqual([true, false, false]);
+    expect(shown(filters({ state: 'CLOSED' }))).toEqual([false, true, false]);
+    expect(shown(filters({ state: 'EXPIRED' }))).toEqual([false, false, true]);
+    expect(shown(filters({ state: 'ALL' }))).toEqual([true, true, true]);
   });
 
-  it('filters by type, side and underlying name or ticker', () => {
+  it('ignores remembered filters of an older version', () => {
+    expect(resolveOptionFilters({ state: 'NOT_EXPIRED', type: 'CALL', side: 'BUY', underlying: 'nv' } as never)).toEqual(filters({ underlying: 'nv' }));
+    expect(resolveOptionFilters({ state: 'ALL', action: 'SELL_PUT' })).toEqual(filters({ state: 'ALL', action: 'SELL_PUT' }));
+  });
+
+  it('filters by action and underlying name or ticker', () => {
     const put = row({ optionType: 'PUT', side: 'SELL', quantity: -1, underlyingSecurityId: 2 });
-    expect(matchesOptionFilters(put, filters({ type: 'CALL' }), today)).toBe(false);
-    expect(matchesOptionFilters(put, filters({ type: 'PUT', side: 'SELL' }), today)).toBe(true);
-    expect(matchesOptionFilters(put, filters({ side: 'BUY' }), today)).toBe(false);
+    expect(matchesOptionFilters(put, filters({ action: 'SELL_CALL' }), today)).toBe(false);
+    expect(matchesOptionFilters(put, filters({ action: 'SELL_PUT' }), today)).toBe(true);
+    expect(matchesOptionFilters(put, filters({ action: 'BUY_PUT' }), today)).toBe(false);
     expect(matchesOptionFilters(put, filters({ underlying: 'nvd' }), today)).toBe(true);
     expect(matchesOptionFilters(put, filters({ underlying: 'vidi' }), today)).toBe(true);
     expect(matchesOptionFilters(put, filters({ underlying: 'hpe' }), today)).toBe(false);
@@ -78,7 +96,7 @@ describe('optionRows', () => {
   it('keeps the accounts in scope and always the option just saved', () => {
     const a = mkOption({ accountId: 1 });
     const b = mkOption({ accountId: 2 });
-    const expired = mkOption({ accountId: 1, expiryDate: '2026-01-16' });
+    const expired = mkOption({ accountId: 1, expiryDate: '2026-01-16', closePrice: 0, closeDate: '2026-01-16', closeReason: 'EXPIRED' });
     const base = { options: [a, b, expired], securities, strategies, filters: filters(), today: '2026-12-04' };
     expect(optionRows({ ...base, scope: new Set([1]) }).map((r) => r.option.id)).toEqual([a.id]);
     expect(optionRows({ ...base, scope: null }).map((r) => r.option.id)).toEqual([a.id, b.id]);
@@ -125,7 +143,7 @@ describe('optionTotals', () => {
 
 describe('strategyRows', () => {
   it('counts and totals the options of each strategy over every account', () => {
-    const other: OptionStrategy = { id: 8, name: 'Empty', notes: 'x', catalogKey: null, visible: true };
+    const other: OptionStrategy = { id: 8, name: 'Empty', notes: 'x', catalogKey: null, direction: null, summary: null, legs: [], visible: true };
     const options = [
       mkOption({ strategyId: 7, accountId: 1, quantity: 1, openPrice: 2, closePrice: 3, closeDate: '2026-11-10', closeReason: 'CLOSED' }),
       mkOption({ strategyId: 7, accountId: 2, side: 'SELL', quantity: -1, openPrice: 1 }),

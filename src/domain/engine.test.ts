@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fx2, mkOption, mkSecurity, mkTx, resetIds, units } from '../test/helpers';
-import { computeAccountCash } from './cash';
+import { cashBalancesAfter, computeAccountCash, computeCash } from './cash';
 import { compareChrono } from './chrono';
 import { addMonths, daysBetween } from './dates';
 import { isProbableDuplicate } from './duplicates';
@@ -10,7 +10,12 @@ import { conversionFromAmounts, conversionFromRate, effectiveRate, pairTotal } f
 import { computeHoldings, findIntegrityViolations } from './holdings';
 import { dec, toMoney } from './money';
 import {
+  optionCloseOrderTime,
+  optionCostBasis,
   optionDisplayName,
+  optionMarketValue,
+  optionOpenCash,
+  optionUnrealisedPl,
   optionRealisedPl,
   optionsToExpire,
   optionTotal,
@@ -460,5 +465,65 @@ describe('options (SPEC_ADDENDUM §D)', () => {
     expect(optionsToExpire([open], '2026-11-20')).toHaveLength(0);
     expect(optionsToExpire([open], '2026-11-21')).toHaveLength(1);
     expect(optionState({ closePrice: 0, closeReason: 'EXPIRED' })).toBe('EXPIRED');
+  });
+});
+
+describe('cashBalancesAfter — the balance columns of the log', () => {
+  const secs = new Map([
+    [1, { currency: 'USD' as const }],
+    [2, { currency: 'ILS' as const }],
+  ]);
+  const show = (m: ReturnType<typeof cashBalancesAfter>, txs: readonly { id: number }[]) => txs.map((x) => [m.get(`tx:${x.id}`)!.ILS.toNumber(), m.get(`tx:${x.id}`)!.USD.toNumber()]);
+
+  it("the owner's example: $100 bought, then 2 shares at 250 ₪", () => {
+    const txs = [
+      mkTx({ type: 'ACCOUNT_RESET', tradeDate: '2026-11-01', resetCashIls: 1000, resetCashUsd: 1000 }),
+      mkTx({ type: 'BUY', tradeDate: '2026-11-02', securityId: 1, quantity: 1, price: 100 }),
+      mkTx({ type: 'BUY', tradeDate: '2026-11-03', securityId: 2, quantity: 2, price: 250 }),
+    ];
+    expect(show(cashBalancesAfter(txs, [], secs), txs)).toEqual([
+      [1000, 1000],
+      [1000, 900],
+      [500, 900],
+    ]);
+  });
+
+  it('by date whatever the entry order, per account, with option premiums, ending at the cash of the account', () => {
+    const late = mkTx({ type: 'WITHDRAWAL', tradeDate: '2026-11-10', amount: 30, currency: 'USD' });
+    const first = mkTx({ type: 'DEPOSIT', tradeDate: '2026-11-01', amount: 100, currency: 'USD' });
+    const other = mkTx({ type: 'DEPOSIT', tradeDate: '2026-11-05', amount: 7, currency: 'ILS', accountId: 2 });
+    const order = mkTx({ type: 'STOP_LOSS', tradeDate: '2026-11-12', securityId: 1, quantity: 1, price: 1 });
+    // Sold at 2 on 05/11: +200 between the two actions.
+    const option = mkOption({ side: 'SELL', quantity: -1, openPrice: 2, openDate: '2026-11-05' });
+    const txs = [late, first, other, order];
+    const after = cashBalancesAfter(txs, [option], secs);
+    expect(show(after, txs)).toEqual([
+      [0, 270],
+      [0, 100],
+      [7, 0],
+      [0, 270],
+    ]);
+    expect(after.get(`open:${option.id}`)!.USD.toNumber()).toBe(300);
+    expect(after.get(`tx:${order.id}`)!.USD.toNumber()).toBe(computeCash(txs, [option], secs).get(1)!.USD.toNumber());
+  });
+});
+describe("option figures against the owner's broker screen (2026-12-14)", () => {
+  // position, average price, market price → cash at the opening, cost basis, market value, unrealised P/L
+  it.each([
+    ['QQQ', -2, 5.29, 9.1824, 1058, -1058, -1836.48, -778.48],
+    ['PLTR', -1, 6.18, 4.6605, 618, -618, -466.05, 151.95],
+    ['SPY', -1, 4.18, 8.9064, 418, -418, -890.64, -472.64],
+    ['XLF', 1, 10.84, 8.0962, -1084, 1084, 809.62, -274.38],
+  ])('%s', (_name, quantity, openPrice, lastPrice, cash, cost, value, pl) => {
+    const o = mkOption({ side: quantity < 0 ? 'SELL' : 'BUY', quantity, openPrice, lastPrice, openCommission: 0 });
+    expect([optionOpenCash(o), optionCostBasis(o), optionMarketValue(o)!, optionUnrealisedPl(o)!].map((d) => d.toNumber())).toEqual([cash, cost, value, pl]);
+  });
+
+  it('a close on the opening day is placed after the opening', () => {
+    const day = { openDate: '2026-12-14', closeDate: '2026-12-14' };
+    expect(optionCloseOrderTime({ ...day, openTime: null, closeTime: '10:00' })).toBeNull();
+    expect(optionCloseOrderTime({ ...day, openTime: '12:00', closeTime: '10:00' })).toBe('12:00');
+    expect(optionCloseOrderTime({ ...day, openTime: '09:00', closeTime: '10:00' })).toBe('10:00');
+    expect(optionCloseOrderTime({ ...day, closeDate: '2026-12-15', openTime: null, closeTime: '10:00' })).toBe('10:00');
   });
 });

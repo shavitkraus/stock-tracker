@@ -18,7 +18,7 @@ import { useSavedState, useUi } from '../../app/uiStore';
 import { DataTable, type Column } from '../../components/DataTable';
 import { Modal, useConfirm } from '../../components/Dialog';
 import { AccountChip, CurrencySymbol, ManualIcon, Pct, PriceDisplay, Quantity, SecurityCell } from '../../components/display';
-import { AccountSelect, SearchBox } from '../../components/filters';
+import { SearchBox } from '../../components/filters';
 import { Alert, Button, Checkbox, cx, Field, Input, Ltr, ScreenHeader } from '../../components/ui';
 import { describeError, type NameLookup } from '../../errors';
 import { formatDate, formatPrice, formatQuantity, parseNumberInput } from '../../format';
@@ -54,9 +54,9 @@ export function StopLossScreen() {
   const { run, error, setError } = useWrite();
   const globalAccount = useUi((s) => s.accountFilter);
   const today = nowInJerusalem().date;
-  // Only what the owner changed is stored; the account falls back to the global filter.
+  // Only what the owner changed is stored; the account is always the one picked in the top bar.
   const [saved, setFilters] = useSavedState<Partial<StopLossFilters>>('ui.filters.stopLoss', {});
-  const filters = useMemo<StopLossFilters>(() => ({ ...defaultStopLossFilters(globalAccount), ...saved }), [saved, globalAccount]);
+  const filters = useMemo<StopLossFilters>(() => ({ ...defaultStopLossFilters(globalAccount), ...saved, account: globalAccount }), [saved, globalAccount]);
   const patch = (p: Partial<StopLossFilters>) => setFilters((prev) => ({ ...prev, ...p }));
   const [executing, setExecuting] = useState<Row | null>(null);
   const [result, setResult] = useState<{ kind: 'deleted' | 'executed'; effects: SaveEffects; row: Row } | null>(null);
@@ -323,10 +323,6 @@ export function StopLossScreen() {
           <span aria-hidden="true">{t('security')}</span>
           <SearchBox value={filters.search} onChange={(search) => patch({ search })} placeholder={t('searchPlaceholder')} />
         </div>
-        <label className="flex w-full flex-col text-xs text-slate-600 sm:w-auto">
-          {t('common:filter.account')}
-          <AccountSelect accounts={data.accounts} value={filters.account} onChange={(account) => patch({ account })} className="w-full sm:w-48" />
-        </label>
         <Checkbox
           label={t('includeInactive')}
           checked={filters.includeInactive}

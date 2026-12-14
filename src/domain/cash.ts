@@ -1,7 +1,7 @@
 // Cash per account and currency (spec §8.1), including option premiums (SPEC_ADDENDUM §D).
 import { compareChrono, type ChronoKey } from './chrono';
 import { dec, moneyCurrencyOf, toMoney, zeroPair, ZERO, type CurrencyPair, type Decimal } from './money';
-import { optionCloseCash, optionOpenCash } from './options';
+import { optionCloseCash, optionCloseOrderTime, optionOpenCash } from './options';
 import type { Currency, OptionPosition, QuoteUnit, Security, Tx } from './types';
 
 export type SecurityUnits = ReadonlyMap<number, Pick<Security, 'currency'>>;
@@ -60,6 +60,8 @@ export function txCashEffect(tx: Tx, securities: SecurityUnits): CurrencyPair {
 }
 
 interface CashEvent {
+  /** `tx:<id>`, `open:<id>` or `close:<id>`. */
+  ref: string;
   key: ChronoKey;
   /** 0 = transaction, 1 = option event: breaks ties at the same date and time. */
   source: 0 | 1;
@@ -79,20 +81,21 @@ function eventsFor(txs: readonly Tx[], options: readonly OptionPosition[], secur
   for (const tx of txs) {
     const key = { date: tx.tradeDate, time: tx.tradeTime, seq: tx.id };
     if (tx.type === 'ACCOUNT_RESET') {
-      events.push({ key, source: 0, effect: zeroPair(), reset: { ILS: dec(tx.resetCashIls), USD: dec(tx.resetCashUsd) } });
+      events.push({ ref: `tx:${tx.id}`, key, source: 0, effect: zeroPair(), reset: { ILS: dec(tx.resetCashIls), USD: dec(tx.resetCashUsd) } });
     } else {
-      events.push({ key, source: 0, effect: txCashEffect(tx, securities) });
+      events.push({ ref: `tx:${tx.id}`, key, source: 0, effect: txCashEffect(tx, securities) });
     }
   }
   for (const o of options) {
     events.push({
+      ref: `open:${o.id}`,
       key: { date: o.openDate, time: o.openTime, seq: o.id },
       source: 1,
       effect: { ILS: ZERO, USD: optionOpenCash(o) },
     });
     const close = optionCloseCash(o);
     if (close !== null && o.closeDate !== null) {
-      events.push({ key: { date: o.closeDate, time: o.closeTime, seq: o.id }, source: 1, effect: { ILS: ZERO, USD: close } });
+      events.push({ ref: `close:${o.id}`, key: { date: o.closeDate, time: optionCloseOrderTime(o), seq: o.id }, source: 1, effect: { ILS: ZERO, USD: close } });
     }
   }
   return events.sort(compareEvents);
@@ -124,12 +127,27 @@ export function computeAccountCash(
   return balance;
 }
 
-/** Cash for every account present in the inputs. */
-export function computeCash(
+/**
+ * The cash of an action's own account right after it, in chronological order, unrounded. Keys:
+ * `tx:<id>` for a transaction, `open:<id>` and `close:<id>` for the opening and closing of an option.
+ */
+export function cashBalancesAfter(
   txs: readonly Tx[],
   options: readonly OptionPosition[],
   securities: SecurityUnits,
-): Map<number, CurrencyPair> {
+): Map<string, CurrencyPair> {
+  const result = new Map<string, CurrencyPair>();
+  for (const b of perAccount(txs, options).values()) {
+    let balance = zeroPair();
+    for (const event of eventsFor(b.txs, b.options, securities)) {
+      balance = event.reset ? { ...event.reset } : { ILS: balance.ILS.plus(event.effect.ILS), USD: balance.USD.plus(event.effect.USD) };
+      result.set(event.ref, balance);
+    }
+  }
+  return result;
+}
+
+function perAccount(txs: readonly Tx[], options: readonly OptionPosition[]): Map<number, { txs: Tx[]; options: OptionPosition[] }> {
   const byAccount = new Map<number, { txs: Tx[]; options: OptionPosition[] }>();
   const bucket = (id: number) => {
     let b = byAccount.get(id);
@@ -138,7 +156,16 @@ export function computeCash(
   };
   for (const tx of txs) bucket(tx.accountId).txs.push(tx);
   for (const o of options) bucket(o.accountId).options.push(o);
+  return byAccount;
+}
+
+/** Cash for every account present in the inputs. */
+export function computeCash(
+  txs: readonly Tx[],
+  options: readonly OptionPosition[],
+  securities: SecurityUnits,
+): Map<number, CurrencyPair> {
   const result = new Map<number, CurrencyPair>();
-  for (const [id, b] of byAccount) result.set(id, computeAccountCash(b.txs, b.options, securities));
+  for (const [id, b] of perAccount(txs, options)) result.set(id, computeAccountCash(b.txs, b.options, securities));
   return result;
 }

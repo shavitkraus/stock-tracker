@@ -1,31 +1,36 @@
-// Strategies (SPEC_ADDENDUM §D.4, catalogue added 2026-12-05): the built-in catalogue grouped by
-// level and group, then the owner's own strategies. Each shows its name coloured by outlook (with
-// an icon), a "show" switch saved at once, a notes mark, and its option count and realised P/L.
+// Strategies (SPEC_ADDENDUM §D.4 and §I): small cards, about six on a desktop screen. The owner's
+// own strategies first, then the built-in catalogue by level. A card shows the name coloured by
+// outlook (with an icon), the start of the explanation, the payoff sketch or the legs, a "show"
+// switch saved at once, a notes mark, and the option count and realised P/L. A click opens the full
+// description in a popup.
 // Filters: text, level, outlook, "show hidden too". The owner's own strategies can be created,
-// renamed and deleted (linked options stay and lose the link); catalogue ones are hidden instead.
+// edited and deleted (linked options stay and lose the link); catalogue ones are hidden instead.
 import { ArrowLeft, ArrowRight, Pencil, Plus, Search, StickyNote, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { nowInJerusalem } from '../../../domain/dates';
-import { STRATEGY_LEVELS } from '../../../domain/strategyCatalog';
+import { STRATEGY_LEVELS, type StrategyBias } from '../../../domain/strategyCatalog';
 import type { OptionStrategy } from '../../../domain/types';
 import { useQuery } from '@tanstack/react-query';
 import { deleteStrategy, dismissStrategyLinkNotice, setStrategiesVisible, STRATEGY_LINK_NOTICE, strategyLinkNotice } from '../../../services/options';
 import { useAppData, useEnv, useWrite } from '../../app/env';
 import { useUi } from '../../app/uiStore';
 import { useConfirm } from '../../components/Dialog';
-import { Alert, Button, Card, Checkbox, Field, IconButton, Input, Ltr, ScreenHeader, Select, cx } from '../../components/ui';
+import { Alert, Button, Checkbox, Field, IconButton, Input, Ltr, ScreenHeader, Select, cx } from '../../components/ui';
 import { describeError } from '../../errors';
 import { BIAS_STYLE, BiasIcon, useCatalogText } from './catalogText';
 import { strategyRows } from './optionRows';
 import { PlMoney } from './PlMoney';
+import { LegLine, PayoffSketch } from './StrategyAbout';
 import { StrategyDialog } from './StrategyDialog';
+import { StrategyPopup } from './StrategyPopup';
 import {
   buildStrategyList,
   catalogEntryOf,
   defaultStrategyListFilters,
   groupToggleIds,
+  strategyBias,
   STRATEGY_BIASES,
   type StrategyListFilters,
   type StrategyListItem,
@@ -57,6 +62,17 @@ export function useDeleteStrategy() {
   return { remove, error: write.error, setError: write.setError };
 }
 
+const CARD_GRID = 'grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3';
+/** Legs shown on a card; the popup lists them all. */
+const MAX_CARD_LEGS = 4;
+const CARD_EDGE: Record<StrategyBias, string> = {
+  BULLISH: 'border-t-emerald-500',
+  BEARISH: 'border-t-red-500',
+  NEUTRAL: 'border-t-slate-400',
+  VOLATILITY: 'border-t-purple-500',
+  INCOME: 'border-t-petrol-500',
+};
+
 // Kept for the session, so coming back from a strategy keeps the filters.
 let lastFilters: StrategyListFilters = defaultStrategyListFilters();
 
@@ -69,6 +85,7 @@ export function StrategiesScreen() {
   const { remove, error, setError } = useDeleteStrategy();
   const toggle = useWrite();
   const [editing, setEditing] = useState<OptionStrategy | 'new' | null>(null);
+  const [openId, setOpenId] = useState<number | null>(null);
   const [deleted, setDeleted] = useState<number | null>(null);
   const [filters, setFiltersState] = useState<StrategyListFilters>(lastFilters);
   // Strategies hidden during this visit stay in place (marked "Hidden") until the filters change.
@@ -94,6 +111,7 @@ export function StrategiesScreen() {
     keep: kept,
     labels: (e) => [text.level(e.level), text.group(e.group), text.bias(e.bias)],
   });
+  const opened = openId === null ? undefined : data.strategyMap.get(openId);
   const BackIcon = dir === 'rtl' ? ArrowRight : ArrowLeft;
   /**
    * Saves at once. The checkbox is never disabled (that would drop keyboard focus); a click while
@@ -109,84 +127,118 @@ export function StrategiesScreen() {
   const hasCustom = data.strategies.some((s) => catalogEntryOf(s) === null);
   const filtered = filters.search !== '' || filters.level !== 'ALL' || filters.bias !== 'ALL' || filters.showHidden;
 
-  const item = (it: StrategyListItem) => {
+  const card = (it: StrategyListItem) => {
     const s = it.row.strategy;
-    const style = it.entry ? BIAS_STYLE[it.entry.bias] : null;
+    const bias = strategyBias(s);
+    const summary = it.entry ? text.summary(it.entry.key) : s.summary;
+    // The name's button covers the whole card (after:inset-0); the other controls sit above it.
     // A hidden row: a "Hidden" badge and muted slate text (well above 4.5:1 on white), never
     // opacity on the coloured name.
     return (
-      <li key={s.id} className="flex min-w-0 items-center gap-1 border-b border-slate-100 last:border-b-0" data-testid={`strategy-item-${s.id}`}>
-        <label className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center" title={t('strategies.list.show')}>
-          <input
-            type="checkbox"
-            className="size-4 accent-petrol"
-            checked={s.visible}
-            onChange={(e) =>
-              setVisible(
-                [s.id],
-                e.target.checked,
-                e.target.checked ? t('strategies.list.announceShown', { name: s.name }) : t('strategies.list.announceHidden', { name: s.name }),
-              )
-            }
-            aria-label={t('strategies.list.showAria', { name: s.name })}
-            data-testid={`strategy-visible-${s.id}`}
-          />
-        </label>
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 py-1">
-          <Link
-            to={`/options/strategies/${s.id}`}
-            className={cx(
-              'inline-flex min-w-0 items-center gap-1.5 font-medium hover:underline',
-              !s.visible ? 'text-slate-600' : style ? style.text : 'text-petrol-700',
-            )}
-            data-testid={`strategy-link-${s.id}`}
-          >
-            {it.entry && <BiasIcon bias={it.entry.bias} label={text.bias(it.entry.bias)} />}
-            <Ltr className="break-words">{s.name}</Ltr>
-          </Link>
+      <li
+        key={s.id}
+        className={cx(
+          'relative flex h-44 min-w-0 flex-col gap-1 rounded-lg border border-line border-t-4 bg-white p-3 transition-colors hover:bg-mist/60',
+          s.visible && bias ? CARD_EDGE[bias] : 'border-t-slate-300',
+        )}
+        data-testid={`strategy-item-${s.id}`}
+      >
+        <div className="flex min-w-0 items-start gap-1.5">
+          <h3 className="min-w-0 flex-1 py-1">
+            <button
+              type="button"
+              className={cx(
+                'inline-flex max-w-full min-w-0 items-center gap-1.5 text-start font-semibold after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-petrol',
+                !s.visible ? 'text-slate-600' : bias ? BIAS_STYLE[bias].text : 'text-petrol-700',
+              )}
+              onClick={() => setOpenId(s.id)}
+              title={s.name}
+              aria-haspopup="dialog"
+              data-testid={`strategy-link-${s.id}`}
+            >
+              {bias && <BiasIcon bias={bias} label={text.bias(bias)} />}
+              <Ltr className="truncate">{s.name}</Ltr>
+            </button>
+          </h3>
           {s.notes && (
-            <span className="inline-flex text-amber-600" title={t('strategies.list.hasNotes')}>
+            <span className="inline-flex py-1.5 text-amber-600" title={t('strategies.list.hasNotes')}>
               <StickyNote className="size-4" aria-hidden="true" />
               <span className="sr-only">{t('strategies.list.hasNotes')}</span>
             </span>
           )}
+          <label className="relative z-10 -my-1.5 -me-2 flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center" title={t('strategies.list.show')}>
+            <input
+              type="checkbox"
+              className="size-4 accent-petrol"
+              checked={s.visible}
+              onChange={(e) =>
+                setVisible(
+                  [s.id],
+                  e.target.checked,
+                  e.target.checked ? t('strategies.list.announceShown', { name: s.name }) : t('strategies.list.announceHidden', { name: s.name }),
+                )
+              }
+              aria-label={t('strategies.list.showAria', { name: s.name })}
+              data-testid={`strategy-visible-${s.id}`}
+            />
+          </label>
+        </div>
+        <div className="flex min-h-0 flex-1 items-start gap-3 overflow-hidden text-xs leading-4.5 text-slate-700">
+          <p className="line-clamp-4 min-w-0 flex-1 break-words">{summary || <span className="text-slate-500">{t('strategies.list.noSummary')}</span>}</p>
+          {it.entry ? (
+            <PayoffSketch entry={it.entry} className="mt-1 h-auto w-28 shrink-0" />
+          ) : (
+            s.legs.length > 0 && (
+              <ul className="max-w-[45%] shrink-0">
+                {s.legs.slice(0, MAX_CARD_LEGS).map((l, i) => (
+                  <li key={i}>
+                    <LegLine leg={l} />
+                  </li>
+                ))}
+                {s.legs.length > MAX_CARD_LEGS && <li className="text-slate-500">+{s.legs.length - MAX_CARD_LEGS}</li>}
+              </ul>
+            )
+          )}
+        </div>
+        <div className="flex min-h-7 flex-wrap items-center gap-x-2 text-xs text-slate-600">
+          {it.entry && <span>{text.group(it.entry.group)}</span>}
           {!s.visible && (
-            <span className="rounded border border-slate-300 bg-slate-100 px-1.5 text-xs font-medium text-slate-800" data-testid={`strategy-hidden-${s.id}`}>
+            <span className="rounded border border-slate-300 bg-slate-100 px-1.5 font-medium text-slate-800" data-testid={`strategy-hidden-${s.id}`}>
               {t('strategies.list.hidden')}
             </span>
           )}
           {it.row.optionCount > 0 && (
-            <span className="ms-auto inline-flex items-center gap-2 text-xs text-slate-600" data-testid={`strategy-figures-${s.id}`}>
+            <span className="inline-flex items-center gap-2 font-medium text-slate-800" data-testid={`strategy-figures-${s.id}`}>
               <span>{t('strategies.list.optionCount', { count: it.row.optionCount })}</span>
               {it.row.totals.closedCount > 0 && <PlMoney value={it.row.totals.realisedPl} />}
             </span>
           )}
+          {!it.entry && (
+            <span className="relative z-10 ms-auto -mb-2 inline-flex shrink-0">
+              <IconButton
+                label={t('action.edit')}
+                onClick={() => {
+                  setDeleted(null);
+                  setEditing(s);
+                }}
+                data-testid={`strategy-edit-${s.id}`}
+              >
+                <Pencil className="size-4" />
+              </IconButton>
+              <IconButton
+                label={t('action.delete')}
+                onClick={() =>
+                  void remove(s, it.row.optionCount).then((n) => {
+                    if (n !== undefined) setDeleted(n);
+                  })
+                }
+                data-testid={`strategy-delete-${s.id}`}
+              >
+                <Trash2 className="size-4 text-loss" />
+              </IconButton>
+            </span>
+          )}
         </div>
-        {!it.entry && (
-          <span className="inline-flex shrink-0">
-            <IconButton
-              label={t('action.edit')}
-              onClick={() => {
-                setDeleted(null);
-                setEditing(s);
-              }}
-              data-testid={`strategy-edit-${s.id}`}
-            >
-              <Pencil className="size-4" />
-            </IconButton>
-            <IconButton
-              label={t('action.delete')}
-              onClick={() =>
-                void remove(s, it.row.optionCount).then((n) => {
-                  if (n !== undefined) setDeleted(n);
-                })
-              }
-              data-testid={`strategy-delete-${s.id}`}
-            >
-              <Trash2 className="size-4 text-loss" />
-            </IconButton>
-          </span>
-        )}
       </li>
     );
   };
@@ -210,7 +262,6 @@ export function StrategiesScreen() {
           {t('strategies.add')}
         </Button>
       </ScreenHeader>
-      <p className="text-xs text-slate-500">{t('strategies.allAccounts')}</p>
       <div role="status" aria-live="polite" className="sr-only" data-testid="strategies-announce">
         {announcement}
       </div>
@@ -333,69 +384,62 @@ export function StrategiesScreen() {
         </p>
       )}
 
-      {model.levels.length > 0 && (
-        <div className="grid min-w-0 grid-cols-1 items-start gap-3 md:grid-cols-2 2xl:grid-cols-4" data-testid="strategies-levels">
-          {model.levels.map((lv) => (
-            <Card key={lv.level} className="min-w-0 p-3">
-              <section aria-labelledby={`level-${lv.level}`} data-testid={`strategies-level-${lv.level}`}>
-                <h2 id={`level-${lv.level}`} className="mb-2 text-base font-semibold text-slate-900">
-                  {text.level(lv.level)}
-                </h2>
-                {lv.groups.map((g) => {
-                  const groupName = text.group(g.group);
-                  const toShow = groupToggleIds(g.items, true);
-                  const toHide = groupToggleIds(g.items, false);
-                  return (
-                    <div key={g.group} className="mb-3 last:mb-0">
-                      <div className="flex flex-wrap items-center justify-between gap-x-2 border-b border-line">
-                        <h3 className="text-sm font-semibold text-slate-600">{groupName}</h3>
-                        {/* Both buttons stay rendered (and enabled) so keyboard focus is not lost after a click. */}
-                        <span className="inline-flex">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-xs"
-                            aria-label={t('strategies.list.groupShowAllAria', { group: groupName })}
-                            onClick={() => setVisible(toShow, true, t('strategies.list.announceGroupShown', { count: toShow.length, group: groupName }))}
-                          >
-                            {t('strategies.list.groupShowAll')}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-xs"
-                            aria-label={t('strategies.list.groupHideAllAria', { group: groupName })}
-                            onClick={() => setVisible(toHide, false, t('strategies.list.announceGroupHidden', { count: toHide.length, group: groupName }))}
-                          >
-                            {t('strategies.list.groupHideAll')}
-                          </Button>
-                        </span>
-                      </div>
-                      <ul className="flex flex-col">{g.items.map(item)}</ul>
-                    </div>
-                  );
-                })}
-              </section>
-            </Card>
-          ))}
-        </div>
+      {(model.custom.length > 0 || (!hasCustom && filters.level === 'CUSTOM')) && (
+        <section className="min-w-0" aria-labelledby="strategies-custom" data-testid="strategies-custom">
+          <h2 id="strategies-custom" className="mb-2 text-base font-semibold text-slate-900">
+            {t('strategies.list.custom')}
+          </h2>
+          {model.custom.length > 0 ? <ul className={CARD_GRID}>{model.custom.map(card)}</ul> : <p className="text-sm text-slate-600">{t('strategies.list.customEmpty')}</p>}
+        </section>
       )}
 
-      {(filters.level === 'ALL' || filters.level === 'CUSTOM') && filters.bias === 'ALL' && (model.custom.length > 0 || !hasCustom) && (
-        <Card className="min-w-0 p-3">
-          <section aria-labelledby="strategies-custom" data-testid="strategies-custom">
-            <h2 id="strategies-custom" className="mb-2 text-base font-semibold text-slate-900">
-              {t('strategies.list.custom')}
-            </h2>
-            {model.custom.length > 0 ? (
-              <ul className="flex flex-col">{model.custom.map(item)}</ul>
-            ) : (
-              <p className="text-sm text-slate-600">{t('strategies.list.customEmpty')}</p>
-            )}
+      {model.levels.map((lv) => {
+        const items = lv.groups.flatMap((g) => g.items);
+        const name = text.level(lv.level);
+        const toShow = groupToggleIds(items, true);
+        const toHide = groupToggleIds(items, false);
+        return (
+          <section key={lv.level} className="min-w-0" aria-labelledby={`level-${lv.level}`} data-testid={`strategies-level-${lv.level}`}>
+            <div className="mb-1 flex flex-wrap items-center gap-x-2">
+              <h2 id={`level-${lv.level}`} className="text-base font-semibold text-slate-900">
+                {name}
+              </h2>
+              {/* Both buttons stay rendered (and enabled) so keyboard focus is not lost after a click. */}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-xs"
+                aria-label={t('strategies.list.groupShowAllAria', { group: name })}
+                onClick={() => setVisible(toShow, true, t('strategies.list.announceGroupShown', { count: toShow.length, group: name }))}
+              >
+                {t('strategies.list.groupShowAll')}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-xs"
+                aria-label={t('strategies.list.groupHideAllAria', { group: name })}
+                onClick={() => setVisible(toHide, false, t('strategies.list.announceGroupHidden', { count: toHide.length, group: name }))}
+              >
+                {t('strategies.list.groupHideAll')}
+              </Button>
+            </div>
+            <ul className={CARD_GRID}>{items.map(card)}</ul>
           </section>
-        </Card>
-      )}
+        );
+      })}
 
+      {opened && (
+        <StrategyPopup
+          strategy={opened}
+          onClose={() => setOpenId(null)}
+          onEdit={() => {
+            setOpenId(null);
+            setDeleted(null);
+            setEditing(opened);
+          }}
+        />
+      )}
       {editing !== null && (
         <StrategyDialog strategy={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={() => setEditing(null)} />
       )}

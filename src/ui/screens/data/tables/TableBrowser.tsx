@@ -92,6 +92,7 @@ export function TableBrowser({ info, editMode, focus }: { info: TableInfo; editM
     placeholderData: keepPreviousData,
   });
   const rows = query.data?.rows ?? [];
+  const labels = query.data?.labels ?? {};
   const total = query.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / pageSize));
   useEffect(() => {
@@ -426,7 +427,7 @@ export function TableBrowser({ info, editMode, focus }: { info: TableInfo; editM
                   </td>
                   {visible.map((name) => (
                     <td key={name} className="max-w-96 overflow-hidden px-2 py-1 text-start text-ellipsis whitespace-nowrap">
-                      <CellValue value={r[name]} column={colMap.get(name)} onJump={() => void jump(colMap.get(name)!, r[name])} />
+                      <CellValue value={r[name]} column={colMap.get(name)} onJump={() => void jump(colMap.get(name)!, r[name])} linkLabel={labels[name]?.[rawText(r[name])]} />
                     </td>
                   ))}
                   {editable && !rowEditable(r) && <td className="px-2 text-xs text-slate-500">{t('edit.tokenRow')}</td>}
@@ -456,6 +457,7 @@ export function TableBrowser({ info, editMode, focus }: { info: TableInfo; editM
           row={detail}
           editable={rowEditable(detail)}
           onClose={() => setDetail(null)}
+          labels={labels}
           onJump={(c) => void jump(c, detail[c.name])}
           onEdit={() => openEdit(detail)}
           onDuplicate={() => void openDuplicate(detail)}

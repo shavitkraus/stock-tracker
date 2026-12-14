@@ -1,27 +1,49 @@
-// Transactions log (לוג פעילות, spec §9.3): every transaction including orders, filtered and
-// sorted newest first; add, edit and delete (with confirmation).
+// Transactions log (לוג פעילות, spec §9.3): every transaction including orders, and
+// the opening, closing and expiry of options, filtered and sorted newest first; add, edit and
+// delete (with confirmation).
 import { FileInput, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { nowInJerusalem } from '../../../domain/dates';
-import { dec, round6, roundMoney } from '../../../domain/money';
+import { dec, round6, roundMoney, type CurrencyPair } from '../../../domain/money';
 import { orderDisplayStatus } from '../../../domain/orders';
-import { TX_TYPES, type TxType } from '../../../domain/types';
+import { optionBrokerName } from '../../../domain/options';
+import type { Currency } from '../../../domain/types';
+import { cashBalancesAfter } from '../../../domain/cash';
 import type { TxRecord } from '../../../db/repositories/rows';
 import { deleteTransaction, type SaveEffects } from '../../../services/transactions';
 import { useAppData, useWrite } from '../../app/env';
 import { useSavedState, useUi } from '../../app/uiStore';
-import { DataTable, type Column } from '../../components/DataTable';
+import { DataTable, defaultExportValue, type Column, type SortValue } from '../../components/DataTable';
 import { useConfirm } from '../../components/Dialog';
 import { AccountChip, CurrencySymbol, DateTimeCell, ManualIcon, Money, PriceDisplay, Quantity, SecurityCell } from '../../components/display';
-import { AccountSelect, DateRangeFilter, NumberRange } from '../../components/filters';
-import { Alert, Button, cx, Input, Ltr, ScreenHeader, Select } from '../../components/ui';
+import { DateRangeFilter, MultiSelect, NumberRange } from '../../components/filters';
+import { Alert, Button, cx, Input, Ltr, ScreenHeader } from '../../components/ui';
 import { describeError } from '../../errors';
-import { formatDate, formatMoney, formatQuantity } from '../../format';
+import type { ExportCell } from '../../export/excel';
+import { formatDate, formatMoney, formatQuantity, formatRate } from '../../format';
 import { EffectNoteList } from './EffectNotes';
 import { effectNotes, isOrderType } from './txForm';
-import { cashEffectLegs, chronoSortValue, defaultLogFilters, matchesLogFilters, moneyPrice, type TxLogFilters } from './txLog';
+import {
+  cashEffectLegs,
+  chronoSortValue,
+  defaultLogFilters,
+  fxDeal,
+  LOG_TYPES,
+  logQuantity,
+  matchesLogFilters,
+  matchesOptionEvent,
+  moneyPrice,
+  OPTION_EVENT_TYPES,
+  optionEvents,
+  optionSortValue,
+  savedTypes,
+  type LogType,
+  type OptionEvent,
+  type OptionEventType,
+  type TxLogFilters,
+} from './txLog';
 
 const MONEY_FMT = '#,##0.00';
 const QTY_FMT = '#,##0.######';
@@ -30,6 +52,40 @@ const PRICE_FMT = '#,##0.00####';
 
 /** A stored money amount as a number rounded like the engine (2 dp); zero/empty stays empty, as on screen. */
 const feeCell = (v: number) => (v ? roundMoney(dec(v)).toNumber() : null);
+
+/** A line of the log: a transaction, or the opening / closing / expiry of an option. */
+type LogRow = { key: string; tx: TxRecord; event?: undefined } | { key: string; tx?: undefined; event: OptionEvent };
+
+const editPath = (r: LogRow) => (r.tx ? `/transactions/${r.tx.id}` : `/options/${r.event.option.id}`);
+const isOptionType = (ty: LogType): ty is OptionEventType => (OPTION_EVENT_TYPES as readonly LogType[]).includes(ty);
+
+/** What a column shows for an option's line; `value` is sorted and, unless `exportValue` is given, exported. */
+interface OptionCell {
+  value: (e: OptionEvent) => SortValue;
+  exportValue?: (e: OptionEvent) => ExportCell;
+  cell?: (e: OptionEvent) => ReactNode;
+}
+
+/** The transaction columns extended to option lines; a column without an option cell stays empty there. */
+function withOptions(columns: readonly Column<TxRecord>[], cells: Partial<Record<string, OptionCell>>): Column<LogRow>[] {
+  return columns.map(({ cell, sortValue, exportValue, title, ...c }) => {
+    const o = cells[c.id];
+    return {
+      ...c,
+      cell: (r) => (r.tx ? cell(r.tx) : (o?.cell ?? o?.value)?.(r.event)),
+      sortValue: (r) => (r.tx ? sortValue?.(r.tx) : o?.value(r.event)),
+      exportValue: (r) =>
+        r.tx
+          ? exportValue
+            ? exportValue(r.tx)
+            : defaultExportValue(sortValue?.(r.tx))
+          : o?.exportValue
+            ? o.exportValue(r.event)
+            : defaultExportValue(o?.value(r.event)),
+      title: title && ((r) => (r.tx ? title(r.tx) : undefined)),
+    };
+  });
+}
 
 export function TransactionsScreen() {
   const { t } = useTranslation('transactions');
@@ -42,15 +98,26 @@ export function TransactionsScreen() {
   // Only what the owner changed is stored; defaults (the rolling one-month range, the global
   // account) resolve on each render so they never freeze at the day of the first change.
   const [saved, setFilters] = useSavedState<Partial<TxLogFilters>>('ui.filters.transactions', {});
-  // A remembered filter wins; fields added later fall back to the defaults.
-  const filters = useMemo<TxLogFilters>(() => ({ ...defaultLogFilters(today, globalAccount), ...saved }), [saved, today, globalAccount]);
+  // A remembered filter wins, except the account: that is always the one picked in the top bar.
+  const filters = useMemo<TxLogFilters>(() => ({ ...defaultLogFilters(today, globalAccount), ...saved, types: savedTypes(saved), account: globalAccount }), [saved, today, globalAccount]);
   const [deleted, setDeleted] = useState<SaveEffects | null>(null);
   const patch = (p: Partial<TxLogFilters>) => setFilters((prev) => ({ ...prev, ...p }));
 
   const rows = useMemo(
-    () => (data ? data.transactions.filter((tx) => matchesLogFilters(tx, filters, data.securityMap)) : []),
+    (): LogRow[] =>
+      data
+        ? [
+            ...data.transactions.filter((tx) => matchesLogFilters(tx, filters, data.securityMap)).map((tx) => ({ key: `tx:${tx.id}`, tx })),
+            ...optionEvents(data.options)
+              .filter((e) => matchesOptionEvent(e, filters, data.securityMap))
+              .map((event) => ({ key: event.ref, event })),
+          ]
+        : [],
     [data, filters],
   );
+
+  // Over the whole history, so the filters never change a balance.
+  const balances = useMemo(() => (data ? cashBalancesAfter(data.transactions, data.options, data.securityMap) : new Map<string, CurrencyPair>()), [data]);
 
   const names = useMemo(
     () => ({
@@ -63,7 +130,7 @@ export function TransactionsScreen() {
     [data],
   );
 
-  const columns = useMemo<Column<TxRecord>[]>(() => {
+  const columns = useMemo<Column<LogRow>[]>(() => {
     if (!data) return [];
     const sec = (tx: TxRecord) => (tx.securityId !== null ? data.securityMap.get(tx.securityId) : undefined);
     const currencyText = (tx: TxRecord): string | null =>
@@ -72,7 +139,7 @@ export function TransactionsScreen() {
         : tx.currency
           ? t(`common:currency.${tx.currency}`)
           : null;
-    return [
+    const txColumns: Column<TxRecord>[] = [
       {
         // Date and the optional time on two lines; the export keeps the time in its own column
         // next to a real date cell.
@@ -144,10 +211,18 @@ export function TransactionsScreen() {
         id: 'quantity',
         header: t('col.quantity'),
         align: 'end',
-        sortValue: (tx) => tx.quantity,
-        exportValue: (tx) => (tx.quantity === null ? null : round6(dec(tx.quantity)).toNumber()),
+        sortValue: (tx) => logQuantity(tx)?.toNumber() ?? null,
+        exportValue: (tx) => {
+          const q = logQuantity(tx);
+          return q === null ? null : round6(q).toNumber();
+        },
         exportFormat: QTY_FMT,
-        cell: (tx) => (tx.quantity === null ? null : <Quantity value={tx.quantity} />),
+        // A conversion: the dollars converted; its price is the rate.
+        cell: (tx) => {
+          const fx = fxDeal(tx);
+          if (fx) return <Money value={fx.usd} currency="USD" />;
+          return tx.quantity === null ? null : <Quantity value={tx.quantity} />;
+        },
       },
       {
         id: 'price',
@@ -158,6 +233,8 @@ export function TransactionsScreen() {
         exportValue: (tx) => moneyPrice(tx, data.securityMap)?.toDecimalPlaces(6).toNumber() ?? null,
         exportFormat: PRICE_FMT,
         cell: (tx) => {
+          const fx = fxDeal(tx);
+          if (fx) return fx.rate === null ? null : <span title={t('fxRateHint')}><Ltr className="tabular-nums">{`₪${formatRate(fx.rate)}`}</Ltr></span>;
           const s = sec(tx);
           return s && tx.price !== null ? <PriceDisplay price={tx.price} unit={s.currency} /> : null;
         },
@@ -226,9 +303,23 @@ export function TransactionsScreen() {
           );
         },
       },
+      ...(['ILS', 'USD'] as const).map((c): Column<TxRecord> => ({
+        // Cash left in the row's account after the action, one column per currency.
+        id: `balance${c}`,
+        header: t(`col.balance${c}`),
+        align: 'end',
+        sortValue: (tx) => balances.get(`tx:${tx.id}`)?.[c].toNumber() ?? null,
+        exportValue: (tx) => {
+          const b = balances.get(`tx:${tx.id}`);
+          return b ? roundMoney(b[c]).toNumber() : null;
+        },
+        exportFormat: MONEY_FMT,
+        cell: (tx) => <Money value={balances.get(`tx:${tx.id}`)?.[c]} currency={c} />,
+      })),
       {
         id: 'order',
         header: t('col.order'),
+        hideBelow: 900,
         sortValue: (tx) => (isOrderType(tx.type) ? tx.orderExpiryDate : null),
         // The status is exported with the type; this column is the expiry as a real date.
         exportHeader: t('fields.orderExpiryDate'),
@@ -256,7 +347,57 @@ export function TransactionsScreen() {
         cell: (tx) => tx.notes,
       },
     ];
-  }, [data, t, today]);
+
+    const under = (e: OptionEvent) => data.securityMap.get(e.option.underlyingSecurityId);
+    const optionName = (e: OptionEvent) => optionBrokerName(under(e)?.ticker ?? '?', e.option.expiryDate, e.option.strike, e.option.optionType);
+    const eventText = (e: OptionEvent) => [t(`optionEvent.${e.type}`), e.side && t(`options:side.${e.side}`)].filter(Boolean).join(' – ');
+    const balanceCell = (c: Currency): OptionCell => {
+      const of = (e: OptionEvent) => balances.get(e.ref)?.[c];
+      return {
+        value: (e) => of(e)?.toNumber(),
+        exportValue: (e) => {
+          const b = of(e);
+          return b ? roundMoney(b).toNumber() : null;
+        },
+        cell: (e) => <Money value={of(e)} currency={c} />,
+      };
+    };
+    return withOptions(txColumns, {
+      date: { value: optionSortValue, exportValue: (e) => ({ date: e.date }), cell: (e) => <DateTimeCell date={e.date} time={e.time} /> },
+      time: { value: (e) => e.time },
+      account: {
+        value: (e) => data.accountMap.get(e.option.accountId)?.name,
+        cell: (e) => <AccountChip account={data.accountMap.get(e.option.accountId)} />,
+      },
+      type: {
+        value: eventText,
+        cell: (e) => (
+          <span className="flex flex-col leading-tight">
+            {t(`optionEvent.${e.type}`)}
+            {e.side && <span className="text-xs text-slate-500">{t(`options:side.${e.side}`)}</span>}
+          </span>
+        ),
+      },
+      security: { value: optionName, cell: (e) => <SecurityCell ticker={optionName(e)} name={under(e)?.name} /> },
+      name: { value: optionName },
+      ticker: { value: (e) => under(e)?.ticker },
+      quantity: { value: (e) => e.quantity.toNumber(), cell: (e) => <Quantity value={e.quantity} /> },
+      price: { value: (e) => e.price, cell: (e) => <PriceDisplay price={e.price} unit="USD" /> },
+      currency: { value: () => 'USD', exportValue: () => t('common:currency.USD'), cell: () => <CurrencySymbol currency="USD" /> },
+      commission: {
+        value: (e) => e.commission,
+        exportValue: (e) => feeCell(e.commission),
+        cell: (e) => (e.commission ? <Money value={e.commission} currency="USD" /> : null),
+      },
+      cash: {
+        value: (e) => (e.cash.isZero() ? null : roundMoney(e.cash).toNumber()),
+        cell: (e) => (e.cash.isZero() ? null : <Money value={e.cash} currency="USD" />),
+      },
+      balanceILS: balanceCell('ILS'),
+      balanceUSD: balanceCell('USD'),
+      notes: { value: (e) => e.option.notes },
+    });
+  }, [data, t, today, balances]);
 
   if (!data) return null;
 
@@ -282,7 +423,6 @@ export function TransactionsScreen() {
   }
 
   const notes = deleted ? effectNotes(deleted) : [];
-  const typeOptions = TX_TYPES as readonly TxType[];
 
   return (
     <div className="flex flex-col gap-3">
@@ -295,21 +435,17 @@ export function TransactionsScreen() {
 
       <div className="flex flex-wrap items-end gap-3 rounded-lg border border-line bg-white p-3" data-testid="tx-filters">
         <DateRangeFilter value={filters.range} onChange={(range) => patch({ range })} />
-        <label className="flex flex-col text-xs text-slate-600">
-          {t('common:filter.account')}
-          <AccountSelect accounts={data.accounts} value={filters.account} onChange={(account) => patch({ account })} className="w-48" />
-        </label>
-        <label className="flex flex-col text-xs text-slate-600">
-          {t('col.type')}
-          <Select className="w-48" value={filters.type} onChange={(e) => patch({ type: e.target.value as TxType | 'ALL' })} data-testid="tx-filter-type">
-            <option value="ALL">{t('common:filter.all')}</option>
-            {typeOptions.map((ty) => (
-              <option key={ty} value={ty}>
-                {t(`common:txType.${ty}`)}
-              </option>
-            ))}
-          </Select>
-        </label>
+        <div className="flex flex-col text-xs text-slate-600">
+          <span aria-hidden="true">{t('col.type')}</span>
+          <MultiSelect
+            label={t('col.type')}
+            className="w-48"
+            options={LOG_TYPES.map((ty) => ({ value: ty, label: isOptionType(ty) ? t(`optionEvent.${ty}`) : t(`common:txType.${ty}`) }))}
+            value={filters.types}
+            onChange={(types) => patch({ types })}
+            testId="tx-filter-type"
+          />
+        </div>
         <label className="flex flex-col text-xs text-slate-600">
           {t('col.ticker')}
           <Input className="w-28" dir="ltr" value={filters.ticker} onChange={(e) => patch({ ticker: e.target.value })} data-testid="tx-filter-ticker" />
@@ -344,33 +480,41 @@ export function TransactionsScreen() {
         </Alert>
       )}
 
+      <p className="text-xs text-slate-500">{t('balanceHelp')}</p>
+
       <DataTable
+        dense
         screen="transactions"
         testId="tx-table"
         exportName="transactions"
         rows={rows}
         columns={columns}
-        rowKey={(tx) => tx.id}
+        rowKey={(r) => r.key}
         defaultSort={{ id: 'date', desc: true }}
-        rowClassName={(tx) => (isOrderType(tx.type) ? 'italic bg-amber-50/60 text-slate-700' : undefined)}
-        onRowDoubleClick={(tx) => navigate(`/transactions/${tx.id}`)}
-        rowActions={(tx) => [
+        rowClassName={(r) => (r.tx && isOrderType(r.tx.type) ? 'italic bg-amber-50/60 text-slate-700' : undefined)}
+        onRowDoubleClick={(r) => navigate(editPath(r))}
+        rowActions={(r) => [
           {
             id: 'edit',
             label: t('common:action.edit'),
             icon: <Pencil className="size-4" />,
-            onSelect: () => navigate(`/transactions/${tx.id}`),
-            testId: `tx-edit-${tx.id}`,
+            onSelect: () => navigate(editPath(r)),
+            testId: r.tx ? `tx-edit-${r.tx.id}` : `tx-option-${r.key.replace(':', '-')}`,
             primary: true,
           },
-          {
-            id: 'delete',
-            label: t('common:action.delete'),
-            icon: <Trash2 className="size-4 text-loss" />,
-            onSelect: () => void onDelete(tx),
-            testId: `tx-delete-${tx.id}`,
-            destructive: true,
-          },
+          // An option is deleted on the Options screen: a line here is only one side of it.
+          ...(r.tx
+            ? [
+                {
+                  id: 'delete',
+                  label: t('common:action.delete'),
+                  icon: <Trash2 className="size-4 text-loss" />,
+                  onSelect: () => void onDelete(r.tx),
+                  testId: `tx-delete-${r.tx.id}`,
+                  destructive: true,
+                },
+              ]
+            : []),
         ]}
       />
     </div>

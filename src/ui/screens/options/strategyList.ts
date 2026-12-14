@@ -12,6 +12,17 @@ export function catalogEntryOf(s: Pick<OptionStrategy, 'catalogKey'>): CatalogSt
   return s.catalogKey === null ? null : (catalogByKey.get(s.catalogKey) ?? null);
 }
 
+/** The outlook: the catalogue entry's, or the direction the owner gave their own strategy. */
+export function strategyBias(s: Pick<OptionStrategy, 'catalogKey' | 'direction'>): StrategyBias | null {
+  return catalogEntryOf(s)?.bias ?? s.direction;
+}
+
+/** A leg's quantity as typed: a positive whole number, or null. */
+export function legQuantity(text: string): number | null {
+  const v = text.trim();
+  return /^\d{1,6}$/.test(v) && Number(v) > 0 ? Number(v) : null;
+}
+
 /** Group order of a level: STRATEGY_GROUPS, then any group that only appears in the entries, in catalogue order. */
 export function groupOrder(level: StrategyLevel, catalog: readonly CatalogStrategy[] = STRATEGY_CATALOG): string[] {
   const declared = STRATEGY_GROUPS[level] ?? [];
@@ -25,7 +36,7 @@ export interface StrategyListFilters {
   search: string;
   /** A level, only the owner's own strategies, or every one. */
   level: 'ALL' | 'CUSTOM' | StrategyLevel;
-  /** Custom strategies have no bias: a bias filter leaves them out. */
+  /** Own strategies count by their direction; without one, a bias filter leaves them out. */
   bias: 'ALL' | StrategyBias;
   /** Default false: hidden strategies are left out. */
   showHidden: boolean;
@@ -68,10 +79,10 @@ export function matchesStrategyFilters(item: StrategyListItem, f: StrategyListFi
   const s = item.row.strategy;
   if (f.level === 'CUSTOM' && item.entry) return false;
   if (f.level !== 'ALL' && f.level !== 'CUSTOM' && item.entry?.level !== f.level) return false;
-  if (f.bias !== 'ALL' && item.entry?.bias !== f.bias) return false;
+  if (f.bias !== 'ALL' && strategyBias(s) !== f.bias) return false;
   const q = f.search.trim().toLocaleLowerCase();
   if (q) {
-    const haystack = [s.name, s.notes ?? '', ...(item.entry && labels ? labels(item.entry) : [])];
+    const haystack = [s.name, s.notes ?? '', ...(item.entry ? [] : [s.summary ?? '', ...s.legs.map((l) => l.note ?? '')]), ...(item.entry && labels ? labels(item.entry) : [])];
     if (!haystack.some((h) => h.toLocaleLowerCase().includes(q))) return false;
   }
   return true;

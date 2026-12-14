@@ -18,7 +18,18 @@ export function NullMark() {
 }
 
 /** One grid cell. A foreign key value is a button that opens the referenced row. */
-export function CellValue({ value, column, onJump }: { value: SqlValue | undefined; column: ColumnInfo | undefined; onJump?: () => void }) {
+export function CellValue({
+  value,
+  column,
+  onJump,
+  linkLabel,
+}: {
+  value: SqlValue | undefined;
+  column: ColumnInfo | undefined;
+  onJump?: () => void;
+  /** Name of the row a foreign key points to (e.g. the underlying of an option). */
+  linkLabel?: string;
+}) {
   const { t } = useTranslation('dataArea');
   if (value === null || value === undefined) return <NullMark />;
   const text = rawText(value);
@@ -33,6 +44,12 @@ export function CellValue({ value, column, onJump }: { value: SqlValue | undefin
         title={t('tables.fkJump', { table: column.references.table, value: text })}
       >
         <bdi dir="ltr">{short}</bdi>
+        {linkLabel && (
+          <>
+            {' · '}
+            <bdi>{linkLabel}</bdi>
+          </>
+        )}
       </button>
     );
   }

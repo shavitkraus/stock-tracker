@@ -3,7 +3,7 @@ import { Copy, CopyPlus, ExternalLink, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Row } from '../../../../db/protocol';
-import type { ColumnInfo, TableInfo } from '../../../../services/dataArea';
+import type { ColumnInfo, LinkLabels, TableInfo } from '../../../../services/dataArea';
 import { Modal } from '../../../components/Dialog';
 import { Button, cx } from '../../../components/ui';
 import { jsonValue, rawText } from '../dataExport';
@@ -13,6 +13,7 @@ export function RowDetail({
   info,
   row,
   editable,
+  labels,
   onClose,
   onJump,
   onEdit,
@@ -22,6 +23,8 @@ export function RowDetail({
   info: TableInfo;
   row: Row;
   editable: boolean;
+  /** Names of the rows its foreign keys point to. */
+  labels: LinkLabels;
   onClose: () => void;
   onJump: (column: ColumnInfo) => void;
   onEdit: () => void;
@@ -108,6 +111,12 @@ export function RowDetail({
                     )}
                   >
                     {v === null || v === undefined ? <NullMark /> : text}
+                    {labels[c.name]?.[text] && (
+                      <span className="font-sans">
+                        {' · '}
+                        <bdi>{labels[c.name]![text]}</bdi>
+                      </span>
+                    )}
                   </div>
                   {c.references && v !== null && v !== undefined && (
                     <Button size="sm" variant="ghost" className="shrink-0" onClick={() => onJump(c)} title={t('tables.fkJump', { table: c.references.table, value: text })}>

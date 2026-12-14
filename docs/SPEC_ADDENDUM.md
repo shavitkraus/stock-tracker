@@ -93,3 +93,40 @@ Items 7 (Trailing Stop Loss definition), 8 (transfers of securities between acco
 ## G. Several tabs (owner, 2026-12-07; supersedes §3.4)
 
 The app may be open in several tabs or windows at once. `opfs-sahpool` still allows one connection, so one tab owns the database (the first to hold the Web Lock `stock-tracker-db`) and the other tabs read and write through it over a BroadcastChannel. Each operation holds the cross-tab lock `stock-tracker-db-op`, so transactions from different tabs never interleave. When the owner tab closes, another open tab takes the database over by itself; an operation in flight at that moment fails with a message and is not saved. After a write in one tab, the other tabs refresh their screens. Background jobs (price polling, option expiry, strategy catalogue sync, OS notifications) run in the owner tab only; "Update now" works in any tab. The "already open in another tab" / "Use here" screen is gone. Implementation: `src/db/tabs.ts`.
+
+## H. One account filter, dashboard, option form (owner, 2026-12-14; amends §7.1, §9.1, §9.10 b)
+
+- **One account filter.** The picker in the top bar (on a phone, its second line) is the only one. The screens' own account filters are gone, including the multi-account pick of the Buy–Sell Pairs report, and an account remembered by an older version is ignored. Forms (transaction, option, task) keep their account field: it is part of the record.
+- **USD/ILS rate** sits in the top bar on every screen.
+- **Dashboard** fits a 16:9 desktop window without page scrolling: portfolio value, unrealised P/L, holdings, ₪ cash and $ cash in one row (from 1280 px), then allocation and cash per account, then Stop Loss, tasks and watchlist. Panels scroll inside when they hold more. The allocation chart names at most 8 securities; the rest are grouped into "Other".
+- **Option form:** type and side are one "Action" field (buy CALL, sell CALL, buy PUT, sell PUT). Storage is unchanged.
+
+## I. Strategies (owner, 2026-12-14; amends §D.4)
+
+- **Cards and popup.** The Strategies screen shows small cards, about six on a desktop screen (three in a row from 1280 px): name, start of the explanation, payoff sketch (or the legs of an own strategy). A click opens the full description in a popup; from there the strategy's page (options and notes), "Add option" and, for an own strategy, "Edit". The owner's own strategies come first, then the catalogue by level; "Show all / Hide all" works per level.
+- **The owner's own strategy** has a name, a direction (bullish, bearish or none), a short explanation, legs (action, quantity, note) and execution notes, and can be edited at any time. Stored in `option_strategies` (migration 007): `direction`, `summary`, `legs` (JSON); execution notes are the existing `notes` column. Legs are a plan: they have no strike or price and do not create options.
+- **Built-in strategies** keep their texts and legs; only the owner's notes and the "show" switch change.
+
+## J. Options screen, option expiry alert, reports, watchlist, tasks (owner, 2026-12-14; amends §7.9, §9.6, §9.7, §9.10, §D.3, §D.6)
+
+- **Options screen.** Default filter: **open** options; the state filter is open / closed / expired / all. Type and side are one "Action" filter and column. The state is a coloured dot beside the name, with a legend (green open, grey closed, amber expired, red past its expiry and not closed yet). The table fits the window's width: small type, the closing columns appear only when closed options are listed and the price columns only when open ones are; secondary columns are in the column chooser. Commissions are in the Excel export only.
+- **Option and its underlying.** `options.underlying_security_id` (foreign key to `securities`) is the link. The options table and the option form open the underlying security, and the Data area shows the name of the linked row beside every account, security and strategy key.
+- **Alert before an option expires.** Settings → Alerts: number of days before the expiry (default 7; 0 = the expiry day only; empty = none), stored in `ui.reminders.optionExpiryDays`. An open option within that many days appears in the reminders, as a badge on "Options" and, when allowed, as a browser notification.
+- **Buy–Sell Pairs.** Status filter: all / without open / only open. Columns: row, date, quantity, price, buy total, sell or current total, fees, P/L, P/L %; account, security and currency are in the group's heading and in the export. The sale or current price is green above the buy price and red below it. There is one P/L: realised on a sale, unrealised on open units, always sell total − buy total, **before fees**. Buy fees are on the buy line, sell fees on the sale. The buy line covers the units shown below it (and names the whole lot when that is more), so every column adds up to the subtotal. Open units without a current price are left out of the sell total and the P/L, with a note.
+- **Security Activity.** One signed "Amount" column instead of buy and sell: − for a buy, + for a sale, net on the summary and grand total lines, on screen and in the export. The action's name stays in the export only.
+- **Watchlist.** No direction column: an arrow beside the alert price shows it (the export keeps the column).
+- **Tasks.** "Done" closes the task at once, without a note, and offers Undo. Notes of tasks completed earlier are kept.
+
+## K. Transactions log (owner, 2026-12-14; amends §9.3)
+
+- **Action filter** takes several types at once; nothing chosen = all.
+- **Currency conversion:** quantity = the dollars converted, price = the rate (ILS per USD), in both directions, so quantity × price is the shekel side. The quantity and price filters use the same values.
+- **Balance columns.** "Balance ₪" and "Balance $" show the cash in the row's own account right after the action, in chronological order over the whole history; filters never change them. The "Cash effect" column stays.
+- **Options in the log.** The opening, closing and expiry of an option are lines of the log, with the signed contracts of the trade (− sold, + bought), price, commission, cash effect and balance, so every change of the balance has its line. They open the option's form; an option is deleted on the Options screen.
+
+## L. Options: signs and layout (owner, 2026-12-14; amends §D.3, §D.7, §J)
+
+- **Signs, as on the broker's screen.** Position, cost basis and market value of a sold option are negative; its cash effect is positive (the premium is received). A bought option is the opposite. P/L = market value − cost basis: QQQ −2 sold for 1,058, now −1,836.48, is −778.48.
+- **Columns in the broker's order:** instrument, position, last, change %, cost basis, market value, average price, cash effect, daily P/L, P/L, then account, action, expiry and strategy. Cash effect = what the option moved in the cash so far, commissions included; the P/L of an open option leaves commissions out, as the broker does.
+- **Colour** only on position, cash effect and P/L; cost basis and market value are plain, their minus is not a loss.
+- **Time.** The opening time of a new option and the closing time default to now.

@@ -7,13 +7,14 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import { BackupSection } from './BackupSection';
+import { DEFAULT_OPTION_EXPIRY_DAYS, MAX_OPTION_EXPIRY_DAYS, OPTION_EXPIRY_DAYS_KEY, optionExpiryDays } from '../../../domain/reminders';
 import { rebuildDerived } from '../../../services/derived';
 import { buildSymbolsFile, detectRepoFromUrl, testConnection, type ConnectionTest } from '../../../services/github';
 import { currentSymbols, setGithubToken, SETTING, syncSymbols } from '../../../services/quotesSync';
 import { getSetting, setSetting } from '../../../services/settings';
 import { useEnv, useRefresh } from '../../app/env';
 import { pollNow, updateNowAll, useQuotes } from '../../app/quotes';
-import { useUi } from '../../app/uiStore';
+import { useSavedState, useUi } from '../../app/uiStore';
 import { Alert, Button, Card, Field, Input, Ltr, ScreenHeader, Select } from '../../components/ui';
 import { formatDateTime } from '../../format';
 import { LANGUAGES, type Language } from '../../i18n';
@@ -81,6 +82,37 @@ function GeneralSection() {
                 </option>
               ))}
             </Select>
+          )}
+        </Field>
+      </div>
+    </Section>
+  );
+}
+
+/** Alerts: how many days before its expiry an open option is reminded (empty = no reminder). */
+function AlertsSection() {
+  const { t } = useTranslation(NS);
+  const [stored, setStored] = useSavedState<number | null>(OPTION_EXPIRY_DAYS_KEY, DEFAULT_OPTION_EXPIRY_DAYS);
+  const days = optionExpiryDays(stored);
+  const [text, setText] = useState(days === null ? '' : String(days));
+  const valid = (v: string) => v === '' || (/^\d{1,3}$/.test(v) && Number(v) <= MAX_OPTION_EXPIRY_DAYS);
+  return (
+    <Section title={t('alerts.title')}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={t('alerts.optionDays')} hint={t('alerts.optionDaysHint')} error={valid(text.trim()) ? undefined : t('alerts.optionDaysError', { max: MAX_OPTION_EXPIRY_DAYS })}>
+          {(p) => (
+            <Input
+              {...p}
+              dir="ltr"
+              inputMode="numeric"
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                const v = e.target.value.trim();
+                if (valid(v)) setStored(v === '' ? null : Number(v));
+              }}
+              data-testid="settings-option-expiry-days"
+            />
           )}
         </Field>
       </div>
@@ -340,6 +372,7 @@ export function SettingsScreen() {
     <div className="mx-auto flex max-w-4xl min-w-0 flex-col gap-4">
       <ScreenHeader title={t('title')} />
       <GeneralSection />
+      <AlertsSection />
       <QuotesSection />
       <GithubSection />
       <BackupSection />

@@ -44,6 +44,8 @@
     "allDates": "כל התאריכים",
     "min": "מינימום",
     "max": "מקסימום",
+    "chosen": "{{n}} נבחרו",
+    "showAll": "הצגת הכול",
     "all": "הכול"
   },
   "action": {
@@ -201,6 +203,8 @@
     "number": "יש להזין מספר",
     "duplicate_builtin": "קיימת אסטרטגיה מובנית בשם הזה (ייתכן שהיא מוסתרת). אפשר להשתמש בה או לבחור שם אחר.",
     "catalog_rename": "לא ניתן לשנות שם של אסטרטגיה מובנית",
+    "catalog_details": "לא ניתן לשנות כיוון, הסבר או רגליים של אסטרטגיה מובנית",
+    "legs_json": "לא JSON תקין. דוגמה: [{\"side\":\"BUY\",\"type\":\"CALL\",\"quantity\":2,\"note\":null}]",
     "catalog_delete": "לא ניתן למחוק אסטרטגיה מובנית. אפשר להסתיר אותה (לבטל את הסימון \"הצגה\").",
     "instance": {
       "leaderChanged": "הלשונית שהחזיקה את הנתונים נסגרה באמצע הפעולה. הפעולה לא נשמרה — נסה שוב.",
@@ -243,7 +247,8 @@
       "TASK_DUE": "משימה לביצוע",
       "ORDER_EXPIRING": "Stop Loss עומדת לפוג",
       "ORDER_TRIGGERED": "Stop Loss הופעלה",
-      "WATCH_REACHED": "הגיעה למחיר היעד"
+      "WATCH_REACHED": "הגיעה למחיר היעד",
+      "OPTION_EXPIRING": "אופציה עומדת לפקוע"
     },
     "direction": {
       "ABOVE": "מעל",
@@ -256,6 +261,7 @@
     "orderExpiringNoDate": "{{ticker}}: הוראת Stop Loss עומדת לפוג",
     "orderTriggered": "{{ticker}}: המחיר הגיע למחיר ה-Stop Loss",
     "watchReached": "{{ticker}}: המחיר הגיע למחיר היעד ברשימת המעקב",
+    "optionExpiring": "{{name}}: האופציה פוקעת ב-{{date}}",
     "enableBrowser": "הפעלת התראות דפדפן",
     "browserDenied": "התראות הדפדפן חסומות בהגדרות הדפדפן.",
     "whileOpen": "התראות מופיעות רק כשהאפליקציה פתוחה.",

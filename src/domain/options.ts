@@ -30,6 +30,15 @@ export function optionCloseCash(
   return dec(o.quantity).times(o.closePrice).times(CONTRACT_MULTIPLIER).minus(o.closeCommission);
 }
 
+/**
+ * Time at which the close is placed in the day's order: a close on the opening day never comes
+ * before the opening, also when the opening has no time.
+ */
+export function optionCloseOrderTime(o: Pick<OptionPosition, 'openDate' | 'openTime' | 'closeDate' | 'closeTime'>): string | null {
+  if (o.closeDate !== o.openDate || o.closeTime === null) return o.closeTime;
+  return o.openTime === null || o.closeTime < o.openTime ? o.openTime : o.closeTime;
+}
+
 /** Realised P/L in USD = quantity × (close − open) × 100 − commissions; null while open. */
 export function optionRealisedPl(o: OptionPosition): Decimal | null {
   const close = optionCloseCash(o);

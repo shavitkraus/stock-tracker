@@ -44,6 +44,8 @@
     "allDates": "All dates",
     "min": "Min",
     "max": "Max",
+    "chosen": "{{n}} chosen",
+    "showAll": "Show all",
     "all": "All"
   },
   "action": {
@@ -201,6 +203,8 @@
     "number": "Enter a number",
     "duplicate_builtin": "A built-in strategy has this name (it may be hidden). Use it, or choose another name.",
     "catalog_rename": "A built-in strategy keeps its name",
+    "catalog_details": "A built-in strategy keeps its own direction, explanation and legs",
+    "legs_json": "Not valid JSON. Example: [{\"side\":\"BUY\",\"type\":\"CALL\",\"quantity\":2,\"note\":null}]",
     "catalog_delete": "A built-in strategy cannot be deleted. Hide it instead (untick \"Show\").",
     "instance": {
       "leaderChanged": "The tab that held the data closed in the middle of the operation. The operation was not saved — try again.",
@@ -243,7 +247,8 @@
       "TASK_DUE": "Task due",
       "ORDER_EXPIRING": "Stop Loss expiring",
       "ORDER_TRIGGERED": "Stop Loss triggered",
-      "WATCH_REACHED": "Alert price reached"
+      "WATCH_REACHED": "Alert price reached",
+      "OPTION_EXPIRING": "Option expiring"
     },
     "direction": {
       "ABOVE": "Above",
@@ -256,6 +261,7 @@
     "orderExpiringNoDate": "{{ticker}}: Stop Loss expiring",
     "orderTriggered": "{{ticker}}: price reached the Stop Loss",
     "watchReached": "{{ticker}}: watchlist alert price reached",
+    "optionExpiring": "{{name}}: the option expires on {{date}}",
     "enableBrowser": "Enable browser notifications",
     "browserDenied": "Browser notifications are blocked in the browser settings.",
     "whileOpen": "Reminders appear only while the app is open."
