@@ -1,29 +1,1595 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T08:04:00.139Z",
+  "generatedAt": "2026-12-16T18:56:40.357Z",
   "fx": {
     "pair": "USD/ILS",
-    "rate": 3.356,
-    "rateDate": "2026-12-15",
+    "rate": 3.379,
+    "rateDate": "2026-12-16",
     "source": "BOI",
     "status": "OK"
   },
   "quotes": {
+    "AAPL": {
+      "status": "OK",
+      "price": 327.5,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:39.000Z",
+      "name": "Apple Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "ACHR": {
+      "status": "OK",
+      "price": 2.62,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:26.000Z",
+      "name": "Archer Aviation Inc.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "ADM": {
+      "status": "OK",
+      "price": 61.07,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:11.000Z",
+      "name": "Archer-Daniels-Midland Company",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "ALAB": {
+      "status": "OK",
+      "price": 201.2,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:40.000Z",
+      "name": "Astera Labs, Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "AMAT": {
+      "status": "OK",
+      "price": 302.48,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:38.000Z",
+      "name": "Applied Materials, Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "AMD": {
+      "status": "OK",
+      "price": 454.226,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:42.000Z",
+      "name": "Advanced Micro Devices, Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "AMZN": {
+      "status": "OK",
+      "price": 250.03,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:36.000Z",
+      "name": "Amazon.com, Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "ANET": {
+      "status": "OK",
+      "price": 202.81,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:18.000Z",
+      "name": "Arista Networks, Inc.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "ANT": {
+      "status": "OK",
+      "price": 134.12,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:44.000Z",
+      "name": "Anthropic, PBC",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "APA": {
+      "status": "OK",
+      "price": 38.2,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:42.000Z",
+      "name": "APA Corporation",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "APLD": {
+      "status": "OK",
+      "price": 10.699,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:44.000Z",
+      "name": "Applied Digital Corporation",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "APP": {
+      "status": "OK",
+      "price": 443,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:40.000Z",
+      "name": "AppLovin Corporation",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "ARM": {
+      "status": "OK",
+      "price": 171.24,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:43.000Z",
+      "name": "Arm Holdings plc",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "ASTS": {
+      "status": "OK",
+      "price": 22.775,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:45.000Z",
+      "name": "AST SpaceMobile, Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "AVGO": {
+      "status": "OK",
+      "price": 361.38,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:41.000Z",
+      "name": "Broadcom Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "AXP": {
+      "status": "OK",
+      "price": 289.615,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:38.000Z",
+      "name": "American Express Company",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "BE": {
+      "status": "OK",
+      "price": 191.64,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:46.000Z",
+      "name": "Bloom Energy Corporation",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "BETR": {
+      "status": "OK",
+      "price": 10.97,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:38.000Z",
+      "name": "Better Home & Finance Holding Company",
+      "exchange": "NGM",
+      "instrumentType": "EQUITY"
+    },
+    "BMNR": {
+      "status": "OK",
+      "price": 10.585,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:48.000Z",
+      "name": "Bitmine Immersion Technologies, Inc.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "BMY": {
+      "status": "OK",
+      "price": 53.475,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:47.000Z",
+      "name": "Bristol-Myers Squibb Company",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "BORR": {
+      "status": "OK",
+      "price": 4.605,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:40.000Z",
+      "name": "Borr Drilling Limited",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "BSEN.TA": {
+      "status": "OK",
+      "price": 86540,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:24:55.000Z",
+      "name": "Bet Shemesh Engines Holdings (1997) Ltd",
+      "exchange": "TLV",
+      "instrumentType": "EQUITY"
+    },
+    "BULL": {
+      "status": "OK",
+      "price": 3.637,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:45.000Z",
+      "name": "Webull Corporation",
+      "exchange": "NCM",
+      "instrumentType": "EQUITY"
+    },
+    "C": {
+      "status": "OK",
+      "price": 105.42,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:46.000Z",
+      "name": "Citigroup Inc.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "CAMT": {
+      "status": "OK",
+      "price": 85.68,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:51:57.000Z",
+      "name": "Camtek Ltd.",
+      "exchange": "NGM",
+      "instrumentType": "EQUITY"
+    },
+    "CAMT.TA": {
+      "status": "OK",
+      "price": 28520,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:24:54.000Z",
+      "name": "Camtek Ltd.",
+      "exchange": "TLV",
+      "instrumentType": "EQUITY"
+    },
+    "CAT": {
+      "status": "OK",
+      "price": 541.01,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:35.000Z",
+      "name": "Caterpillar Inc.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "CBRS": {
+      "status": "OK",
+      "price": 123.815,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:49.000Z",
+      "name": "Cerebras Systems Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "CEG": {
+      "status": "OK",
+      "price": 251.1,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:52.000Z",
+      "name": "Constellation Energy Corporation",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "CELH": {
+      "status": "OK",
+      "price": 34.195,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:50.000Z",
+      "name": "Celsius Holdings, Inc.",
+      "exchange": "NCM",
+      "instrumentType": "EQUITY"
+    },
+    "CHKP": {
+      "status": "OK",
+      "price": 166.34,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:42.000Z",
+      "name": "Check Point Software Technologies Ltd.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "CIBR": {
+      "status": "OK",
+      "price": 108.205,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:53.000Z",
+      "name": "First Trust NASDAQ Cybersecurity ETF",
+      "exchange": "NGM",
+      "instrumentType": "ETF"
+    },
+    "CRM": {
+      "status": "OK",
+      "price": 156.47,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:55.000Z",
+      "name": "Salesforce, Inc.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "CRWD": {
+      "status": "OK",
+      "price": 234.9,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:53.000Z",
+      "name": "CrowdStrike Holdings, Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "CVNA": {
+      "status": "OK",
+      "price": 76.97,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:50.000Z",
+      "name": "Carvana Co.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "CVX": {
+      "status": "OK",
+      "price": 192.9,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:49.000Z",
+      "name": "Chevron Corporation",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "CYBR.TA": {
+      "status": "OK",
+      "price": 154060,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:25:07.000Z",
+      "name": "Palo Alto Networks, Inc.",
+      "exchange": "TLV",
+      "instrumentType": "EQUITY"
+    },
+    "DE": {
+      "status": "OK",
+      "price": 609.73,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:55:45.000Z",
+      "name": "Deere & Company",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "DELL": {
+      "status": "OK",
+      "price": 320.91,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:57.000Z",
+      "name": "Dell Technologies Inc.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "DLTR": {
+      "status": "OK",
+      "price": 146.63,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:23.000Z",
+      "name": "Dollar Tree, Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "DORL.TA": {
+      "status": "OK",
+      "price": 6791,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:26:26.000Z",
+      "name": "Doral Group Renewable Energy Resources Ltd",
+      "exchange": "TLV",
+      "instrumentType": "EQUITY"
+    },
+    "ENLT.TA": {
+      "status": "OK",
+      "price": 25960,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:29:37.000Z",
+      "name": "Enlight Renewable Energy Ltd",
+      "exchange": "TLV",
+      "instrumentType": "EQUITY"
+    },
+    "EQT": {
+      "status": "OK",
+      "price": 45.97,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:51.000Z",
+      "name": "EQT Corporation",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "ESLT": {
+      "status": "OK",
+      "price": 819.2,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:01.000Z",
+      "name": "Elbit Systems Ltd.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "ESLT.TA": {
+      "status": "OK",
+      "price": 275000,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:24:54.000Z",
+      "name": "Elbit Systems Ltd.",
+      "exchange": "TLV",
+      "instrumentType": "EQUITY"
+    },
+    "ETH": {
+      "status": "OK",
+      "price": 12.76,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:57.000Z",
+      "name": "Grayscale Ethereum Mini Trust ETF",
+      "exchange": "PCX",
+      "instrumentType": "ETF"
+    },
+    "ETHA": {
+      "status": "OK",
+      "price": 30.26,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:59.000Z",
+      "name": "iShares Ethereum Trust ETF",
+      "exchange": "NGM",
+      "instrumentType": "ETF"
+    },
+    "GE": {
+      "status": "OK",
+      "price": 323.4,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:02.000Z",
+      "name": "GE Aerospace",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "GEV": {
+      "status": "OK",
+      "price": 765,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:02.000Z",
+      "name": "GE Vernova Inc.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "GILT.TA": {
+      "status": "OK",
+      "price": 1624,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:25:06.000Z",
+      "name": "Gilat Satellite Networks Ltd.",
+      "exchange": "TLV",
+      "instrumentType": "EQUITY"
+    },
+    "GLW": {
+      "status": "OK",
+      "price": 104.82,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:01.000Z",
+      "name": "Corning Incorporated",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "GLXY": {
+      "status": "OK",
+      "price": 9.02,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:03.000Z",
+      "name": "Galaxy Digital",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "GM": {
+      "status": "OK",
+      "price": 82.565,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:03.000Z",
+      "name": "General Motors Company",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
     "GOOGL": {
       "status": "OK",
-      "price": 262.57,
+      "price": 265.455,
       "currency": "USD",
-      "asOf": "2026-12-15T21:00:01.000Z",
+      "asOf": "2026-12-16T18:57:06.000Z",
       "name": "Alphabet Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "GRNY": {
+      "status": "OK",
+      "price": 23.64,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:09.000Z",
+      "name": "Fundstrat Granny Shots US Large Cap ETF",
+      "exchange": "PCX",
+      "instrumentType": "ETF"
+    },
+    "GS": {
+      "status": "OK",
+      "price": 790.18,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:02.000Z",
+      "name": "The Goldman Sachs Group, Inc.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "HOOD": {
+      "status": "OK",
+      "price": 64.09,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:05.000Z",
+      "name": "Robinhood Markets, Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "HPE": {
+      "status": "OK",
+      "price": 44.245,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:05.000Z",
+      "name": "Hewlett Packard Enterprise Company",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "HPQ": {
+      "status": "OK",
+      "price": 28.31,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:56.000Z",
+      "name": "HP Inc.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "HRL-F233.TA": {
+      "status": "OK",
+      "price": 3987,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:03:38.000Z",
+      "name": "Harel Mutual Funds Ltd. - ETF Stock Market Fund",
+      "exchange": "TLV",
+      "instrumentType": "ETF"
+    },
+    "HRL-F238.TA": {
+      "status": "OK",
+      "price": 3388,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:26:45.000Z",
+      "name": "Harel Mutual Funds Ltd. - ETF Stock Market Fund",
+      "exchange": "TLV",
+      "instrumentType": "ETF"
+    },
+    "HRL-F7.TA": {
+      "status": "OK",
+      "price": 4153,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:09:34.000Z",
+      "name": "Harel Index Funds Ltd. - Harel Sal (4A) TA 35",
+      "exchange": "TLV",
+      "instrumentType": "ETF"
+    },
+    "HRL-F96.TA": {
+      "status": "OK",
+      "price": 7831,
+      "currency": "ILA",
+      "asOf": "2026-12-15T15:10:49.000Z",
+      "name": "Harel Index Funds Ltd. - Harel Sal (4D) S&P Energy",
+      "exchange": "TLV",
+      "instrumentType": "ETF"
+    },
+    "IBI-F181.TA": {
+      "status": "OK",
+      "price": 7042,
+      "currency": "ILA",
+      "asOf": "2026-12-16T14:51:04.000Z",
+      "name": "Psagot Mutual Funds Ltd. - ETF Stock Market",
+      "exchange": "TLV",
+      "instrumentType": "ETF"
+    },
+    "IBI-F183.TA": {
+      "status": "OK",
+      "price": 16510,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:13:58.000Z",
+      "name": "I B I Mutual Funds LTD. - ETF Stock market",
+      "exchange": "TLV",
+      "instrumentType": "ETF"
+    },
+    "IBI-F186.TA": {
+      "status": "OK",
+      "price": 6857,
+      "currency": "ILA",
+      "asOf": "2026-12-16T14:48:09.000Z",
+      "name": "I B I Mutual Funds LTD. - ETF Stock market",
+      "exchange": "TLV",
+      "instrumentType": "ETF"
+    },
+    "IBI-F35.TA": {
+      "status": "OK",
+      "price": 7217,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:11:03.000Z",
+      "name": "Psagot Mutual Funds Ltd. - I.B.I. SAL (4A) Index Israel Banks IL",
+      "exchange": "TLV",
+      "instrumentType": "ETF"
+    },
+    "IBIT": {
+      "status": "OK",
+      "price": 24.51,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:13.000Z",
+      "name": "iShares Bitcoin Trust ETF",
+      "exchange": "NGM",
+      "instrumentType": "ETF"
+    },
+    "IBKR": {
+      "status": "OK",
+      "price": 76.185,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:09.000Z",
+      "name": "Interactive Brokers Group, Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "IBM": {
+      "status": "OK",
+      "price": 268.305,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:12.000Z",
+      "name": "International Business Machines Corporation",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "ICL": {
+      "status": "OK",
+      "price": 4.445,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:06.000Z",
+      "name": "ICL Group Ltd",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "ICL.TA": {
+      "status": "OK",
+      "price": 1499,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:27:19.000Z",
+      "name": "ICL Group Ltd",
+      "exchange": "TLV",
+      "instrumentType": "EQUITY"
+    },
+    "IDIN.TA": {
+      "status": "OK",
+      "price": 28500,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:24:56.000Z",
+      "name": "I.D.I. Insurance Company Ltd.",
+      "exchange": "TLV",
+      "instrumentType": "EQUITY"
+    },
+    "IGV": {
+      "status": "OK",
+      "price": 97.55,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:11.000Z",
+      "name": "iShares Expanded Tech-Software Sector ETF",
+      "exchange": "BTS",
+      "instrumentType": "ETF"
+    },
+    "ILMN": {
+      "status": "OK",
+      "price": 222.29,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:09.000Z",
+      "name": "Illumina, Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "INCY": {
+      "status": "OK",
+      "price": 118.58,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:14.000Z",
+      "name": "Incyte Corporation",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "INTC": {
+      "status": "OK",
+      "price": 53.1,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:18.000Z",
+      "name": "Intel Corporation",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "IREN": {
+      "status": "OK",
+      "price": 12.155,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:18.000Z",
+      "name": "IREN Limited",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "IS-FF502.TA": {
+      "status": "OK",
+      "price": 4776,
+      "currency": "ILA",
+      "asOf": "2026-12-16T14:54:53.000Z",
+      "name": "ISHARES V PLC",
+      "exchange": "TLV",
+      "instrumentType": "ETF"
+    },
+    "IS-FF503.TA": {
+      "status": "OK",
+      "price": 5317,
+      "currency": "ILA",
+      "asOf": "2026-12-16T12:40:34.000Z",
+      "name": "ISHARES V PLC",
+      "exchange": "TLV",
+      "instrumentType": "ETF"
+    },
+    "IS-FF702.TA": {
+      "status": "OK",
+      "price": 253000,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:24:56.000Z",
+      "name": "ISHARES VII PLC",
+      "exchange": "TLV",
+      "instrumentType": "ETF"
+    },
+    "ISRG": {
+      "status": "OK",
+      "price": 409.365,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:09.000Z",
+      "name": "Intuitive Surgical, Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "IWM": {
+      "status": "OK",
+      "price": 258.71,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:19.000Z",
+      "name": "iShares Russell 2000 ETF",
+      "exchange": "PCX",
+      "instrumentType": "ETF"
+    },
+    "JOBY": {
+      "status": "OK",
+      "price": 3.255,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:13.000Z",
+      "name": "Joby Aviation, Inc.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "JPM": {
+      "status": "OK",
+      "price": 291.335,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:20.000Z",
+      "name": "JPMorgan Chase & Co.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "KMI": {
+      "status": "OK",
+      "price": 31.075,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:23.000Z",
+      "name": "Kinder Morgan, Inc.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "KRE": {
+      "status": "OK",
+      "price": 60.575,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:23.000Z",
+      "name": "State Street SPDR S&P Regional Banking ETF",
+      "exchange": "PCX",
+      "instrumentType": "ETF"
+    },
+    "KSM-F195.TA": {
+      "status": "OK",
+      "price": 44450,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:00:26.000Z",
+      "name": "KSM Mutual Funds LTD - KSM ETF (60) Short TA-RealEstate IL (1676)",
+      "exchange": "TLV",
+      "instrumentType": "ETF"
+    },
+    "KSM-F77.TA": {
+      "status": "OK",
+      "price": 70710,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:05:36.000Z",
+      "name": "KSM Mutual Funds Ltd. - KSM ETF (4A) Banks",
+      "exchange": "TLV",
+      "instrumentType": "ETF"
+    },
+    "KTOS": {
+      "status": "OK",
+      "price": 31.625,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:14.000Z",
+      "name": "Kratos Defense & Security Solutions, Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "LEVI": {
+      "status": "OK",
+      "price": 21.45,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:41.000Z",
+      "name": "Levi Strauss & Co.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "LIN": {
+      "status": "OK",
+      "price": 491.02,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:11.000Z",
+      "name": "Linde plc",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "LLY": {
+      "status": "OK",
+      "price": 1335.18,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:25.000Z",
+      "name": "Eli Lilly and Company",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "LMND": {
+      "status": "OK",
+      "price": 39.685,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:48.000Z",
+      "name": "Lemonade, Inc.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "LUMI.TA": {
+      "status": "OK",
+      "price": 7395,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:28:17.000Z",
+      "name": "Bank Leumi le-Israel B.M.",
+      "exchange": "TLV",
+      "instrumentType": "EQUITY"
+    },
+    "LUNR": {
+      "status": "OK",
+      "price": 8.399,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:08.000Z",
+      "name": "Intuitive Machines, Inc.",
+      "exchange": "NGM",
+      "instrumentType": "EQUITY"
+    },
+    "MA": {
+      "status": "OK",
+      "price": 645.205,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:28.000Z",
+      "name": "Mastercard Incorporated",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "MAGS": {
+      "status": "OK",
+      "price": 62.215,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:25.000Z",
+      "name": "Roundhill Magnificent Seven ETF",
+      "exchange": "BTS",
+      "instrumentType": "ETF"
+    },
+    "MAXO.TA": {
+      "status": "OK",
+      "price": 3749,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:24:56.000Z",
+      "name": "Max Stock Ltd.",
+      "exchange": "TLV",
+      "instrumentType": "EQUITY"
+    },
+    "MCD": {
+      "status": "OK",
+      "price": 281.21,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:25.000Z",
+      "name": "McDonald's Corporation",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "MGOR.TA": {
+      "status": "OK",
+      "price": 47950,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:24:54.000Z",
+      "name": "Mega Or Holdings Ltd",
+      "exchange": "TLV",
+      "instrumentType": "EQUITY"
+    },
+    "MMM": {
+      "status": "OK",
+      "price": 178.24,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:14.000Z",
+      "name": "3M Company",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "MORE-S2.TA": {
+      "status": "OK",
+      "price": 10610,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:24:55.000Z",
+      "name": "More Mutual Fund Management (2013) Limited - More Sal S&P 500 Fund",
+      "exchange": "TLV",
+      "instrumentType": "ETF"
+    },
+    "MP": {
+      "status": "OK",
+      "price": 32.45,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:32.000Z",
+      "name": "MP Materials Corp.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "MRK": {
+      "status": "OK",
+      "price": 135.035,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:26.000Z",
+      "name": "Merck & Co., Inc.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "MRNA": {
+      "status": "OK",
+      "price": 217.7,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:22.000Z",
+      "name": "Moderna, Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "MSFT": {
+      "status": "OK",
+      "price": 424.99,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:34.000Z",
+      "name": "Microsoft Corporation",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "MSKE.TA": {
+      "status": "OK",
+      "price": 1060,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:24:56.000Z",
+      "name": "Meshek Energy - Renewable Energies Ltd.",
+      "exchange": "TLV",
+      "instrumentType": "EQUITY"
+    },
+    "MTF-F28.TA": {
+      "status": "OK",
+      "price": 5945,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:11:59.000Z",
+      "name": "Migdal Mutual Funds Ltd. - MTF SAL (4D) S&P Health Care",
+      "exchange": "TLV",
+      "instrumentType": "ETF"
+    },
+    "MTF-F52.TA": {
+      "status": "OK",
+      "price": 8609,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:03:17.000Z",
+      "name": "Migdal Mutual Funds - MTF SAL S&P 500 Currency Hedged",
+      "exchange": "TLV",
+      "instrumentType": "ETF"
+    },
+    "MTF-F71.TA": {
+      "status": "OK",
+      "price": 1993,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:09:50.000Z",
+      "name": "Migdal Mutual Funds Ltd. - MTF Sal (4A) Index Israeli Renewable Energy Equityl IL",
+      "exchange": "TLV",
+      "instrumentType": "ETF"
+    },
+    "MU": {
+      "status": "OK",
+      "price": 799.23,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:36.000Z",
+      "name": "Micron Technology, Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "NASA": {
+      "status": "OK",
+      "price": 19.25,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:52.000Z",
+      "name": "Tema Space Innovators ETF",
+      "exchange": "PCX",
+      "instrumentType": "ETF"
+    },
+    "NBIS": {
+      "status": "OK",
+      "price": 91.52,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:38.000Z",
+      "name": "Nebius Group N.V.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "NFLX": {
+      "status": "OK",
+      "price": 59.65,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:38.000Z",
+      "name": "Netflix, Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "NICE": {
+      "status": "OK",
+      "price": 87.42,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:29.000Z",
+      "name": "NICE Ltd.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "NICE.TA": {
+      "status": "OK",
+      "price": 28820,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:24:54.000Z",
+      "name": "NICE Ltd.",
+      "exchange": "TLV",
+      "instrumentType": "EQUITY"
+    },
+    "NNE": {
+      "status": "OK",
+      "price": 6.48,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:27.000Z",
+      "name": "NANO Nuclear Energy Inc.",
+      "exchange": "NCM",
+      "instrumentType": "EQUITY"
+    },
+    "NOW": {
+      "status": "OK",
+      "price": 75.34,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:39.000Z",
+      "name": "ServiceNow, Inc.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "NU": {
+      "status": "OK",
+      "price": 12.315,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:42.000Z",
+      "name": "Nu Holdings Ltd.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "NVDA": {
+      "status": "OK",
+      "price": 122.23,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:41.000Z",
+      "name": "NVIDIA Corporation",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "NVO": {
+      "status": "OK",
+      "price": 39.825,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:36.000Z",
+      "name": "Novo Nordisk A/S",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "OKLO": {
+      "status": "OK",
+      "price": 18.357,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:41.000Z",
+      "name": "Oklo Inc.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "ONDS": {
+      "status": "OK",
+      "price": 3.645,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:38.000Z",
+      "name": "Ondas Inc.",
+      "exchange": "NCM",
+      "instrumentType": "EQUITY"
+    },
+    "OPEN": {
+      "status": "OK",
+      "price": 0.9163,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:38.000Z",
+      "name": "Opendoor Technologies Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "ORCL": {
+      "status": "OK",
+      "price": 109.571,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:44.000Z",
+      "name": "Oracle Corporation",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "PANW": {
+      "status": "OK",
+      "price": 452.04,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:38.000Z",
+      "name": "Palo Alto Networks, Inc.",
       "exchange": "NMS",
       "instrumentType": "EQUITY"
     },
     "PLTR": {
       "status": "OK",
-      "price": 177.96,
+      "price": 182.07,
       "currency": "USD",
-      "asOf": "2026-12-15T21:00:01.000Z",
+      "asOf": "2026-12-16T18:57:43.000Z",
       "name": "Palantir Technologies Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "PONY": {
+      "status": "OK",
+      "price": 2.71,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:54:30.000Z",
+      "name": "Pony AI Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "QQQ": {
+      "status": "OK",
+      "price": 638.96,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:46.000Z",
+      "name": "Invesco QQQ Trust",
+      "exchange": "NGM",
+      "instrumentType": "ETF"
+    },
+    "QUBT": {
+      "status": "OK",
+      "price": 5.061,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:43.000Z",
+      "name": "Quantum Computing Inc.",
+      "exchange": "NCM",
+      "instrumentType": "EQUITY"
+    },
+    "RBLX": {
+      "status": "OK",
+      "price": 69.905,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:45.000Z",
+      "name": "Roblox Corporation",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "RGTI": {
+      "status": "OK",
+      "price": 10.375,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:47.000Z",
+      "name": "Rigetti Computing, Inc.",
+      "exchange": "NCM",
+      "instrumentType": "EQUITY"
+    },
+    "RKLB": {
+      "status": "OK",
+      "price": 52.85,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:47.000Z",
+      "name": "Rocket Lab Corporation",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "RKT": {
+      "status": "OK",
+      "price": 15.555,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:45.000Z",
+      "name": "Rocket Companies, Inc.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "RPOL.TA": {
+      "status": "OK",
+      "price": 4023,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:26:14.000Z",
+      "name": "RP Optical Lab Ltd",
+      "exchange": "TLV",
+      "instrumentType": "EQUITY"
+    },
+    "RSP": {
+      "status": "OK",
+      "price": 209.32,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:49.000Z",
+      "name": "Invesco S&P 500 Equal Weight ETF",
+      "exchange": "PCX",
+      "instrumentType": "ETF"
+    },
+    "SEDG": {
+      "status": "OK",
+      "price": 18.63,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:04.000Z",
+      "name": "SolarEdge Technologies, Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "SLV": {
+      "status": "OK",
+      "price": 37.86,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:49.000Z",
+      "name": "iShares Silver Trust",
+      "exchange": "PCX",
+      "instrumentType": "ETF"
+    },
+    "SMR": {
+      "status": "OK",
+      "price": 2.639,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:29.000Z",
+      "name": "NuScale Power Corporation",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "SNDK": {
+      "status": "OK",
+      "price": 90.87,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:51.000Z",
+      "name": "Sandisk Corporation",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "SNOW": {
+      "status": "OK",
+      "price": 279.08,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:33.000Z",
+      "name": "Snowflake Inc.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "SOFI": {
+      "status": "OK",
+      "price": 11.93,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:52.000Z",
+      "name": "SoFi Technologies, Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "SOUN": {
+      "status": "OK",
+      "price": 2.341,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:52.000Z",
+      "name": "SoundHound AI, Inc.",
+      "exchange": "NGM",
+      "instrumentType": "EQUITY"
+    },
+    "SOXL": {
+      "status": "OK",
+      "price": 35.489,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:54.000Z",
+      "name": "Direxion Daily Semiconductor Bull 3X Shares",
+      "exchange": "PCX",
+      "instrumentType": "ETF"
+    },
+    "SPCX": {
+      "status": "OK",
+      "price": 148.831,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:54.000Z",
+      "name": "Space Exploration Technologies Corp.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "SPOT": {
+      "status": "OK",
+      "price": 614.11,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:28.000Z",
+      "name": "Spotify Technology S.A.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "SPY": {
+      "status": "OK",
+      "price": 696.88,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:54.000Z",
+      "name": "State Street SPDR S&P 500 ETF Trust",
+      "exchange": "PCX",
+      "instrumentType": "ETF"
+    },
+    "STZ": {
+      "status": "OK",
+      "price": 139.355,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:16.000Z",
+      "name": "Constellation Brands, Inc.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "TAN": {
+      "status": "OK",
+      "price": 36.88,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:12.000Z",
+      "name": "Invesco Solar ETF",
+      "exchange": "PCX",
+      "instrumentType": "ETF"
+    },
+    "TASE.TA": {
+      "status": "OK",
+      "price": 13910,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:28:13.000Z",
+      "name": "The Tel-Aviv Stock Exchange Ltd.",
+      "exchange": "TLV",
+      "instrumentType": "EQUITY"
+    },
+    "TCH-F2.TA": {
+      "status": "OK",
+      "price": 4052,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:24:56.000Z",
+      "name": "Tachlit Indices Mutual Funds Ltd. - Tachlit SAL (40) TA 125",
+      "exchange": "TLV",
+      "instrumentType": "ETF"
+    },
+    "TCH-F3.TA": {
+      "status": "OK",
+      "price": 7205,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:24:55.000Z",
+      "name": "Tachlit Indices Mutual Fund Management Ltd. - Tachlit SAL (40) TA BANK 5",
+      "exchange": "TLV",
+      "instrumentType": "ETF"
+    },
+    "TCH-F4.TA": {
+      "status": "OK",
+      "price": 20110,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:24:56.000Z",
+      "name": "Tachlit Indices Mutual Fund Management Ltd. - Tachlit SAL (4A) NASDAQ 100 Currency-Hedged",
+      "exchange": "TLV",
+      "instrumentType": "ETF"
+    },
+    "TEVA": {
+      "status": "OK",
+      "price": 39.34,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:59.000Z",
+      "name": "Teva Pharmaceutical Industries Limited",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "TEVA.TA": {
+      "status": "OK",
+      "price": 13250,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:29:12.000Z",
+      "name": "Teva Pharmaceutical Industries Limited",
+      "exchange": "TLV",
+      "instrumentType": "EQUITY"
+    },
+    "TSEM": {
+      "status": "OK",
+      "price": 136.395,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:55.000Z",
+      "name": "Tower Semiconductor Ltd.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "TSEM.TA": {
+      "status": "OK",
+      "price": 45180,
+      "currency": "ILA",
+      "asOf": "2026-12-16T15:28:40.000Z",
+      "name": "Tower Semiconductor Ltd.",
+      "exchange": "TLV",
+      "instrumentType": "EQUITY"
+    },
+    "TSLA": {
+      "status": "OK",
+      "price": 367.58,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:58:00.000Z",
+      "name": "Tesla, Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "TSM": {
+      "status": "OK",
+      "price": 331.318,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:58:00.000Z",
+      "name": "Taiwan Semiconductor Manufacturing Company Limited",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "TWLO": {
+      "status": "OK",
+      "price": 180.4,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:38.000Z",
+      "name": "Twilio Inc.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "U": {
+      "status": "OK",
+      "price": 46.27,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:58:00.000Z",
+      "name": "Unity Software Inc.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "UBER": {
+      "status": "OK",
+      "price": 57.435,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:58:03.000Z",
+      "name": "Uber Technologies, Inc.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "V": {
+      "status": "OK",
+      "price": 420.865,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:58:02.000Z",
+      "name": "Visa Inc.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "VOO": {
+      "status": "OK",
+      "price": 640.655,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:56.000Z",
+      "name": "Vanguard S&P 500 ETF",
+      "exchange": "PCX",
+      "instrumentType": "ETF"
+    },
+    "VRT": {
+      "status": "OK",
+      "price": 180.295,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:58:03.000Z",
+      "name": "Vertiv Holdings Co",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "VXUS": {
+      "status": "OK",
+      "price": 76.827,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:58:04.000Z",
+      "name": "Vanguard Total International Stock Index Fund ETF Shares",
+      "exchange": "NGM",
+      "instrumentType": "ETF"
+    },
+    "WMT": {
+      "status": "OK",
+      "price": 120.145,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:58:02.000Z",
+      "name": "Walmart Inc.",
+      "exchange": "NMS",
+      "instrumentType": "EQUITY"
+    },
+    "XBI": {
+      "status": "OK",
+      "price": 156.64,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:57:56.000Z",
+      "name": "State Street SPDR S&P Biotech ETF",
+      "exchange": "PCX",
+      "instrumentType": "ETF"
+    },
+    "XLE": {
+      "status": "OK",
+      "price": 57.325,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:58:06.000Z",
+      "name": "State Street Energy Select Sector SPDR ETF",
+      "exchange": "PCX",
+      "instrumentType": "ETF"
+    },
+    "XLF": {
+      "status": "OK",
+      "price": 53.24,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:58:07.000Z",
+      "name": "State Street Financial Select Sector SPDR ETF",
+      "exchange": "PCX",
+      "instrumentType": "ETF"
+    },
+    "XLV": {
+      "status": "OK",
+      "price": 177.28,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:58:07.000Z",
+      "name": "State Street Health Care Select Sector SPDR ETF",
+      "exchange": "PCX",
+      "instrumentType": "ETF"
+    },
+    "XTN": {
+      "status": "OK",
+      "price": 94.9,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:49:52.000Z",
+      "name": "State Street SPDR S&P Transportation ETF",
+      "exchange": "PCX",
+      "instrumentType": "ETF"
+    },
+    "ZETA": {
+      "status": "OK",
+      "price": 34.25,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:58:00.000Z",
+      "name": "Zeta Global Holdings Corp.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "ZIM": {
+      "status": "OK",
+      "price": 32.72,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:56:28.000Z",
+      "name": "ZIM Integrated Shipping Services Ltd.",
+      "exchange": "NYQ",
+      "instrumentType": "EQUITY"
+    },
+    "ZS": {
+      "status": "OK",
+      "price": 261.755,
+      "currency": "USD",
+      "asOf": "2026-12-16T18:58:02.000Z",
+      "name": "Zscaler, Inc.",
       "exchange": "NMS",
       "instrumentType": "EQUITY"
     }
