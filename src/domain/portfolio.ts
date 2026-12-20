@@ -13,13 +13,13 @@ export function accountsInScope(accounts: readonly Account[], filter: AccountFil
 export interface HoldingRow extends Holding {
   security: Security;
   moneyCurrency: Currency;
-  /** avg cost × quantity, in money. */
+  /** avg cost × quantity, in money; negative for a short position (the money received). */
   purchaseCost: Decimal;
   /** Null when the security has no current price. */
   marketValue: Decimal | null;
   profitLoss: Decimal | null;
   profitLossPct: Decimal | null;
-  /** Share of the scope's total holdings value, 0–100; null without a price. */
+  /** Share of the scope's total holdings value, short positions counted by their size; negative for a short position, null without a price. */
   pctOfPortfolio: Decimal | null;
 }
 
@@ -32,7 +32,7 @@ export interface PortfolioTotals {
   /** Converted totals in each currency. */
   inIls: { cost: Decimal; value: Decimal; profitLoss: Decimal; cash: Decimal; portfolio: Decimal };
   inUsd: { cost: Decimal; value: Decimal; profitLoss: Decimal; cash: Decimal; portfolio: Decimal };
-  /** Total P/L ÷ total cost of the priced holdings × 100; null when nothing is priced. */
+  /** Total P/L ÷ what the priced holdings were opened with (a short sale: its proceeds) × 100; null when nothing is priced. */
   profitLossPct: Decimal | null;
   /** Holdings left out of value and P/L because they have no current price. */
   unpricedCount: number;
@@ -60,6 +60,9 @@ export function computePortfolio(input: PortfolioInput): { rows: HoldingRow[]; t
   const cost = zeroPair();
   const value = zeroPair();
   const costOfPriced = zeroPair();
+  // The same, with short positions counted by their size: the base of the total P/L %.
+  const openedOfPriced = zeroPair();
+  const size = zeroPair();
   const cash = zeroPair();
   let unpricedCount = 0;
 
@@ -75,16 +78,19 @@ export function computePortfolio(input: PortfolioInput): { rows: HoldingRow[]; t
       if (security.currentPrice !== null) {
         marketValue = toMoney(h.quantity.times(security.currentPrice), security.currency);
         add(value, money, marketValue);
+        add(size, money, marketValue.abs());
         add(costOfPriced, money, purchaseCost);
+        add(openedOfPriced, money, h.quantity.lt(0) ? purchaseCost.neg() : purchaseCost);
       } else {
         unpricedCount++;
       }
       const profitLoss = marketValue === null ? null : marketValue.minus(purchaseCost);
-      // (current − average) ÷ average (spec §19.2); undefined for a zero or negative average.
+      // (current − average) ÷ average (spec §19.2), reversed for a short position, which gains when
+      // the price falls; undefined for a zero or negative average.
       const profitLossPct =
         security.currentPrice === null || h.avgCost.lte(0)
           ? null
-          : h.avgCost.neg().plus(security.currentPrice).div(h.avgCost).times(100);
+          : h.avgCost.neg().plus(security.currentPrice).div(h.avgCost).times(h.quantity.lt(0) ? -100 : 100);
       return { ...h, security, moneyCurrency: money, purchaseCost, marketValue, profitLoss, profitLossPct };
     });
 
@@ -96,7 +102,7 @@ export function computePortfolio(input: PortfolioInput): { rows: HoldingRow[]; t
     }
   }
 
-  const totalValueUsd = pairTotal(value, 'USD', input.rate);
+  const totalValueUsd = pairTotal(size, 'USD', input.rate);
   const rows: HoldingRow[] = base.map((r) => ({
     ...r,
     pctOfPortfolio:
@@ -119,7 +125,7 @@ export function computePortfolio(input: PortfolioInput): { rows: HoldingRow[]; t
       portfolio: v.plus(c),
     };
   };
-  const pricedCostUsd = pairTotal(costOfPriced, 'USD', input.rate);
+  const pricedCostUsd = pairTotal(openedOfPriced, 'USD', input.rate);
   const inUsd = inCurrency('USD');
 
   return {

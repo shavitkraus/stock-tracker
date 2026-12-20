@@ -35,13 +35,13 @@ export function SecuritiesScreen() {
   const f = { ...saved, currency: saved.currency === 'ILA' ? 'ILS' : saved.currency };
   const patch = (p: Partial<SecurityFilters>) => setFilters((prev) => ({ ...EMPTY_SECURITY_FILTERS, ...prev, ...p }));
 
-  /** Accounts currently holding each security (quantity > 0). */
+  /** Accounts with a position in each security (short positions included). */
   const holders = useMemo(() => {
     const map = new Map<number, AccountRow[]>();
     if (!data) return map;
     for (const h of data.holdings) {
       const account = data.accountMap.get(h.accountId);
-      if (!account || !h.quantity.gt(0)) continue;
+      if (!account || h.quantity.isZero()) continue;
       const list = map.get(h.securityId) ?? [];
       if (!list.includes(account)) list.push(account);
       map.set(h.securityId, list);

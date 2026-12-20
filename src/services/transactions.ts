@@ -91,6 +91,7 @@ function emptyRecord(draft: TxDraft): Omit<TxRecord, 'id'> {
     tslStepType: null,
     tslStepValue: null,
     isOpening: false,
+    isShort: false,
     orderIsManual: false,
     originOrderId: null,
     resetCashIls: null,
@@ -111,7 +112,7 @@ const r2 = (x: number | null) => (x === null ? null : storeMoney(x));
  * (even as null): an import hash (§8.8), the executed-order link, the opening flag, an order's
  * status, a Stop Loss order's link to the BUY that created it.
  */
-const BOOKKEEPING = ['sourceHash', 'importBatchId', 'originOrderId', 'isOpening', 'orderStatus', 'sourceBuyId'] as const;
+const BOOKKEEPING = ['sourceHash', 'importBatchId', 'originOrderId', 'isOpening', 'isShort', 'orderStatus', 'sourceBuyId'] as const;
 
 function keepBookkeeping(existing: TxRecord, draft: TxDraft): TxDraft {
   if (existing.type !== draft.type) return draft;
@@ -216,7 +217,7 @@ async function checkOrderQuantity(tx: SqlRunner, t: Omit<TxRecord, 'id'>, edited
         path: 'quantity',
         code: 'exceeds_holding',
         message: `Only ${held.toString()} held`,
-        params: { available: held.toNumber() },
+        params: { available: Math.max(0, held.toNumber()) },
       },
     ]);
   }

@@ -1,15 +1,16 @@
 // Commits a confirmed import preview in ONE database transaction (spec §12 intro) and records it
 // in import_batches, so it can be undone (SPEC_ADDENDUM §D.5).
-import { auditedInsert } from '../../db/repositories/audit';
+import { auditedInsert, auditedUpdate } from '../../db/repositories/audit';
 import { insertRow, getRow, updateRow } from '../../db/sql';
 import { securityRowFrom } from '../appData';
 import { write, type ServiceEnv } from '../core';
 import { createSecurityIn, setManualPriceIn, updateSecurityIn, type SecurityDraft } from '../securities';
 import { saveTransactionIn, type SaveEffects, type TxDraft } from '../transactions';
+import type { BrokerPlan, BrokerTx } from './brokerCsv';
 import type { SecuritiesPlan, UpdateField } from './securitiesCsv';
 import type { PlannedTx, TxPlan } from './transactionsCsv';
 
-export type ImportKind = 'securities' | 'transactions';
+export type ImportKind = 'securities' | 'transactions' | 'broker';
 
 export class ImportNotReadyError extends Error {
   constructor(message = 'The import still needs input') {
@@ -76,7 +77,7 @@ export function commitSecuritiesPlan(
           ticker: s.ticker,
           exchange: s.exchange,
           isCustom: s.isCustom,
-          quoteSymbol: s.quoteSymbol,
+          quoteSymbol: pick('quoteSymbol', d.quoteSymbol, s.quoteSymbol),
           currency: s.currency,
           securityType: pick('securityType', d.securityType, s.securityType),
           industry: pick('industry', d.industry, s.industry),
@@ -152,6 +153,7 @@ function draftOf(p: PlannedTx, accountId: number, importBatchId: number): TxDraf
     resetCashIls: p.resetCashIls,
     resetCashUsd: p.resetCashUsd,
     isOpening: p.isOpening,
+    isShort: p.isShort ?? false,
     notes: p.notes,
     sourceHash: p.sourceHash,
     importBatchId,
@@ -260,5 +262,100 @@ export function commitTransactionsPlan(env: ServiceEnv, plan: TxPlan): Promise<T
       reducedOrders,
       changedExistingOrders: ordersBefore.size,
     };
+  });
+}
+
+// -------------------------------------------------------------------- broker statement (§M)
+
+export interface BrokerCommitResult {
+  batchId: number;
+  /** File rows saved (a conversion with a commission is one row and two transactions). */
+  imported: number;
+  /** Transferred shares and opening cash recorded before the file's rows. */
+  openings: number;
+  createdSecurities: number;
+  errors: number;
+  duplicates: number;
+  cancelledOrders: number;
+  reducedOrders: number;
+}
+
+/**
+ * Saves the ready rows of a broker plan into its account, in the plan's order,
+ * through the same service as manual entry. Rows that cannot be saved are left out (they are in
+ * the error file), so importing the same file again later adds only what is still missing.
+ */
+export function commitBrokerPlan(env: ServiceEnv, plan: BrokerPlan): Promise<BrokerCommitResult> {
+  return write(env, 'IMPORT', async (ctx) => {
+    const batchId = await startBatch(ctx, 'broker', plan.fileName, plan.rows.length);
+    const ordersBefore = new Map<number, OrderBefore>();
+    const reduced = new Set<number>();
+    const cancelled = new Set<number>();
+    // Linked securities remember the broker's number, so the next file finds them without asking.
+    const created: { id: number; ticker: string }[] = [];
+    const ids = new Map<number, number>();
+    for (const l of plan.links) {
+      if (l.securityId < 0) {
+        const used = [...plan.openings, ...plan.rows.flatMap((r) => (r.status === 'ready' ? r.txs : []))].some((x) => x.securityId === l.securityId);
+        if (!used) continue;
+        const id = await createSecurityIn(ctx, {
+          name: l.name, ticker: l.symbol, exchange: 'TASE', currency: 'ILS', securityType: 'FUND', quoteSymbol: null, referenceNo: l.symbol,
+        });
+        ids.set(l.securityId, id);
+        created.push({ id, ticker: l.symbol });
+      } else {
+        const row = await getRow(ctx.tx, 'securities', l.securityId);
+        if (row && !row.reference_no) await auditedUpdate(ctx, 'securities', l.securityId, { reference_no: l.symbol });
+      }
+    }
+    const save = async (draft: BrokerTx) => {
+      const p = { ...draft, securityId: draft.securityId === null ? null : (ids.get(draft.securityId) ?? draft.securityId) };
+      const effects = await saveTransactionIn(ctx, { ...p, accountId: plan.accountId, importBatchId: batchId }, null, { origin: 'IMPORT' });
+      // This file holds no orders, so every changed order existed before it; an undo restores them.
+      for (const r of effects.reducedOrders) {
+        reduced.add(r.orderId);
+        if (!ordersBefore.has(r.orderId)) ordersBefore.set(r.orderId, { orderId: r.orderId, before: { orderStatus: 'ACTIVE', quantity: r.from } });
+      }
+      for (const id of effects.cancelledOrderIds) {
+        cancelled.add(id);
+        if (ordersBefore.has(id)) continue;
+        const stored = await getRow(ctx.tx, 'transactions', id);
+        ordersBefore.set(id, { orderId: id, before: { orderStatus: 'ACTIVE', quantity: stored?.quantity == null ? null : Number(stored.quantity) } });
+      }
+    };
+
+    for (const o of plan.openings) await save(o);
+    let imported = 0;
+    let duplicates = plan.counts.duplicate;
+    // Sales last, so a sale never waits for a purchase that is still to be saved.
+    const isSell = (x: BrokerPlan['rows'][number]) => Number(x.txs[0]?.type === 'SELL');
+    for (const row of [...plan.rows].sort((a, b) => isSell(a) - isSell(b) || a.seq - b.seq)) {
+      if (row.status !== 'ready') continue;
+      if ((await ctx.tx.exec('SELECT 1 FROM transactions WHERE source_hash = ? AND account_id = ? LIMIT 1', [row.hash, plan.accountId])).length) {
+        duplicates++;
+        continue;
+      }
+      for (const x of row.txs) await save(x);
+      imported++;
+    }
+
+    const reducedOrders = [...reduced].filter((id) => !cancelled.has(id)).length;
+    await updateRow(ctx.tx, 'import_batches', batchId, {
+      rows_imported: imported,
+      rows_skipped: plan.rows.length - imported,
+      report_json: JSON.stringify({
+        kind: 'broker',
+        fileName: plan.fileName,
+        accountId: plan.accountId,
+        brokerAccount: plan.brokerAccount,
+        format: plan.format,
+        created,
+        openings: plan.openings.length,
+        counts: plan.counts,
+        ordersBefore: [...ordersBefore.values()],
+        skippedRows: plan.rows.filter((r) => r.status !== 'ready').map((r) => ({ line: r.line, status: r.status, reason: r.reason ?? null, ticker: r.file.symbol || null })),
+      }),
+    });
+    return { batchId, imported, openings: plan.openings.length, createdSecurities: created.length, errors: plan.counts.error, duplicates, cancelledOrders: cancelled.size, reducedOrders };
   });
 }

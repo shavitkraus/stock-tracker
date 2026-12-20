@@ -85,7 +85,7 @@ describe('planTransactions', () => {
     expect(row(p, 2).needs).toEqual(['balances']);
     expect(row(p, 3)).toMatchObject({ status: 'ready', expiry: '2026-12-02' });
     expect(p.incomplete).toEqual([
-      expect.objectContaining({ accountName: 'Main', securityId: ids.aapl, shortfall: 5, firstDate: '2026-11-01', suggestedDate: '2026-10-31' }),
+      expect.objectContaining({ accountName: 'Main', securityId: ids.aapl, shortfall: 5, firstDate: '2026-11-01', suggestedDate: '2000-01-01' }),
     ]);
     expect(row(p, 5).needs).toEqual(['opening']);
     expect(p.ready).toBe(false);
@@ -103,6 +103,18 @@ describe('planTransactions', () => {
     expect(p.recon.positions.map((x) => [x.securityId, x.quantity.toNumber()])).toEqual([[ids.msft, 1]]);
     // Reset to 1,000 USD on 03/11, then −500 withdrawal and +1,197.50 sale.
     expect(p.recon.cash[0]!.cash.USD.toNumber()).toBe(1697.5);
+  });
+
+  it('suggests the missing purchase: 2000-01-01, 10 % under the sale price; by default the sale is short', async () => {
+    const asked = await plan(CHOICES);
+    const [item] = asked.incomplete;
+    const sale = asked.rows.find((r) => r.tx?.type === 'SELL' && r.securityId === ids.aapl)!.tx!;
+    expect(item).toMatchObject({ suggestedDate: '2000-01-01', shortfall: 5, suggestedPrice: Math.round(sale.price! * 0.9 * 1e6) / 1e6 });
+    const p = await plan({ ...CHOICES, assumeShort: true });
+    expect(p.recon).toMatchObject({ openings: 0, needingInput: 0 });
+    expect(p.incomplete[0]!.choice).toBe('SHORT');
+    await commitTransactionsPlan(env, p);
+    expect((await loadTransactions(db)).filter((t) => t.isShort)).toMatchObject([{ type: 'SELL', securityId: ids.aapl }]);
   });
 
   it('rejects an opening position dated too late or too small, and can skip the security', async () => {

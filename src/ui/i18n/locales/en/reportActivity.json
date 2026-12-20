@@ -7,6 +7,7 @@
   "summary": "Summary",
   "summaryOf": "Summary {{ticker}}",
   "grandTotal": "Total {{currency}}",
+  "short": "Short sale",
   "opening": "Opening position",
   "unpricedHint_one": "One security with an open position has no price and is left out of unrealised P/L",
   "unpricedHint_other": "{{count}} securities with an open position have no price and are left out of unrealised P/L",

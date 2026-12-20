@@ -1,8 +1,9 @@
 // Past imports with Undo (SPEC_ADDENDUM §D.5).
 import { useQuery } from '@tanstack/react-query';
-import { Undo2 } from 'lucide-react';
+import { List, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import { listImportBatches, undoImportBatch, type ImportBatch } from '../../../services/import/undo';
 import { useEnv, useWrite } from '../../app/env';
 import { syncSymbolsQuietly } from '../../app/quotes';
@@ -18,6 +19,7 @@ export function ImportBatches() {
   const { t } = useTranslation(NS);
   const env = useEnv();
   const confirm = useConfirm();
+  const navigate = useNavigate();
   const { run, error, busy } = useWrite();
   const [done, setDone] = useState<string | null>(null);
   const batches = useQuery({ queryKey: ['importBatches'], queryFn: () => listImportBatches(env.db) }).data ?? [];
@@ -68,10 +70,18 @@ export function ImportBatches() {
           testId="import-history"
           actions={(b) =>
             b.undoneAt ? null : (
-              <Button variant="danger" size="sm" disabled={busy} onClick={() => void undo(b)} data-testid={`import-undo-${b.id}`}>
-                <Undo2 className="size-4" />
-                {t('action.undo')}
-              </Button>
+              <span className="inline-flex gap-2">
+                {b.transactions > 0 && (
+                  <Button size="sm" onClick={() => navigate(`/transactions?batch=${b.id}`)} data-testid={`import-show-${b.id}`}>
+                    <List className="size-4" />
+                    {t('history.show')}
+                  </Button>
+                )}
+                <Button variant="danger" size="sm" disabled={busy} onClick={() => void undo(b)} data-testid={`import-undo-${b.id}`}>
+                  <Undo2 className="size-4" />
+                  {t('action.undo')}
+                </Button>
+              </span>
             )
           }
         />

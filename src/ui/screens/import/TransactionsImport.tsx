@@ -42,7 +42,7 @@ export function TransactionsImport() {
   const [filter, setFilter] = useState<'all' | 'attention'>('all');
   const [result, setResult] = useState<TransactionsCommitResult | null>(null);
 
-  const plan = useMemo<TxPlan | null>(() => (parsed ? planTransactions(parsed, data, choices) : null), [parsed, data, choices]);
+  const plan = useMemo<TxPlan | null>(() => (parsed ? planTransactions(parsed, data, { ...choices, assumeShort: true }) : null), [parsed, data, choices]);
 
   async function onFile(file: { name: string; text: string }) {
     setReadError(null);
@@ -68,13 +68,15 @@ export function TransactionsImport() {
     });
   }
 
+  const suggested = (item: IncompleteHistory): Raw => ({ date: item.suggestedDate, quantity: String(item.shortfall), price: item.suggestedPrice ? String(item.suggestedPrice) : '' });
   function setOpening(item: IncompleteHistory, patch: Raw) {
-    const current = { date: item.suggestedDate, quantity: String(item.shortfall), price: '', ...openingRaw[item.key], ...patch };
+    const current = { ...suggested(item), ...openingRaw[item.key], ...patch };
     setOpeningRaw((prev) => ({ ...prev, [item.key]: current }));
     const quantity = parseNumberInput(current.quantity!);
     const price = parseNumberInput(current.price!);
     const valid = isValidDate(current.date!) && typeof quantity === 'number' && typeof price === 'number';
-    choose('opening', item.key, valid ? { date: current.date!, quantity, price } : undefined);
+    // Quantity 0 is reported as not valid; leaving the choice out would fall back to the suggestion.
+    choose('opening', item.key, valid ? { date: current.date!, quantity, price } : { date: current.date!, quantity: 0, price: 0 });
   }
 
   function setBalance(row: TxPlanRow, patch: Raw) {
@@ -383,8 +385,9 @@ export function TransactionsImport() {
               <h2 className="text-base font-semibold">{t('tx.incomplete')}</h2>
               <p className="text-sm text-slate-600">{t('tx.incompleteHint')}</p>
               {plan.incomplete.map((item) => {
-                const raw = { date: item.suggestedDate, quantity: String(item.shortfall), price: '', ...openingRaw[item.key] };
+                const raw = { ...suggested(item), ...openingRaw[item.key] };
                 const skipped = item.choice === 'SKIP';
+                const short = item.choice === 'SHORT';
                 // Opening price is entered and stored in the security's quote unit (agorot for ILA).
                 const agorot = data.securityMap.get(item.securityId)?.currency === 'ILA';
                 return (
@@ -395,22 +398,28 @@ export function TransactionsImport() {
                       <span className="text-amber-800">{t('tx.shortfall', { qty: formatQuantity(item.shortfall) })}</span>
                     </div>
                     <div className="flex flex-wrap items-end gap-2">
+                      <Checkbox
+                        label={t('tx.markShort')}
+                        checked={short}
+                        onChange={(e) => (e.target.checked ? choose('opening', item.key, 'SHORT') : setOpening(item, {}))}
+                        data-testid="tx-opening-short"
+                      />
                       <Field label={t('tx.openingDate')}>
-                        {(p) => <Input {...p} type="date" className="w-40" disabled={skipped} value={raw.date} onChange={(e) => setOpening(item, { date: e.target.value })} data-testid="tx-opening-date" />}
+                        {(p) => <Input {...p} type="date" className="w-40" disabled={skipped || short} value={raw.date} onChange={(e) => setOpening(item, { date: e.target.value })} data-testid="tx-opening-date" />}
                       </Field>
                       <Field label={t('tx.openingQuantity')}>
-                        {(p) => <Input {...p} inputMode="decimal" className="w-28" disabled={skipped} value={raw.quantity} onChange={(e) => setOpening(item, { quantity: e.target.value })} data-testid="tx-opening-quantity" />}
+                        {(p) => <Input {...p} inputMode="decimal" className="w-28" disabled={skipped || short} value={raw.quantity} onChange={(e) => setOpening(item, { quantity: e.target.value })} data-testid="tx-opening-quantity" />}
                       </Field>
                       <Field
                         label={agorot ? t('tx.openingPriceAgorot') : t('tx.openingPrice')}
                         hint={agorot ? t('tx.openingPriceAgorotHint') : undefined}
                       >
-                        {(p) => <Input {...p} inputMode="decimal" className="w-28" disabled={skipped} value={raw.price} onChange={(e) => setOpening(item, { price: e.target.value })} data-testid="tx-opening-price" />}
+                        {(p) => <Input {...p} inputMode="decimal" className="w-28" disabled={skipped || short} value={raw.price} onChange={(e) => setOpening(item, { price: e.target.value })} data-testid="tx-opening-price" />}
                       </Field>
                       <Checkbox
                         label={t('tx.skipSecurity')}
                         checked={skipped}
-                        onChange={(e) => (e.target.checked ? choose('opening', item.key, 'SKIP') : setOpening(item, {}))}
+                        onChange={(e) => choose('opening', item.key, e.target.checked ? 'SKIP' : 'SHORT')}
                         data-testid="tx-opening-skip"
                       />
                     </div>

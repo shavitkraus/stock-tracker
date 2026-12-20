@@ -115,6 +115,7 @@ export function ActivityReport() {
           actionOnly(r, (a) => (
             <span className="inline-flex flex-col leading-tight">
               <Ltr className="tabular-nums">{formatDate(a.tx.tradeDate)}</Ltr>
+              {a.tx.isShort && <span className="text-xs text-slate-500">{t('short')}</span>}
               {a.tx.type === 'BUY' && a.tx.isOpening && <span className="text-xs text-slate-500">{t('opening')}</span>}
             </span>
           )),
@@ -270,7 +271,7 @@ export function ActivityReport() {
       },
     ];
     function actionLabel(tx: TxRecord): string {
-      return tx.type === 'BUY' && tx.isOpening ? t('opening') : t(`common:txType.${tx.type}`);
+      return tx.type === 'BUY' && tx.isOpening ? t('opening') : tx.isShort ? t('short') : t(`common:txType.${tx.type}`);
     }
     return cols.filter((c): c is Column<Row> => c !== false);
   }, [data, t, allAccounts]);

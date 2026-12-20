@@ -52,7 +52,7 @@ export function PriceUpdateScreen() {
     if (!data) return [];
     const ff = { ...initial, ...filters };
     const held =
-      account === 'ALL' ? null : new Set(data.holdings.filter((h) => h.accountId === account && h.quantity.gt(0)).map((h) => h.securityId));
+      account === 'ALL' ? null : new Set(data.holdings.filter((h) => h.accountId === account && !h.quantity.isZero()).map((h) => h.securityId));
     return data.securities.filter(
       (s) =>
         matchesSearch(s, ff.search) &&

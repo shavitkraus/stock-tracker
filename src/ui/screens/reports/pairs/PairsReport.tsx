@@ -145,11 +145,12 @@ export function PairsReport() {
   const align = (col: PairsColumnId) => (NUMERIC.has(col) ? 'text-end' : 'text-start');
 
   function lineRow(l: PairsLine, next: PairsLine | undefined, key: number) {
-    const inBlock = l.kind === 'buy' || l.nested === true;
+    const opening = l.kind === 'buy' || l.kind === 'short';
+    const inBlock = opening || l.nested === true;
     const lastInBlock = inBlock && !(next?.nested && next.blockIndex === l.blockIndex);
     const rowClass =
       inBlock
-        ? cx((l.blockIndex ?? 0) % 2 === 0 ? 'bg-white' : 'bg-sky-50', l.kind === 'buy' ? 'font-medium text-slate-900' : 'text-slate-700')
+        ? cx((l.blockIndex ?? 0) % 2 === 0 ? 'bg-white' : 'bg-sky-50', opening ? 'font-medium text-slate-900' : 'text-slate-700')
         : l.kind === 'unmatched'
           ? 'bg-amber-50'
           : l.kind === 'securityTotal'
@@ -168,7 +169,7 @@ export function PairsReport() {
                 ? cx(
                     // The block's frame: top on the buy line, bottom on its last line, sides on the outer cells.
                     'border-slate-400 py-1',
-                    l.kind === 'buy' && 'border-t-2',
+                    opening && 'border-t-2',
                     lastInBlock && 'border-b-2',
                     ci === 0 && 'border-s-2',
                     ci === order.length - 1 && 'border-e-2',
@@ -305,15 +306,16 @@ function renderCell(
   const sec = l.securityId === null ? undefined : data.securityMap.get(l.securityId);
   switch (col) {
     case 'kind': {
-      if (l.kind === 'sell' || l.kind === 'open' || l.kind === 'unmatched') {
+      const isOpen = l.kind === 'open' || l.kind === 'openShort';
+      if (l.nested || l.kind === 'unmatched') {
         const Arrow = rtl ? CornerDownLeft : CornerDownRight;
         return (
           <span className="inline-flex items-center gap-1 ps-2">
             <Arrow className="size-3.5 text-slate-400" aria-hidden />
-            {l.kind === 'open' ? (
-              <span className="rounded bg-amber-200 px-1.5 text-xs font-semibold text-amber-900" title={t('openTitle')}>
+            {isOpen ? (
+              <span className="rounded bg-amber-200 px-1.5 text-xs font-semibold text-amber-900" title={t(l.kind === 'open' ? 'openTitle' : 'openShortTitle')}>
                 {ctx.kindText(l)}
-                <span className="sr-only">: {t('openTitle')}</span>
+                <span className="sr-only">: {t(l.kind === 'open' ? 'openTitle' : 'openShortTitle')}</span>
               </span>
             ) : l.kind === 'unmatched' ? (
               <span className="font-medium text-amber-800" title={t('unmatchedTitle')}>
@@ -357,7 +359,7 @@ function renderCell(
       );
     case 'profitLoss':
       return l.profitLoss === null ? null : (
-        <span title={l.kind === 'open' ? t('unrealisedTitle') : l.kind === 'sell' ? t('realisedTitle') : undefined}>
+        <span title={l.kind === 'open' || l.kind === 'openShort' ? t('unrealisedTitle') : l.kind === 'sell' || l.kind === 'cover' ? t('realisedTitle') : undefined}>
           <Money value={l.profitLoss} currency={l.currency} change />
         </span>
       );

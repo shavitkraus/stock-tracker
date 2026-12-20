@@ -11,7 +11,11 @@
   "fxPair": "{{from}} → {{to}}",
   "fxRateHint": "Conversion rate: shekels per dollar",
   "balanceHelp": "The balance is the cash in the row's account after the action, in date order. Filters do not change it.",
-  "optionEvent": { "OPTION_OPEN": "Option opened", "OPTION_CLOSE": "Option closed", "OPTION_EXPIRE": "Option expired" },
+  "optionEvent": {
+    "OPTION_OPEN": "Option opened",
+    "OPTION_CLOSE": "Option closed",
+    "OPTION_EXPIRE": "Option expired"
+  },
   "col": {
     "date": "Date",
     "account": "Account",
@@ -64,7 +68,18 @@
     "isOpening": "Opening position",
     "originOrderId": "Origin order"
   },
+  "shortSale": "Short sale",
+  "transferIn": "Transfer / opening position",
+  "batch": {
+    "shown_one": "Showing the one transaction loaded by the chosen import.",
+    "shown_other": "Showing the {{count}} transactions loaded by the chosen import, of all dates.",
+    "all": "Show all transactions"
+  },
   "form": {
+    "short": "Short sale (not held)",
+    "shortHint": "The sale may be larger than what you hold. The rest opens a short position, and a later purchase closes it.",
+    "transferIn": "Transferred in or held before (no cash effect)",
+    "transferInHint": "Quantity and price enter the holding and the cash does not change. Enter the original purchase price.",
     "addTitle": "Add transaction",
     "editTitle": "Edit transaction",
     "savedNext": "Saved. Ready for the next entry.",
@@ -88,7 +103,8 @@
     "buyStopLoss": "Stop Loss for this buy (optional)",
     "optional": "optional",
     "agorotHint": "In agorot, like the security's price",
-    "addHint": "Save and keep the form open for the next entry"
+    "addHint": "Save and keep the form open for the next entry",
+    "chargeHint": "You may type a calculation, e.g. 18+100. For a tax or fee refund enter a negative amount"
   },
   "error": {
     "expression": "Invalid calculation (character {{position}})",

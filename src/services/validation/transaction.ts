@@ -33,6 +33,7 @@ export const txRecordSchema = z.object({
   tslStepType: z.enum(['PERCENT', 'AMOUNT']).nullable(),
   tslStepValue: n,
   isOpening: z.boolean(),
+  isShort: z.boolean().optional(),
   orderIsManual: z.boolean(),
   originOrderId: id.nullable(),
   resetCashIls: n,
@@ -54,6 +55,8 @@ const RESET_FIELDS: Field[] = ['resetCashIls', 'resetCashUsd'];
 interface Rule {
   required: Field[];
   positive: Field[];
+  /** Any sign but not zero. */
+  nonZero?: Field[];
   empty: Field[];
 }
 
@@ -63,11 +66,14 @@ const CASH_RULE: Rule = {
   empty: ['securityId', 'quantity', 'price', ...FX_FIELDS, ...ORDER_FIELDS, ...RESET_FIELDS],
 };
 
+/** A negative tax or fee is a refund: money back into the account. */
+const CHARGE_RULE: Rule = { ...CASH_RULE, positive: [], nonZero: ['amount'] };
+
 const RULES: Record<TxType, Rule> = {
   DEPOSIT: CASH_RULE,
   WITHDRAWAL: CASH_RULE,
-  TAX: CASH_RULE,
-  FEE: CASH_RULE,
+  TAX: CHARGE_RULE,
+  FEE: CHARGE_RULE,
   DIVIDEND: { ...CASH_RULE, empty: CASH_RULE.empty.filter((f) => f !== 'securityId') },
   // Price sign is checked by the service: positive, except custom securities (any sign).
   BUY: {
@@ -122,6 +128,9 @@ export function validateTxRecord(input: unknown): { value?: TxRecordInput; issue
       issues.push({ path: f, code: 'positive', message: 'Must be greater than zero' });
     }
   }
+  for (const f of rule.nonZero ?? []) {
+    if (v[f] === 0) issues.push({ path: f, code: 'positive', message: 'Must not be zero' });
+  }
   for (const f of rule.empty) {
     if (v[f] !== null) issues.push({ path: f, code: 'must_be_empty', message: `Not used for ${v.type}` });
   }
@@ -136,6 +145,9 @@ export function validateTxRecord(input: unknown): { value?: TxRecordInput; issue
   }
   if (v.isOpening && v.type !== 'BUY') {
     issues.push({ path: 'isOpening', code: 'must_be_empty', message: 'Only a BUY can be an opening position' });
+  }
+  if (v.isShort && v.type !== 'SELL') {
+    issues.push({ path: 'isShort', code: 'must_be_empty', message: 'Only a SELL can be a short sale' });
   }
   if (v.type === 'FX_CONVERSION' && v.fxFromCurrency !== null && v.fxFromCurrency === v.fxToCurrency) {
     issues.push({ path: 'fxToCurrency', code: 'same_currency', message: 'From and to currencies must differ' });

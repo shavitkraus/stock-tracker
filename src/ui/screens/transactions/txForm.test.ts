@@ -157,6 +157,7 @@ describe('buildDraft', () => {
       currency: 'ILS',
       commission: 3,
       otherFee: 0,
+      isOpening: false,
     });
     expect(r.options.withStopLoss).toEqual({ price: 1100, expiryDate: '2027-01-03', isManual: true });
   });

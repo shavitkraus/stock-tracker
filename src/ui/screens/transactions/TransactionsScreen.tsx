@@ -4,7 +4,7 @@
 import { FileInput, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { nowInJerusalem } from '../../../domain/dates';
 import { dec, round6, roundMoney, type CurrencyPair } from '../../../domain/money';
 import { orderDisplayStatus } from '../../../domain/orders';
@@ -23,6 +23,7 @@ import { Alert, Button, cx, Input, Ltr, ScreenHeader } from '../../components/ui
 import { describeError } from '../../errors';
 import type { ExportCell } from '../../export/excel';
 import { formatDate, formatMoney, formatQuantity, formatRate } from '../../format';
+import { txTypeLabel } from '../../txLabel';
 import { EffectNoteList } from './EffectNotes';
 import { effectNotes, isOrderType } from './txForm';
 import {
@@ -101,19 +102,24 @@ export function TransactionsScreen() {
   // A remembered filter wins, except the account: that is always the one picked in the top bar.
   const filters = useMemo<TxLogFilters>(() => ({ ...defaultLogFilters(today, globalAccount), ...saved, types: savedTypes(saved), account: globalAccount }), [saved, today, globalAccount]);
   const [deleted, setDeleted] = useState<SaveEffects | null>(null);
+  // Opened from an import: exactly the transactions it loaded, whatever the filters and the account.
+  const [params, setParams] = useSearchParams();
+  const batch = params.has('batch') ? Number(params.get('batch')) : null;
   const patch = (p: Partial<TxLogFilters>) => setFilters((prev) => ({ ...prev, ...p }));
 
   const rows = useMemo(
     (): LogRow[] =>
-      data
-        ? [
-            ...data.transactions.filter((tx) => matchesLogFilters(tx, filters, data.securityMap)).map((tx) => ({ key: `tx:${tx.id}`, tx })),
-            ...optionEvents(data.options)
-              .filter((e) => matchesOptionEvent(e, filters, data.securityMap))
-              .map((event) => ({ key: event.ref, event })),
-          ]
-        : [],
-    [data, filters],
+      data && batch !== null
+        ? data.transactions.filter((tx) => tx.importBatchId === batch).map((tx) => ({ key: `tx:${tx.id}`, tx }))
+        : data
+          ? [
+              ...data.transactions.filter((tx) => matchesLogFilters(tx, filters, data.securityMap)).map((tx) => ({ key: `tx:${tx.id}`, tx })),
+              ...optionEvents(data.options)
+                .filter((e) => matchesOptionEvent(e, filters, data.securityMap))
+                .map((event) => ({ key: event.ref, event })),
+            ]
+          : [],
+    [data, filters, batch],
   );
 
   // Over the whole history, so the filters never change a balance.
@@ -139,6 +145,7 @@ export function TransactionsScreen() {
         : tx.currency
           ? t(`common:currency.${tx.currency}`)
           : null;
+    const typeText = (tx: TxRecord) => (tx.isShort ? t('shortSale') : tx.isOpening ? t('transferIn') : txTypeLabel(t, tx.type, tx.amount));
     const txColumns: Column<TxRecord>[] = [
       {
         // Date and the optional time on two lines; the export keeps the time in its own column
@@ -179,17 +186,17 @@ export function TransactionsScreen() {
       {
         id: 'type',
         header: t('col.type'),
-        sortValue: (tx) => t(`common:txType.${tx.type}`),
+        sortValue: typeText,
         // Orders: the status shown under the expiry date goes here, so the expiry exports as a real date.
         exportValue: (tx) => {
-          const label = t(`common:txType.${tx.type}`);
+          const label = typeText(tx);
           if (!isOrderType(tx.type)) return label;
           const st = orderDisplayStatus(tx, sec(tx)?.currentPrice ?? null, today);
           return [label, t(`common:orderStatus.${st.status}`), st.triggered ? t('triggered') : null].filter(Boolean).join(' · ');
         },
         cell: (tx) => (
           <span className="inline-flex items-center gap-1">
-            {t(`common:txType.${tx.type}`)}
+            {typeText(tx)}
             {isOrderType(tx.type) && tx.orderIsManual && <ManualIcon title={t('manual')} />}
           </span>
         ),
@@ -258,7 +265,6 @@ export function TransactionsScreen() {
       {
         id: 'commission',
         header: t('col.commission'),
-        compact: 'hide',
         align: 'end',
         sortValue: (tx) => tx.commission,
         exportValue: (tx) => feeCell(tx.commission),
@@ -433,7 +439,17 @@ export function TransactionsScreen() {
         </Button>
       </ScreenHeader>
 
-      <div className="flex flex-wrap items-end gap-3 rounded-lg border border-line bg-white p-3" data-testid="tx-filters">
+      {batch !== null && (
+        <Alert kind="info">
+          <span className="flex flex-wrap items-center justify-between gap-2" data-testid="tx-batch">
+            {t('batch.shown', { count: rows.length })}
+            <Button size="sm" onClick={() => setParams({}, { replace: true })} data-testid="tx-batch-clear">
+              {t('batch.all')}
+            </Button>
+          </span>
+        </Alert>
+      )}
+      <div hidden={batch !== null} className={cx('flex-wrap items-end gap-3 rounded-lg border border-line bg-white p-3', batch === null && 'flex')} data-testid="tx-filters">
         <DateRangeFilter value={filters.range} onChange={(range) => patch({ range })} />
         <div className="flex flex-col text-xs text-slate-600">
           <span aria-hidden="true">{t('col.type')}</span>

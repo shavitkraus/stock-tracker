@@ -275,5 +275,9 @@
     "ILS": "₪",
     "USD": "$",
     "ILA": "ag."
+  },
+  "txRefund": {
+    "TAX": "Tax refund",
+    "FEE": "Fee / interest credit"
   }
 }

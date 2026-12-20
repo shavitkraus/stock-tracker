@@ -101,14 +101,26 @@ describe('planSecurities with the master list', () => {
     expect(iwm[1]!.draft!.exchange).toBe('NYSE_ARCA');
   });
 
-  it('TASE: prices in ILS, quote symbol only for plain-letter stocks; custom listings; trimmed reference no.', () => {
+  it('TASE: prices in ILS, quote symbol for plain-letter stocks and numbered funds; custom listings; trimmed reference no.', () => {
     expect(byTicker(plan, 'TEVA').draft).toMatchObject({ name: 'Teva, Pharma', currency: 'ILS', quoteSymbol: 'TEVA.TA', referenceNo: '629014' });
-    expect(byTicker(plan, 'KSM.F77').draft).toMatchObject({ exchange: 'TASE', quoteSymbol: null, securityType: 'ETF' });
-    expect(byTicker(plan, 'MTF.F71').draft).toMatchObject({ securityType: 'FUND', quoteSymbol: null, referenceNo: '5100' });
+    expect(byTicker(plan, 'KSM.F77').draft).toMatchObject({ exchange: 'TASE', quoteSymbol: 'KSM-F77.TA', securityType: 'ETF' });
+    expect(byTicker(plan, 'MTF.F71').draft).toMatchObject({ securityType: 'FUND', quoteSymbol: 'MTF-F71.TA', referenceNo: '5100' });
     expect(byTicker(plan, 'CSPX.LN').draft).toMatchObject({ exchange: 'OTHER', isCustom: true, quoteSymbol: null, currency: 'USD' });
     expect(byTicker(plan, 'HAM:IUSQ').draft).toMatchObject({ exchange: 'OTHER', isCustom: true, currency: 'ILS' });
     expect(taseQuoteSymbol('TSEM_IS', 'STOCK')).toBeNull();
     expect(taseQuoteSymbol('ENLT', 'ETF')).toBeNull();
+  });
+
+  it('funds named by manager and number get the dash form of Yahoo, whatever their type', () => {
+    expect(['HRL.F7', 'IBI.f186', 'IS.FF702', 'MORE.S2'].map((x) => taseQuoteSymbol(x, 'FUND'))).toEqual(['HRL-F7.TA', 'IBI-F186.TA', 'IS-FF702.TA', 'MORE-S2.TA']);
+    expect(['MTF.F53', 'SI.FF101', 'IBI.3070', 'KSM.TA35', 'MTF.TOPBANK', 'YL.M', 'CSPX.LN'].map((x) => taseQuoteSymbol(x, 'ETF'))).toEqual(Array(7).fill(null));
+  });
+
+  it('an existing security without a symbol is offered one; a symbol that is set stays', () => {
+    const file = `${HEADER}\nהראל,HRL.F7,,קרן נאמנות,תל אביב,ILS,,39.04`;
+    const stored = { id: 9, name: 'הראל', ticker: 'HRL.F7', exchange: 'TASE', isCustom: false, quoteSymbol: null, currency: 'ILS', securityType: 'FUND', industry: null, referenceNo: null, currentPrice: 39.04 };
+    expect(planSecurities(file, { existing: [stored] }).rows[0]).toMatchObject({ status: 'update', changes: ['quoteSymbol'] });
+    expect(planSecurities(file, { existing: [{ ...stored, quoteSymbol: 'OTHER.TA' }] }).rows[0]!.status).toBe('unchanged');
   });
 
   it('reports an unknown exchange as an error', () => {
@@ -161,7 +173,7 @@ describe('commit and undo', () => {
     const get = (t: string) => rows.find((s) => s.ticker === t)!;
     expect(rows).toHaveLength(14);
     expect(get('TEVA')).toMatchObject({ exchange: 'TASE', currency: 'ILS', quoteSymbol: 'TEVA.TA', currentPrice: 94.5, priceSource: 'MANUAL' });
-    expect(get('KSM.F77')).toMatchObject({ quoteSymbol: null, priceSource: 'MANUAL', isCustom: false });
+    expect(get('KSM.F77')).toMatchObject({ quoteSymbol: 'KSM-F77.TA', priceSource: 'MANUAL', isCustom: false });
     expect(get('CSPX.LN')).toMatchObject({ exchange: 'OTHER', isCustom: true, currentPrice: 738.81 });
     expect(get('IWM')).toMatchObject({ exchange: 'NYSE_ARCA', currentPrice: 250.33 });
     expect(get('HPQ')).toMatchObject({ currentPrice: 30.91, industry: 'מחשבים' });

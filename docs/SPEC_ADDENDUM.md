@@ -22,6 +22,7 @@ The mandatory format is the existing system's CSV export `stocks_2026-11-15.csv`
 - Duplicates are merged into one row: `HPQ` (keep the later row, price 30.91), `IWM` (one row, NYSE_ARCA).
 - TASE prices in the file are in **ILS**, not agorot; store with currency ILS. Automatic quotes arriving in ILA are normalised per §6.4.
 - TASE ETFs and mutual funds whose ticker is an internal name with no Yahoo symbol are loaded as TASE with `quote_symbol = NULL` and manual price (`price_source = 'MANUAL'`); they are never sent to the quotes workflow.
+- Exception (owner, 2026-12-16): TASE products named by manager and fund number (`HRL.F7`, `IS.FF702`, `MORE.S2`) are on Yahoo with a dash, `HRL-F7.TA`. They get that symbol and are priced automatically. `MTF.F53` and `SI.FF101` are not there and stay manual. Importing the file again fills in a missing symbol of an existing security and never replaces one that is set.
 - `CSPX.LN` and `HAM:IUSQ` (non-TASE, non-US listings) are loaded as manually priced custom securities.
 - `reference_no` is stored as trimmed text even when it is not numeric.
 
@@ -130,3 +131,63 @@ The app may be open in several tabs or windows at once. `opfs-sahpool` still all
 - **Columns in the broker's order:** instrument, position, last, change %, cost basis, market value, average price, cash effect, daily P/L, P/L, then account, action, expiry and strategy. Cash effect = what the option moved in the cash so far, commissions included; the P/L of an open option leaves commissions out, as the broker does.
 - **Colour** only on position, cash effect and P/L; cost basis and market value are plain, their minus is not a loss.
 - **Time.** The opening time of a new option and the closing time default to now.
+
+## M. Interactive Brokers statement (owner, 2026-12-16)
+
+Import → Broker file loads a *Transaction History* CSV into an account the owner chooses (the account used last time for the same broker account is offered).
+
+- **Rows.** Buy, Sell, Deposit, Withdrawal, Dividend, tax, fee and USD/ILS conversions. A conversion's commission is saved as a separate fee. The *FX Translations P&L* adjustment is a valuation, not cash, and is not loaded.
+- **Shekel deposits.** Gross, commission and net are in the base currency, so a shekel deposit appears in dollars. When the shekels converted after it are worth the same within 2 %, it is saved as that many shekels. The preview compares the sum of all rows with the file's ending cash.
+- **Already in the system.** The same file row (source hash), or the same account, date, type, security and quantity (§8.8). One existing transaction answers for one row; several executions of one order also match one transaction with their total. A probable duplicate can be ticked.
+- **Error file.** Rows that cannot be loaded (sale without a holding, unknown security, option, unknown type …) go to an Excel file with the reason and what to do. It is downloaded after the import and on request. Importing the same file again loads only what is missing.
+- **Sale beyond the holding.** Per security the owner chooses: by hand (default; the sales go to the error file), short sale (§N), or transferred in. A transfer is saved with the import as an opening purchase of the missing quantity, dated the day before the file's first row, with no cash effect. Its price is suggested at 10 % below the average sale price, can be changed, and is noted as an estimate.
+- **What was loaded.** After an import, and for each past import, *Show the loaded transactions* opens the activity log with exactly its transactions.
+- **No times in the file.** Within a day: cash, then buys, then sales. Only accounts with a USD base currency.
+
+## N. Short sales of securities (owner, 2026-12-16)
+
+- A SELL may be marked **short** (`transactions.is_short`, migration 008). Only such a sale may take the holding below zero; every other sale still may not exceed it (§8.2). A later BUY closes the short position; what it buys beyond that opens an ordinary holding.
+- **Position.** Quantity is negative and the average is the average sale price. Market value and cost are negative, P/L = (average sale price − current price) × quantity, and P/L % is of the sale proceeds. The portfolio marks the row and offers *Close the short* instead of sell, buy and Stop Loss.
+- **Reports (FIFO).** A BUY first closes the oldest short sales. The result is realised on the purchase, and its % is of the proceeds. The pairs report shows the short sale with the purchases that closed it under it, and what is still open at the current price.
+- A quantity below zero without a short sale (a forced save, missing history) is a gap in the records and not a position.
+- Margin, borrowing cost and dividends owed are not calculated; they are entered as fees when charged.
+
+## O. Comparing a broker file with the system (owner, 2026-12-16)
+
+Import → Broker file → *Compare with the system* checks the chosen file against the chosen account, for the file's period, and changes nothing.
+
+- **Pairing**, strictest first, each transaction once: the same imported row; the same date, type, security and quantity (amount for cash); several executions against one transaction with their total; the same movement up to 5 days apart; the same day, type and security with another quantity or amount.
+- **Result.** Match, different (date, quantity, price, commission, amount; both values are shown), only in the file, only in the system. Prices and amounts within half a cent are equal. Orders, opening positions and account updates are not compared, and option rows are listed as only in the file.
+- **Ignoring.** A line can be ignored, and so can whole types. Both are remembered. An ignored file row is also skipped by the import; an ignored type affects the comparison only. The table exports to Excel with both sides.
+
+## P. Meitav transactions report (owner, 2026-12-16)
+
+The same screen loads Meitav's Excel report; the kind of file is recognised from its contents. Everything in §M and §O applies (preview, duplicates, error file, sales beyond the holding, comparison, undo).
+
+- **What is loaded.** Purchases, sales, deposits, withdrawals, taxes, fees and interest (the last three added by the owner afterwards). Cash transfers, also between the owner's accounts, are deposits or withdrawals by their sign. A purchase or sale of dollars (number 99028) is saved as a currency conversion; without it the dollar purchases would have no money behind them. Tax entries without money are listed as "no action needed".
+- **Taxes and fees.** Tax paid is a *Tax* transaction. A credit is a *Tax* with a negative amount, shown as a tax refund; the same holds for a fee paid back. The manual form accepts a negative amount for these two types too. There is no interest type: interest paid is a fee and interest received a credited fee, with "interest" in the note. The commission of a trade is part of the trade, not a transaction of its own.
+- **Prices** of Israeli securities are in agorot in the file and are converted to the security's unit. Quantity × price ± commission must equal the row's amount, otherwise the row goes to the error file.
+- **Security numbers.** Israeli securities are named by number and matched to the security's reference number. For an unknown number the owner chooses a security without a number, or adds a new one (a fund in shekels, no automatic price). The number is saved with the security at import, so the next file is matched without asking.
+- **Account.** The file does not name it; an account whose number is in the file name is offered.
+- **Balance check.** Balance before the first row + all rows, including those not loaded = the file's last shekel balance. The cash before the file may be recorded as an opening deposit, once.
+- **Duplicates** are looked for in the chosen account only, since two accounts may hold equal rows. Two equal rows in one file are two transactions.
+
+## Q. Looking at the test data in another browser (2026-12-17, development only)
+
+Each browser keeps its own database. With the dev server running, `http://localhost:5173/?save=copy` keeps a copy of the current browser's data on the computer (`test-results/local-copy`, git-ignored, without the GitHub token), and `http://localhost:5173/?load=copy` in another browser replaces its data with that copy: at once when it is empty, otherwise after a confirmation and with an automatic snapshot of what was there. `http://test.localhost:5173/?load=copy` does the same at an address of its own, so the data the browser already has at `localhost:5173` is not touched. Neither is part of the production build.
+
+## R. Mizrahi Tefahot securities report (owner, 2026-12-20)
+
+The broker file screen also loads the bank's report of securities movements: an .xls file that is really a UTF-16 web page. Everything in §M and §O applies.
+
+- **What is loaded.** Purchases and sales; the report has nothing else. Deposits, currency conversions, dividends and taxes are missing from it, so the screen says the cash balance is not right until they are entered.
+- **Commission** is the sum of the three charges of a row: commission, custody/settlement and the correspondent's fee. Quantity × price ± commission must equal the row's net amount.
+- **Securities** are all named by the bank's number, American ones too. For an American security without a number one is suggested by name; the owner checks it against the prices before the import. The number is then saved with the security. A foreign security cannot be created from the file.
+- **Account.** The file names it as branch-account; the account part is matched to the account number.
+- **Held before the file.** Every row has the quantity held after it, so the file shows what was held before it began. What the system does not hold yet can be recorded as an opening position without a cash effect; the suggested purchase price is 10 % below the price in the file. It is offered, not recorded by itself.
+
+## S. Securities without a purchase (owner, 2026-12-20; amends §M, §P, §R and §12.2)
+
+A sale that no purchase covers is marked **short** by every import, so it stands out and the owner handles it. If the security was bought in the past, the owner adds that purchase later (marked as held before, so cash does not change) and the sale then closes it; or chooses an assumed purchase before the import: dated 2000-01-01, 10 % below the average price of those sales, without a cash effect.
+
+A security the file only shows as held, with no sale beyond the holding, cannot be short. When the system has no trades in it, it gets the assumed purchase, 10 % below the price of its first trade in the file, marked as an estimate in its note.

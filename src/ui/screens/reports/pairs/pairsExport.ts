@@ -26,7 +26,7 @@ const FORMATS: Partial<Record<PairsExportColumnId, string>> = {
 };
 
 /** Sell and open rows sit under their buy row. */
-const INDENTED: ReadonlySet<LineKind> = new Set(['sell', 'open']);
+const INDENTED: ReadonlySet<LineKind> = new Set(['sell', 'open', 'cover', 'openShort']);
 
 const num = (d: Decimal | null, dp: number): number | null => (d === null ? null : d.toDecimalPlaces(dp).toNumber());
 

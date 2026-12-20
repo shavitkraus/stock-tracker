@@ -125,7 +125,7 @@ export function undoImportBatch(env: ServiceEnv, batchId: number): Promise<UndoR
     let deletedSecurities = 0;
     let keptSecurities = 0;
     const created = (report.created as { id: number }[] | undefined) ?? [];
-    if (batch.kind === 'securities') {
+    if (batch.kind === 'securities' || batch.kind === 'broker') {
       for (const { id } of created) {
         if (!(await getRow(ctx.tx, 'securities', id))) continue;
         const refs = await securityReferencesIn(ctx.tx, id);

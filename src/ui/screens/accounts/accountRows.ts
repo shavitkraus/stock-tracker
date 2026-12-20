@@ -10,7 +10,7 @@ export interface AccountListRow {
   totalUsd: Decimal | null;
   /** Market value of the account's priced holdings, in USD; null without a rate. */
   holdingsValueUsd: Decimal | null;
-  /** Securities with quantity > 0 (matches My Portfolio). */
+  /** Securities with a position (matches My Portfolio). */
   securitiesHeld: number;
 }
 
@@ -18,7 +18,7 @@ export function buildAccountRows(data: AppData): AccountListRow[] {
   const rate = data.rate?.rate ?? null;
   return data.accounts.map((account) => {
     const cash = data.cash.get(account.id) ?? { ILS: ZERO, USD: ZERO };
-    const held = data.holdings.filter((h) => h.accountId === account.id && h.quantity.gt(0));
+    const held = data.holdings.filter((h) => h.accountId === account.id && !h.quantity.isZero());
     const holdingsValueUsd =
       rate === null
         ? null

@@ -7,8 +7,14 @@ import { Alert, cx, Ltr } from '../../components/ui';
 
 export const NS = 'import';
 
-/** `<input type="file">` that reads the chosen CSV as text. */
-export function FilePicker({ onFile, testId }: { onFile: (file: { name: string; text: string }) => void; testId: string }) {
+export interface PickedFile {
+  name: string;
+  text: string;
+  bytes: ArrayBuffer;
+}
+
+/** `<input type="file">` that reads the chosen CSV; with `excel`, also a workbook (from its bytes). */
+export function FilePicker({ onFile, testId, excel }: { onFile: (file: PickedFile) => void | Promise<void>; testId: string; excel?: boolean }) {
   const { t } = useTranslation(NS);
   const id = useId();
   const [error, setError] = useState<string | null>(null);
@@ -19,12 +25,12 @@ export function FilePicker({ onFile, testId }: { onFile: (file: { name: string; 
         className="inline-flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-md bg-petrol-600 px-4 text-sm font-medium text-white hover:bg-petrol-700"
       >
         <FileUp className="size-4" />
-        {t('file.choose')}
+        {t(excel ? 'file.chooseAny' : 'file.choose')}
       </label>
       <input
         id={id}
         type="file"
-        accept=".csv,text/csv"
+        accept={excel ? '.csv,.xlsx,.xls,text/csv' : '.csv,text/csv'}
         className="sr-only"
         data-testid={testId}
         onChange={async (e) => {
@@ -33,7 +39,8 @@ export function FilePicker({ onFile, testId }: { onFile: (file: { name: string; 
           if (!file) return;
           setError(null);
           try {
-            onFile({ name: file.name, text: await file.text() });
+            const bytes = await file.arrayBuffer();
+            await onFile({ name: file.name, text: new TextDecoder().decode(bytes), bytes });
           } catch (err) {
             setError(t('file.readFailed', { message: err instanceof Error ? err.message : String(err) }));
           }

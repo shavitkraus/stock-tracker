@@ -30,10 +30,10 @@ export const securitySchema = z.object({
 });
 export type SecurityDraft = z.input<typeof securitySchema>;
 
-/** Yahoo symbol rule (spec §6.4): US → ticker; TASE → ticker + ".TA"; custom → none. */
+/** Yahoo symbol rule (spec §6.4): US → ticker; TASE → ticker + ".TA", a dot becoming a dash (HRL.F7 → HRL-F7.TA); custom → none. */
 export function defaultQuoteSymbol(ticker: string, exchange: string, isCustom: boolean): string | null {
   if (isCustom || exchange === 'OTHER') return null;
-  return exchange === 'TASE' ? `${ticker}.TA` : ticker;
+  return exchange === 'TASE' ? `${ticker.includes('.') ? ticker.toUpperCase().replace(/\./g, '-') : ticker}.TA` : ticker;
 }
 
 function parse(draft: SecurityDraft) {

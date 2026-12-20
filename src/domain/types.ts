@@ -47,6 +47,8 @@ export interface Tx {
   tslStepType: 'PERCENT' | 'AMOUNT' | null;
   tslStepValue: number | null;
   isOpening: boolean;
+  /** SELL that may take the holding below zero: a short sale (SPEC_ADDENDUM §N). */
+  isShort?: boolean;
   orderIsManual: boolean;
   originOrderId: number | null;
   resetCashIls: number | null;

@@ -5,12 +5,13 @@
 // cheap, so the preview calls it again after every choice the owner makes.
 import { computeCash } from '../../domain/cash';
 import { sortChrono } from '../../domain/chrono';
-import { addDays, addMonths, isValidDate, nowInJerusalem } from '../../domain/dates';
+import { addMonths, isValidDate, nowInJerusalem } from '../../domain/dates';
 import { isProbableDuplicate } from '../../domain/duplicates';
 import { computeHoldings, findIntegrityViolations } from '../../domain/holdings';
 import { dec, store6, storeMoney, toMoney, ZERO, type CurrencyPair, type Decimal } from '../../domain/money';
 import { ORDER_TYPES, type Currency, type OptionPosition, type QuoteUnit, type Security, type Tx, type TxType } from '../../domain/types';
 import type { TxRecord } from '../../db/repositories/rows';
+import { ASSUMED_PURCHASE_DATE, suggestedTransferPrice } from './brokerCsv';
 import { parseNumberCell, readTable, rowHashes } from './csv';
 
 export const TX_HEADERS = {
@@ -112,6 +113,8 @@ export interface PlannedTx {
   resetCashIls: number | null;
   resetCashUsd: number | null;
   isOpening: boolean;
+  /** A sale without a purchase behind it (SPEC_ADDENDUM §S). */
+  isShort?: boolean;
   notes: string | null;
   sourceHash: string | null;
 }
@@ -172,7 +175,9 @@ export interface IncompleteHistory {
   shortfall: number;
   firstDate: string;
   suggestedDate: string;
-  choice?: OpeningChoice | 'SKIP';
+  /** 10 % under the average sale price in the file, in the security's quote unit. */
+  suggestedPrice: number;
+  choice?: OpeningChoice | 'SKIP' | 'SHORT';
   /** Problem with the entered opening position: dateTooLate, stillNegative, invalid. */
   problem?: string;
 }
@@ -184,7 +189,10 @@ export interface TxChoices {
   /** Row index → order expiry (YYYY-MM-DD). Prefilled with one month after the row date. */
   expiry?: Record<number, string>;
   balances?: Record<number, { ils: number; usd: number } | 'SKIP'>;
-  opening?: Record<string, OpeningChoice | 'SKIP'>;
+  /** SHORT marks the sales beyond the holding as short sales. */
+  opening?: Record<string, OpeningChoice | 'SKIP' | 'SHORT'>;
+  /** Sales without a purchase are marked short unless `opening` says otherwise. */
+  assumeShort?: boolean;
   /** Row index → the owner accepted a flagged commission. */
   commissionOk?: Record<number, boolean>;
   /**
@@ -306,6 +314,7 @@ function plannedToTx(p: PlannedTx, id: number, accountId: number): Tx {
     tslStepType: null,
     tslStepValue: null,
     isOpening: p.isOpening,
+    isShort: p.isShort ?? false,
     orderIsManual: false,
     originOrderId: null,
     resetCashIls: p.resetCashIls,
@@ -609,15 +618,19 @@ export function planTransactions(parsed: ParsedTxFile, ctx: TxPlanContext, choic
       const shortfall = maxShortfall(pairTxs);
       if (shortfall.lte(0)) continue;
       const firstDate = pair.rows.map((r) => r.tx!.tradeDate).sort()[0]!;
+      const sales = pair.rows.filter((r) => r.tx!.type === 'SELL');
+      const sold = sales.reduce((sum, r) => sum.plus(dec(r.tx!.quantity)), ZERO);
+      const value = sales.reduce((sum, r) => sum.plus(dec(r.tx!.quantity).times(dec(r.tx!.price))), ZERO);
       const item: IncompleteHistory = {
         key,
         accountName: pair.accountName,
         securityId: pair.securityId,
         shortfall: shortfall.toNumber(),
         firstDate,
-        suggestedDate: addDays(firstDate, -1),
+        suggestedDate: ASSUMED_PURCHASE_DATE,
+        suggestedPrice: sold.isZero() ? 0 : suggestedTransferPrice(value.div(sold).toNumber()),
       };
-      const choice = choices.opening?.[key];
+      const choice = choices.opening?.[key] ?? (choices.assumeShort ? ('SHORT' as const) : undefined);
       item.choice = choice;
       if (choice === 'SKIP') {
         for (const r of rows) {
@@ -625,6 +638,13 @@ export function planTransactions(parsed: ParsedTxFile, ctx: TxPlanContext, choic
             r.status = 'skipped';
             r.reason = 'securitySkipped';
           }
+        }
+      } else if (choice === 'SHORT') {
+        // Purchases stay as they are; only a sale that does not fit what is held is a short one.
+        let kept = [...existingTxs.filter((t) => t.accountId === accountId && t.securityId === pair.securityId), ...plannedTxs(pair.rows.filter((r) => r.tx!.type === 'BUY'))];
+        for (const r of sales.sort((a, b) => a.seq - b.seq)) {
+          if (findIntegrityViolations([...kept, ...plannedTxs([r])]).length > 0) r.tx = { ...r.tx!, isShort: true };
+          kept = [...kept, ...plannedTxs([r])];
         }
       } else if (choice) {
         const security = securities.get(pair.securityId);

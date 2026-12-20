@@ -34,8 +34,8 @@
 // and the row is flagged.
 import { sortChrono } from '../../../../domain/chrono';
 import { addMonths } from '../../../../domain/dates';
-import { fifoMatch } from '../../../../domain/fifo';
-import { applyTrade, emptyPosition, type Position } from '../../../../domain/holdings';
+import { closingTxId, fifoMatch, openingAmount } from '../../../../domain/fifo';
+import { applyTrade, emptyPosition, isOpenPosition, type Position } from '../../../../domain/holdings';
 import { dec, moneyCurrencyOf, toMoney, ZERO, type Decimal } from '../../../../domain/money';
 import type { AccountFilter, Currency, Security, Tx } from '../../../../domain/types';
 import { resolveRange, type DateRange } from '../../../components/filters';
@@ -94,9 +94,9 @@ export interface ActivityActionRow<T extends Tx, S extends SecurityLike> extends
   accountBreak: boolean;
   /** quantity × price, in money. */
   amount: Decimal;
-  /** SELL only: Σ FIFO profitLoss of this sale; null for a BUY or a sale nothing matched. */
+  /** Σ FIFO profitLoss this action realised: a sale, or a purchase that closed a short sale; else null. */
   realised: Decimal | null;
-  /** SELL only: Σ FIFO cost of the units this sale consumed. */
+  /** What those units were opened with: their FIFO cost; for a short sale, its proceeds. */
   realisedCost: Decimal | null;
   realisedPct: Decimal | null;
   /** SELL only: quantity no BUY lot could cover (incomplete history); zero normally. */
@@ -149,17 +149,25 @@ export function matchesSearch(s: Pick<Security, 'name' | 'ticker'>, search: stri
 
 const collator = new Intl.Collator(['he', 'en'], { numeric: true, sensitivity: 'base' });
 
-/** Display figures of a position; nothing held → no average, invested or unrealised. */
-function positionFigures(pos: Position, security: SecurityLike) {
-  const quantity = pos.quantity;
-  if (quantity.lte(0)) return { quantityAfter: quantity, avgCostAfter: null, investedAfter: null, unrealised: null, unrealisedPct: null };
-  const avgCost = pos.avgCost;
-  const investedAfter = toMoney(avgCost.times(quantity), security.currency);
-  if (security.currentPrice === null) return { quantityAfter: quantity, avgCostAfter: avgCost, investedAfter, unrealised: null, unrealisedPct: null };
+/**
+ * Display figures of a position, or of several accounts' positions together; nothing held → no
+ * average, invested or unrealised. A short position has a negative quantity and invested amount.
+ */
+function positionFigures(positions: readonly Position[], security: SecurityLike) {
+  const open = positions.filter(isOpenPosition);
+  const quantityAfter = open.reduce((sum, p) => sum.plus(p.quantity), ZERO);
+  if (open.length === 0) return { quantityAfter, avgCostAfter: null, investedAfter: null, unrealised: null, unrealisedPct: null, base: ZERO };
+  const inUnit = (p: Position) => p.avgCost.times(p.quantity);
+  const costInUnit = open.reduce((sum, p) => sum.plus(inUnit(p)), ZERO);
+  // Long in one account and short in another have no common average.
+  const oneWay = open.every((p) => p.quantity.isNegative() === open[0]!.quantity.isNegative());
+  const avgCostAfter = oneWay ? costInUnit.div(quantityAfter) : null;
+  const investedAfter = toMoney(costInUnit, security.currency);
+  const base = toMoney(open.reduce((sum, p) => (p.quantity.isNegative() ? sum.minus(inUnit(p)) : sum.plus(inUnit(p))), ZERO), security.currency);
+  if (security.currentPrice === null) return { quantityAfter, avgCostAfter, investedAfter, unrealised: null, unrealisedPct: null, base };
   // Same formulas as My Portfolio (spec §8.3).
-  const unrealised = toMoney(quantity.times(security.currentPrice), security.currency).minus(investedAfter);
-  const unrealisedPct = avgCost.gt(0) ? dec(security.currentPrice).minus(avgCost).div(avgCost).times(100) : null;
-  return { quantityAfter: quantity, avgCostAfter: avgCost, investedAfter, unrealised, unrealisedPct };
+  const unrealised = toMoney(quantityAfter.times(security.currentPrice), security.currency).minus(investedAfter);
+  return { quantityAfter, avgCostAfter, investedAfter, unrealised, unrealisedPct: pct(unrealised, base), base };
 }
 
 /**
@@ -187,12 +195,12 @@ export function activityReport<T extends Tx, S extends SecurityLike>(input: {
     return s !== undefined && matchesSearch(s, filters.search);
   });
 
-  // FIFO over the full history; the realised P/L of a SELL is the sum of its matches.
+  // FIFO over the full history; the realised P/L of an action is the sum of the matches it closed.
   const fifo = fifoMatch(trades, securities);
-  const realisedBySell = new Map<number, { pl: Decimal; cost: Decimal }>();
+  const realisedBy = new Map<number, { pl: Decimal; cost: Decimal }>();
   for (const m of fifo.matches) {
-    const cur = realisedBySell.get(m.sellTxId) ?? { pl: ZERO, cost: ZERO };
-    realisedBySell.set(m.sellTxId, { pl: cur.pl.plus(m.profitLoss), cost: cur.cost.plus(m.cost) });
+    const cur = realisedBy.get(closingTxId(m)) ?? { pl: ZERO, cost: ZERO };
+    realisedBy.set(closingTxId(m), { pl: cur.pl.plus(m.profitLoss), cost: cur.cost.plus(openingAmount(m)) });
   }
   const unmatchedBySell = new Map(fifo.unmatchedSells.map((u) => [u.txId, u.quantity]));
 
@@ -238,9 +246,9 @@ export function activityReport<T extends Tx, S extends SecurityLike>(input: {
         // Rows outside the date range are hidden only now, after the running figures.
         if (!inRange(tx.tradeDate)) continue;
 
-        const isSell = tx.type === 'SELL';
-        const matched = isSell ? realisedBySell.get(tx.id) : undefined;
-        const unmatched = isSell ? (unmatchedBySell.get(tx.id) ?? ZERO) : ZERO;
+        const matched = realisedBy.get(tx.id);
+        const unmatched = unmatchedBySell.get(tx.id) ?? ZERO;
+        const { base: _base, ...figures } = positionFigures([pos], security);
         if (unmatched.gt(0)) unmatchedCount++;
         groupRows.push({
           kind: 'action',
@@ -251,7 +259,8 @@ export function activityReport<T extends Tx, S extends SecurityLike>(input: {
           accountBreak: firstInAccount && groupRows.length > 0,
           amount: toMoney(dec(tx.quantity).times(dec(tx.price)), unit),
           fees: dec(tx.commission).plus(tx.otherFee),
-          ...positionFigures(pos, security),
+          ...figures,
+          quantityAfter: pos.quantity,
           realised: matched?.pl ?? null,
           realisedCost: matched?.cost ?? null,
           realisedPct: matched ? pct(matched.pl, matched.cost) : null,
@@ -262,14 +271,7 @@ export function activityReport<T extends Tx, S extends SecurityLike>(input: {
       atEnd.push(endPos);
     }
 
-    let quantity = ZERO;
-    let costInUnit = ZERO; // Σ avg × qty, quote unit
-    for (const p of atEnd) {
-      if (p.quantity.lte(0)) continue;
-      quantity = quantity.plus(p.quantity);
-      costInUnit = costInUnit.plus(p.avgCost.times(p.quantity));
-    }
-    const open = quantity.gt(0);
+    const open = atEnd.some(isOpenPosition);
     if (groupRows.length === 0 && !open) continue;
 
     // Flows: sums of the visible rows.
@@ -288,15 +290,15 @@ export function activityReport<T extends Tx, S extends SecurityLike>(input: {
       } else {
         soldQuantity = soldQuantity.plus(dec(r.tx.quantity));
         sold = sold.plus(r.amount);
-        realised = realised.plus(r.realised ?? ZERO);
-        realisedCost = realisedCost.plus(r.realisedCost ?? ZERO);
       }
+      realised = realised.plus(r.realised ?? ZERO);
+      realisedCost = realisedCost.plus(r.realisedCost ?? ZERO);
     }
     // Weighted average over the accounts (one account: its own moving average).
-    const pos = positionFigures({ quantity, avgCost: open ? costInUnit.div(quantity) : ZERO, firstEntryDate: null }, security);
+    const { base: openBase, ...pos } = positionFigures(atEnd, security);
     const unrealisedOrZero = open ? pos.unrealised : ZERO;
     const totalPl = unrealisedOrZero === null ? null : realised.plus(unrealisedOrZero);
-    const totalBase = realisedCost.plus(pos.investedAfter ?? ZERO);
+    const totalBase = realisedCost.plus(openBase);
 
     rows.push(...groupRows, {
       kind: 'summary',
@@ -304,8 +306,6 @@ export function activityReport<T extends Tx, S extends SecurityLike>(input: {
       security,
       moneyCurrency,
       ...pos,
-      // Percent of the combined position: unrealised ÷ invested.
-      unrealisedPct: pos.unrealised !== null && pos.investedAfter !== null ? pct(pos.unrealised, pos.investedAfter) : null,
       fees,
       boughtQuantity,
       bought,

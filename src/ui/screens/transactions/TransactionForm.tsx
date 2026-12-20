@@ -185,9 +185,11 @@ function TxFormBody({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [data, s.accountId, existing],
   );
+  // A short sale may be of any security.
+  const mustHold = needsHeldSecurity(s.type) && !(s.type === 'SELL' && s.isShort);
   const pickerSecurities = useMemo(
-    () => (needsHeldSecurity(s.type) ? data.securities.filter((x) => held.has(x.id)) : data.securities),
-    [data.securities, held, s.type],
+    () => (mustHold ? data.securities.filter((x) => held.has(x.id)) : data.securities),
+    [data.securities, held, mustHold],
   );
   const available = needsHeldSecurity(s.type) && s.securityId !== null ? (held.get(s.securityId)?.available ?? ZERO) : null;
   const sellAvgCost = s.type === 'SELL' && s.securityId !== null ? (held.get(s.securityId)?.avgCost ?? null) : null;
@@ -265,6 +267,11 @@ function TxFormBody({
       const empty: PrefillTouched = { price: nextS.price.trim() !== '', quantity: nextS.quantity.trim() !== '' };
       return withTradePrefill(nextS, prefillInfo(data, nextS, editingRef), empty, false);
     });
+  }
+
+  function onShort(isShort: boolean) {
+    // Back to an ordinary sale: only a held security can stay chosen.
+    setS((prev) => ({ ...prev, isShort, securityId: !isShort && prev.securityId !== null && !held.has(prev.securityId) ? null : prev.securityId }));
   }
 
   function onSecurity(securityId: number | null) {
@@ -445,12 +452,25 @@ function TxFormBody({
             </Alert>
           )}
 
+          {s.type === 'SELL' && (
+            <div className="flex flex-col gap-1">
+              <Checkbox label={t('form.short')} checked={s.isShort} onChange={(e) => onShort(e.target.checked)} data-testid="tx-short" />
+              {s.isShort && <p className="text-xs text-slate-500">{t('form.shortHint')}</p>}
+            </div>
+          )}
+          {s.type === 'BUY' && (
+            <div className="flex flex-col gap-1">
+              <Checkbox label={t('form.transferIn')} checked={s.isOpening} onChange={(e) => set({ isOpening: e.target.checked })} data-testid="tx-opening" />
+              {s.isOpening && <p className="text-xs text-slate-500">{t('form.transferInHint')}</p>}
+            </div>
+          )}
+
           {/* 4. Security */}
           {f.security && (
             <Field
               label={f.securityOptional ? t('fields.securityOptional') : t('fields.securityId')}
               error={fieldError('securityId')}
-              hint={needsHeldSecurity(s.type) && s.accountId !== null && pickerSecurities.length === 0 ? t('form.noHoldings') : undefined}
+              hint={mustHold && s.accountId !== null && pickerSecurities.length === 0 ? t('form.noHoldings') : undefined}
             >
               {(p) => (
                 <SecurityPicker
@@ -460,10 +480,10 @@ function TxFormBody({
                   securities={pickerSecurities}
                   value={s.securityId}
                   onChange={onSecurity}
-                  disabled={needsHeldSecurity(s.type) && s.accountId === null}
-                  placeholder={needsHeldSecurity(s.type) && s.accountId === null ? t('form.accountFirst') : undefined}
+                  disabled={mustHold && s.accountId === null}
+                  placeholder={mustHold && s.accountId === null ? t('form.accountFirst') : undefined}
                   extra={(x) => {
-                    if (needsHeldSecurity(s.type)) {
+                    if (mustHold) {
                       const h = held.get(x.id);
                       if (!h) return null;
                       return (
@@ -595,7 +615,7 @@ function TxFormBody({
             <Field
               label={t('fields.amount')}
               error={fieldError('amount')}
-              hint={amountEval?.kind === 'ok' ? <Ltr>= {formatAmount(amountEval.value)}</Ltr> : t('form.amountHint')}
+              hint={amountEval?.kind === 'ok' ? <Ltr>= {formatAmount(amountEval.value)}</Ltr> : t(s.type === 'TAX' || s.type === 'FEE' ? 'form.chargeHint' : 'form.amountHint')}
             >
               {(p) => (
                 <>

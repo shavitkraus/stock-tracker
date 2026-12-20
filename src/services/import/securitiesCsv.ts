@@ -2,9 +2,11 @@
 // spec §12.1. Parsing and planning only; nothing is written here (see commit.ts).
 //
 // Quote-symbol rule for TASE rows (the addendum leaves it open): only a STOCK whose ticker is
-// plain Latin letters (e.g. TEVA, ESLT) gets `<TICKER>.TA`; every other TASE row (ETFs, funds,
-// tickers with dots, digits, spaces, slashes or Hebrew letters) gets no quote symbol and keeps a
-// manual price. The owner can add a symbol later in the security form.
+// plain Latin letters (e.g. TEVA, ESLT) gets `<TICKER>.TA`, and an index product named by its
+// manager and fund number (HRL.F7, IS.FF702, MORE.S2) gets Yahoo's form with a dash, `HRL-F7.TA`
+// (owner, 2026-12-16). Every other TASE row (mutual funds and tickers with other dots, digits, spaces,
+// slashes or Hebrew letters) gets no quote symbol and keeps a manual price. The owner can add a
+// symbol later in the security form.
 import { lookupMaster, type MasterExchange, type MasterFile } from '../master';
 import { dec, store6 } from '../../domain/money';
 import { clean, parseNumberCell, readTable } from './csv';
@@ -90,10 +92,10 @@ const CURRENCY_MAP: Record<string, QuoteUnitCode> = {
   'אגורות': 'ILA',
 };
 
-export type UpdateField = 'price' | 'industry' | 'referenceNo' | 'name' | 'securityType';
-export const UPDATE_FIELDS: readonly UpdateField[] = ['price', 'industry', 'referenceNo', 'name', 'securityType'];
+export type UpdateField = 'price' | 'industry' | 'referenceNo' | 'quoteSymbol' | 'name' | 'securityType';
+export const UPDATE_FIELDS: readonly UpdateField[] = ['price', 'industry', 'referenceNo', 'quoteSymbol', 'name', 'securityType'];
 /** Fields ticked by default for securities that already exist (spec §12.1 rule 9 as amended). */
-export const DEFAULT_UPDATE_FIELDS: readonly UpdateField[] = ['price', 'industry', 'referenceNo'];
+export const DEFAULT_UPDATE_FIELDS: readonly UpdateField[] = ['price', 'industry', 'referenceNo', 'quoteSymbol'];
 
 export type SecurityRowStatus = 'new' | 'update' | 'unchanged' | 'merged' | 'excluded' | 'error' | 'needsChoice';
 
@@ -182,8 +184,14 @@ export interface SecuritiesPlan {
 
 const lower = (s: string) => s.trim().toLowerCase();
 
+/** Manager and fund number, e.g. HRL.F7, IBI.f186, IS.FF702, MORE.S2. */
+const FUND_NUMBER = /^[A-Z]{2,4}\.(F{1,2}|S)\d{1,3}$/i;
+/** Tickers of that form that Yahoo does not have (checked 2026-12-16): a symbol would only fail. */
+const NOT_ON_YAHOO = new Set(['MTF.F53', 'SI.FF101']);
+
 /** TASE rule (see file header): a plain-letter STOCK ticker → `<TICKER>.TA`, anything else none. */
 export function taseQuoteSymbol(ticker: string, type: SecurityKind): string | null {
+  if (FUND_NUMBER.test(ticker)) return NOT_ON_YAHOO.has(ticker.toUpperCase()) ? null : `${ticker.toUpperCase().replace('.', '-')}.TA`;
   return type === 'STOCK' && /^[A-Z]+$/.test(ticker) ? `${ticker}.TA` : null;
 }
 
@@ -327,6 +335,8 @@ function changedFields(d: SecurityDraftValues, price: number | null, s: Existing
   if (price !== null && (s.currentPrice === null || Math.abs(s.currentPrice - price) > 1e-9)) out.push('price');
   if ((d.industry ?? null) !== (s.industry ?? null) && d.industry !== null) out.push('industry');
   if ((d.referenceNo ?? null) !== (s.referenceNo ?? null) && d.referenceNo !== null) out.push('referenceNo');
+  // Fills in a missing symbol only; one the owner set is never replaced.
+  if (d.quoteSymbol && !s.quoteSymbol && !s.isCustom) out.push('quoteSymbol');
   if (d.name !== s.name && d.name !== d.ticker) out.push('name');
   if (d.securityType !== s.securityType) out.push('securityType');
   return out;

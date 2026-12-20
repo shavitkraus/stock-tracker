@@ -40,7 +40,7 @@ export function PortfolioScreen() {
   const stopLoss = useMemo(() => stopLossByHolding(data?.transactions ?? [], today), [data, today]);
 
   const rows = useMemo(() => {
-    const list = (view?.rows ?? []).filter((r) => r.quantity.gt(0));
+    const list = (view?.rows ?? []).filter((r) => !r.quantity.isZero());
     const q = search.trim().toLowerCase();
     if (!q) return list;
     return list.filter((r) => r.security.name.toLowerCase().includes(q) || r.security.ticker.toLowerCase().includes(q));
@@ -115,7 +115,12 @@ export function PortfolioScreen() {
       {
         id: 'quantity',
         header: t('col.quantity'),
-        cell: (r) => <Quantity value={r.quantity} />,
+        cell: (r) => (
+          <span className="inline-flex flex-col items-end leading-tight">
+            <Quantity value={r.quantity} />
+            {r.quantity.lt(0) && <span className="text-xs text-slate-500">{t('short')}</span>}
+          </span>
+        ),
         sortValue: (r) => r.quantity.toNumber(),
         exportFormat: QTY_FMT,
         align: 'end',
@@ -320,21 +325,34 @@ export function PortfolioScreen() {
         exportName="portfolio"
         onRowDoubleClick={(r) => navigate(`/securities/${r.securityId}`)}
         rowActions={(r) => [
-          { id: 'sell', label: t('action.sell'), icon: <Minus className="size-4 text-loss" />, onSelect: () => navigate(sellUrl(r)), testId: `portfolio-sell-${r.securityId}` },
-          {
-            id: 'buy',
-            label: t('action.buy'),
-            icon: <Plus className="size-4 text-gain" />,
-            onSelect: () => navigate(`/transactions/new?type=BUY&account=${r.accountId}&security=${r.securityId}`),
-            testId: `portfolio-buy-${r.securityId}`,
-          },
-          {
-            id: 'stopLoss',
-            label: t('action.stopLoss'),
-            icon: <ShieldAlert className="size-4" />,
-            onSelect: () => navigate(`/transactions/new?type=STOP_LOSS&account=${r.accountId}&security=${r.securityId}&quantity=${r.quantity.toString()}`),
-            testId: `portfolio-sl-${r.securityId}`,
-          },
+          // A short position is closed by a purchase and has no Stop Loss to sell it.
+          ...(r.quantity.lt(0)
+            ? [
+                {
+                  id: 'cover',
+                  label: t('action.cover'),
+                  icon: <Plus className="size-4 text-gain" />,
+                  onSelect: () => navigate(`/transactions/new?type=BUY&account=${r.accountId}&security=${r.securityId}&quantity=${r.quantity.abs().toString()}`),
+                  testId: `portfolio-cover-${r.securityId}`,
+                },
+              ]
+            : [
+                { id: 'sell', label: t('action.sell'), icon: <Minus className="size-4 text-loss" />, onSelect: () => navigate(sellUrl(r)), testId: `portfolio-sell-${r.securityId}` },
+                {
+                  id: 'buy',
+                  label: t('action.buy'),
+                  icon: <Plus className="size-4 text-gain" />,
+                  onSelect: () => navigate(`/transactions/new?type=BUY&account=${r.accountId}&security=${r.securityId}`),
+                  testId: `portfolio-buy-${r.securityId}`,
+                },
+                {
+                  id: 'stopLoss',
+                  label: t('action.stopLoss'),
+                  icon: <ShieldAlert className="size-4" />,
+                  onSelect: () => navigate(`/transactions/new?type=STOP_LOSS&account=${r.accountId}&security=${r.securityId}&quantity=${r.quantity.toString()}`),
+                  testId: `portfolio-sl-${r.securityId}`,
+                },
+              ]),
           {
             id: 'task',
             label: t('action.task'),

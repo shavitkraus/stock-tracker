@@ -154,6 +154,19 @@ export function App() {
         }
         window.history.replaceState(null, '', window.location.pathname + window.location.hash);
       }
+      // Development only: `?save=copy` keeps a copy of this browser's data on this computer.
+      if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('save') === 'copy') {
+        window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+        const { saveCopy } = await import('./dev/loadCopy');
+        await saveCopy({ db: tab.client });
+      }
+      // Development only: `?load=copy` replaces the data with the copy kept on this computer, after a
+      // confirmation when there is data here (src/dev/loadCopy.ts).
+      if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('load') === 'copy') {
+        window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+        const { openCopy } = await import('./dev/loadCopy');
+        if (await openCopy({ db: tab.client })) await loadUiState(tab.client);
+      }
       // Development only: `?clean=test` deletes everything but securities and accounts, after a
       // confirmation and a snapshot (src/dev/clearData.ts).
       if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('clean') === 'test') {

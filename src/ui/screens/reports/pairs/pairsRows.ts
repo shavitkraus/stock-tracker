@@ -12,8 +12,10 @@
 // - a buy line is shown only when at least one of its pairs or its open remainder is shown.
 // - the status filter then drops the open remainders ("closed") or everything else ("open").
 // FIFO always runs over the full history; the filters only choose what is shown.
+// Short sales (SPEC_ADDENDUM §N) are blocks too, the other way round: the block is the short sale,
+// the purchases that closed it are under it, and its date rules follow the closing purchase.
 import { sortChrono } from '../../../../domain/chrono';
-import { fifoMatch, type FifoMatch } from '../../../../domain/fifo';
+import { closingDate, fifoMatch, openingAmount, type FifoMatch } from '../../../../domain/fifo';
 import { pairTotal } from '../../../../domain/fx';
 import { dec, moneyCurrencyOf, toMoney, ZERO, type Decimal } from '../../../../domain/money';
 import type { Currency, Security, Tx } from '../../../../domain/types';
@@ -61,8 +63,10 @@ export interface PairsTotals {
   openQuantity: Decimal;
   openCost: Decimal;
   openBuyFees: Decimal;
-  /** Cost of the open units that have a current price: the base of their P/L %. */
-  pricedOpenCost: Decimal;
+  /** What everything with a P/L was opened with (cost; proceeds of a short sale): the base of the P/L %. */
+  opened: Decimal;
+  /** Opening amount of the open units without a current price. */
+  unpricedOpen: Decimal;
   marketValue: Decimal;
   unrealised: Decimal;
 }
@@ -77,7 +81,8 @@ export const zeroTotals = (): PairsTotals => ({
   openQuantity: ZERO,
   openCost: ZERO,
   openBuyFees: ZERO,
-  pricedOpenCost: ZERO,
+  opened: ZERO,
+  unpricedOpen: ZERO,
   marketValue: ZERO,
   unrealised: ZERO,
 });
@@ -85,15 +90,14 @@ export const zeroTotals = (): PairsTotals => ({
 /** The one P/L of a total: realised for units sold, unrealised for units still held. */
 export const totalsPl = (t: Pick<PairsTotals, 'profitLoss' | 'unrealised'>): Decimal => t.profitLoss.plus(t.unrealised);
 
-/** That P/L ÷ the cost it was made on × 100; null when there is no cost. */
-export const totalsPct = (t: PairsTotals): Decimal | null => {
-  const cost = t.cost.plus(t.pricedOpenCost);
-  return cost.gt(0) ? totalsPl(t).div(cost).times(100) : null;
-};
+/** That P/L ÷ the amount it was made on × 100; null when there is none. */
+export const totalsPct = (t: PairsTotals): Decimal | null => (t.opened.gt(0) ? totalsPl(t).div(t.opened).times(100) : null);
 
 export interface OpenRemainder {
   quantity: Decimal;
+  /** Opening amount: cost, or the proceeds of a short sale. */
   cost: Decimal;
+  /** Fees of the opening trade. */
   buyFees: Decimal;
   /** Current price (quote unit) or null when the security has none. */
   currentPrice: number | null;
@@ -102,8 +106,11 @@ export interface OpenRemainder {
   unrealisedPct: Decimal | null;
 }
 
+/** One opening trade with what closed it: a purchase and its sales, or (short) a sale and its purchases. */
 export interface PairBlock {
   key: string;
+  /** The opening trade is a short sale; the buy… fields below are that sale's. */
+  short: boolean;
   accountId: number;
   buyTxId: number;
   buyDate: string;
@@ -178,17 +185,22 @@ function addMatch(t: PairsTotals, m: FifoMatch): PairsTotals {
     profitLoss: t.profitLoss.plus(m.profitLoss),
     buyFees: t.buyFees.plus(m.buyFees),
     sellFees: t.sellFees.plus(m.sellFees),
+    opened: t.opened.plus(openingAmount(m)),
   };
 }
 
-function addOpen(t: PairsTotals, o: OpenRemainder): PairsTotals {
+/** Columns stay buy total and sell total: an open short was sold for its proceeds and is bought at today's value. */
+function addOpen(t: PairsTotals, o: OpenRemainder, short: boolean): PairsTotals {
+  const value = o.marketValue ?? ZERO;
+  const priced = o.marketValue !== null;
   return {
     ...t,
     openQuantity: t.openQuantity.plus(o.quantity),
-    openCost: t.openCost.plus(o.cost),
+    openCost: t.openCost.plus(short ? value : o.cost),
     openBuyFees: t.openBuyFees.plus(o.buyFees),
-    pricedOpenCost: t.pricedOpenCost.plus(o.marketValue === null ? ZERO : o.cost),
-    marketValue: t.marketValue.plus(o.marketValue ?? ZERO),
+    opened: t.opened.plus(priced ? o.cost : ZERO),
+    unpricedOpen: t.unpricedOpen.plus(priced ? ZERO : o.cost),
+    marketValue: t.marketValue.plus(short ? o.cost : value),
     unrealised: t.unrealised.plus(o.unrealised ?? ZERO),
   };
 }
@@ -247,12 +259,14 @@ export function pairsReport<S extends SecurityLike>(input: {
     return g;
   };
 
-  // One block per BUY, in chronological order of the buys.
+  // One block per BUY and per short sale, in chronological order.
+  const shortSales = new Set([...fifo.openShorts.map((s) => s.sellTxId), ...fifo.matches.filter((m) => m.short).map((m) => m.sellTxId)]);
   const blocks = new Map<number, PairBlock>();
-  for (const tx of sortChrono(trades.filter((t) => t.type === 'BUY'))) {
+  for (const tx of sortChrono(trades.filter((t) => t.type === 'BUY' || shortSales.has(t.id)))) {
     const unit = securities.get(tx.securityId!)!.currency;
     blocks.set(tx.id, {
       key: `b${tx.id}`,
+      short: tx.type === 'SELL',
       accountId: tx.accountId,
       buyTxId: tx.id,
       buyDate: tx.tradeDate,
@@ -270,11 +284,13 @@ export function pairsReport<S extends SecurityLike>(input: {
   const showSold = filters.status !== 'open';
   const showOpen = filters.status !== 'closed';
   for (const m of fifo.matches) {
-    if (inRange(m.sellDate, from, to)) {
-      if (showSold) blocks.get(m.buyTxId)!.sells.push(m);
-    } else if (to !== null && m.sellDate > to) laterSold.set(m.buyTxId, (laterSold.get(m.buyTxId) ?? ZERO).plus(m.quantity));
+    const opening = m.short ? m.sellTxId : m.buyTxId;
+    const closed = closingDate(m);
+    if (inRange(closed, from, to)) {
+      if (showSold) blocks.get(opening)!.sells.push(m);
+    } else if (to !== null && closed > to) laterSold.set(opening, (laterSold.get(opening) ?? ZERO).plus(m.quantity));
   }
-  const remainingNow = new Map(fifo.openLots.map((l) => [l.buyTxId, l.remaining]));
+  const remainingNow = new Map([...fifo.openLots.map((l) => [l.buyTxId, l.remaining] as const), ...fifo.openShorts.map((s) => [s.sellTxId, s.remaining] as const)]);
 
   for (const block of blocks.values()) {
     if (!showOpen || (to !== null && block.buyDate > to)) continue;
@@ -285,7 +301,7 @@ export function pairsReport<S extends SecurityLike>(input: {
     const unit = s.currency;
     const cost = toMoney(qty.times(dec(tx.price)), unit);
     const marketValue = s.currentPrice === null ? null : toMoney(qty.times(dec(s.currentPrice)), unit);
-    const unrealised = marketValue === null ? null : marketValue.minus(cost);
+    const unrealised = marketValue === null ? null : block.short ? cost.minus(marketValue) : marketValue.minus(cost);
     block.open = {
       quantity: qty,
       cost,
@@ -303,7 +319,7 @@ export function pairsReport<S extends SecurityLike>(input: {
     const g = groupOf(tx.accountId, tx.securityId!);
     g.blocks.push(block);
     for (const m of block.sells) g.subtotal = addMatch(g.subtotal, m);
-    if (block.open) g.subtotal = addOpen(g.subtotal, block.open);
+    if (block.open) g.subtotal = addOpen(g.subtotal, block.open, block.short);
   }
 
   for (const u of fifo.unmatchedSells) {
@@ -407,7 +423,9 @@ export function moveColumn(order: readonly PairsColumnId[], active: PairsColumnI
 // fees of buying the units shown under it; a sale holds its proceeds and fees, an open remainder
 // its current value; and each of those has one P/L, realised when sold and unrealised when open.
 // P/L = sell total − buy total, before fees. A sale without a buy is listed but not summed.
-export type LineKind = 'buy' | 'sell' | 'open' | 'unmatched' | 'subtotal' | 'securityTotal' | 'total' | 'converted';
+// A short sale is the mirror image: 'short' holds the proceeds, each 'cover' the purchase that closed
+// it and 'openShort' today's value of what is still to be bought.
+export type LineKind = 'buy' | 'sell' | 'open' | 'short' | 'cover' | 'openShort' | 'unmatched' | 'subtotal' | 'securityTotal' | 'total' | 'converted';
 
 export interface PairsLine {
   kind: LineKind;
@@ -423,7 +441,7 @@ export interface PairsLine {
   lotQuantity?: Decimal;
   /** Quote-unit price with its unit, shown in money. */
   price: number | null;
-  /** Sale or current price against the buy price: 1 above, −1 below, 0 equal; null when not comparable. */
+  /** Closing or current price against the opening price: 1 better (above; below for a short sale), −1 worse, 0 equal; null when not comparable. */
   priceVsBuy: -1 | 0 | 1 | null;
   currency: Currency | null;
   buyTotal: Decimal | null;
@@ -469,7 +487,7 @@ function totalsLine(kind: LineKind, currency: Currency, t: PairsTotals): PairsLi
     fees: t.buyFees.plus(t.sellFees).plus(t.openBuyFees),
     profitLoss: totalsPl(t),
     profitLossPct: totalsPct(t),
-    unpriced: t.openCost.gt(t.pricedOpenCost),
+    unpriced: t.unpricedOpen.gt(0),
   };
 }
 
@@ -483,37 +501,38 @@ export function pairsLines<S extends SecurityLike>(report: PairsReport<S>): Pair
       const bi = blockIndex++;
       const sumOf = (f: (m: FifoMatch) => Decimal, open: Decimal | undefined) => b.sells.reduce((a, m) => a.plus(f(m)), open ?? ZERO);
       const shown = sumOf((m) => m.quantity, b.open?.quantity);
-      const versusBuy = (price: number | null) => (price === null ? null : (Math.sign(price - b.buyPrice) as -1 | 0 | 1));
+      const versusBuy = (price: number | null) => (price === null ? null : (Math.sign(b.short ? b.buyPrice - price : price - b.buyPrice) as -1 | 0 | 1));
+      const opened = sumOf(openingAmount, b.open?.cost);
       out.push({
-        ...blank('buy'),
+        ...blank(b.short ? 'short' : 'buy'),
         ...base,
         blockIndex: bi,
         date: b.buyDate,
         quantity: shown,
         lotQuantity: shown.lt(b.buyQuantity) ? b.buyQuantity : undefined,
         price: b.buyPrice,
-        buyTotal: sumOf((m) => m.cost, b.open?.cost),
-        fees: sumOf((m) => m.buyFees, b.open?.buyFees),
+        [b.short ? 'sellTotal' : 'buyTotal']: opened,
+        fees: sumOf((m) => (b.short ? m.sellFees : m.buyFees), b.open?.buyFees),
         isOpening: b.isOpening,
       });
       for (const m of b.sells)
         out.push({
-          ...blank('sell'),
+          ...blank(b.short ? 'cover' : 'sell'),
           ...base,
           nested: true,
           blockIndex: bi,
-          date: m.sellDate,
+          date: closingDate(m),
           quantity: m.quantity,
-          price: m.sellPrice,
-          priceVsBuy: versusBuy(m.sellPrice),
-          sellTotal: m.proceeds,
-          fees: m.sellFees,
+          price: b.short ? m.buyPrice : m.sellPrice,
+          priceVsBuy: versusBuy(b.short ? m.buyPrice : m.sellPrice),
+          [b.short ? 'buyTotal' : 'sellTotal']: b.short ? m.cost : m.proceeds,
+          fees: b.short ? m.buyFees : m.sellFees,
           profitLoss: m.profitLoss,
           profitLossPct: m.profitLossPct,
         });
       if (b.open)
         out.push({
-          ...blank('open'),
+          ...blank(b.short ? 'openShort' : 'open'),
           ...base,
           nested: true,
           blockIndex: bi,
@@ -521,7 +540,7 @@ export function pairsLines<S extends SecurityLike>(report: PairsReport<S>): Pair
           // The current price: open units are valued at it (§8.7).
           price: b.open.currentPrice,
           priceVsBuy: versusBuy(b.open.currentPrice),
-          sellTotal: b.open.marketValue,
+          [b.short ? 'buyTotal' : 'sellTotal']: b.open.marketValue,
           profitLoss: b.open.unrealised,
           profitLossPct: b.open.unrealisedPct,
         });

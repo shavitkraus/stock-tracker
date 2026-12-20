@@ -45,6 +45,10 @@ export interface TxFormState {
   tslRefPrice: string;
   tslStepType: 'PERCENT' | 'AMOUNT';
   tslStepValue: string;
+  /** BUY: transferred in or held before the records began; no cash effect. */
+  isOpening: boolean;
+  /** SELL: a short sale, allowed beyond what is held (SPEC_ADDENDUM §N). */
+  isShort: boolean;
   /** BUY with Stop Loss (spec §9.4 item 8). Empty = no order. */
   slPrice: string;
   slExpiryDate: string;
@@ -93,6 +97,8 @@ export function newFormState(d: NewFormDefaults): TxFormState {
     tslRefPrice: '',
     tslStepType: 'PERCENT',
     tslStepValue: '',
+    isOpening: false,
+    isShort: false,
     slPrice: '',
     slExpiryDate: expiry,
     slIsManual: false,
@@ -131,6 +137,8 @@ export function formStateFromTx(
     orderExpiryDate: tx.orderExpiryDate ?? base.orderExpiryDate,
     orderStatus: tx.orderStatus ?? 'ACTIVE',
     orderIsManual: tx.orderIsManual,
+    isOpening: tx.isOpening,
+    isShort: Boolean(tx.isShort),
     tslRefPrice: numText(tx.tslRefPrice),
     tslStepType: tx.tslStepType ?? 'PERCENT',
     tslStepValue: numText(tx.tslStepValue),
@@ -295,7 +303,7 @@ export function heldOptions(
 ): Map<number, HeldOption> {
   const out = new Map<number, HeldOption>();
   if (accountId === null) return out;
-  const ids = new Set(holdings.filter((h) => h.accountId === accountId).map((h) => h.securityId));
+  const ids = new Set(holdings.filter((h) => h.accountId === accountId && h.quantity.gt(0)).map((h) => h.securityId));
   if (editing?.securityId != null && editing.accountId === accountId) ids.add(editing.securityId);
   for (const id of ids) {
     const h = holdings.find((x) => x.accountId === accountId && x.securityId === id);
@@ -402,6 +410,9 @@ export function buildDraft(s: TxFormState, ctx: BuildContext): BuildResult {
     draft.otherFee = num('otherFee', s.otherFee) ?? 0;
   }
 
+  if (s.type === 'BUY') draft.isOpening = s.isOpening;
+  if (s.type === 'SELL') draft.isShort = s.isShort;
+
   if (f.amount) {
     draft.currency = s.currency;
     const a = evalAmount(s.amount);
@@ -431,8 +442,8 @@ export function buildDraft(s: TxFormState, ctx: BuildContext): BuildResult {
     }
   }
 
-  // Quantity may not exceed what is held (SELL, and ACTIVE orders).
-  const checksHolding = s.type === 'SELL' || (f.order && s.orderStatus === 'ACTIVE');
+  // Quantity may not exceed what is held (SELL that is not short, and ACTIVE orders).
+  const checksHolding = (s.type === 'SELL' && !s.isShort) || (f.order && s.orderStatus === 'ACTIVE');
   if (checksHolding && ctx.available && typeof draft.quantity === 'number' && dec(draft.quantity).gt(ctx.available)) {
     errors.quantity = { code: 'exceeds_holding', params: { available: ctx.available.toNumber() } };
   }

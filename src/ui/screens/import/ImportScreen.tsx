@@ -1,21 +1,25 @@
 // Import screen (spec §12, SPEC_ADDENDUM §B, §C, §D.5): the existing system's securities file and
-// transactions file, and the list of past imports with Undo.
-import { useState } from 'react';
+// transactions file, the Interactive Brokers statement (§M), and the list of past imports with Undo.
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import { useAppData } from '../../app/env';
 import { Alert, cx, ScreenHeader } from '../../components/ui';
+import { BrokerImport } from './BrokerImport';
 import { ImportBatches } from './ImportBatches';
 import { SecuritiesImport } from './SecuritiesImport';
 import { NS } from './shared';
 import { TransactionsImport } from './TransactionsImport';
 
-const TABS = ['securities', 'transactions', 'history'] as const;
+const TABS = ['securities', 'transactions', 'broker', 'history'] as const;
 type Tab = (typeof TABS)[number];
 
 export function ImportScreen() {
   const { t } = useTranslation(NS);
   const data = useAppData();
-  const [tab, setTab] = useState<Tab>('securities');
+  // In the address, so going back from a transaction returns to the same tab.
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.find((id) => id === params.get('tab')) ?? 'securities';
+  const setTab = (id: Tab) => setParams({ tab: id }, { replace: true });
   if (!data) return null;
   return (
     <div className="flex flex-col gap-4">
@@ -46,6 +50,9 @@ export function ImportScreen() {
         </div>
         <div hidden={tab !== 'transactions'}>
           <TransactionsImport />
+        </div>
+        <div hidden={tab !== 'broker'}>
+          <BrokerImport />
         </div>
         {tab === 'history' && <ImportBatches />}
       </div>

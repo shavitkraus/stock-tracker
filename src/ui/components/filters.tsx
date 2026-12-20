@@ -73,6 +73,7 @@ export function SearchBox({ value, onChange, placeholder }: { value: string; onC
 /** Several values of a list: a button that opens a list of checkboxes. Nothing checked = all. */
 export function MultiSelect<V extends string>({
   label,
+  emptyLabel,
   options,
   value,
   onChange,
@@ -81,6 +82,8 @@ export function MultiSelect<V extends string>({
 }: {
   /** Name of the field, for screen readers (the visible caption is above the button). */
   label: string;
+  /** Shown when nothing is chosen; default "All". */
+  emptyLabel?: string;
   options: readonly { value: V; label: string }[];
   value: readonly V[];
   onChange: (v: V[]) => void;
@@ -89,7 +92,7 @@ export function MultiSelect<V extends string>({
 }) {
   const { t } = useTranslation();
   const chosen = options.filter((o) => value.includes(o.value));
-  const text = chosen.length === 0 ? t('filter.all') : chosen.length === 1 ? chosen[0]!.label : t('filter.chosen', { n: chosen.length });
+  const text = chosen.length === 0 ? (emptyLabel ?? t('filter.all')) : chosen.length === 1 ? chosen[0]!.label : t('filter.chosen', { n: chosen.length });
   return (
     <Popover.Root>
       <Popover.Trigger asChild>

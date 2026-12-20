@@ -41,7 +41,9 @@
   "rateMissing": "No USD/ILS rate yet, so converted totals and \"% of portfolio\" are hidden. You can enter a manual rate with the edit button.",
   "unpriced_one": "One holding has no current price and is left out of value and P/L.",
   "unpriced_other": "{{count}} holdings have no current price and are left out of value and P/L.",
+  "short": "Short",
   "action": {
+    "cover": "Close the short (buy)",
     "sell": "Sell",
     "buy": "Buy more",
     "stopLoss": "Add Stop Loss",

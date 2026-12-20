@@ -61,7 +61,7 @@ export interface AppData {
   tasks: Task[];
   /** Newest first. */
   watchlist: WatchItem[];
-  /** Current holdings (quantity > 0) of every account. */
+  /** Current holdings of every account; a short position has a negative quantity. */
   holdings: Holding[];
   /** Cash per account. */
   cash: Map<number, CurrencyPair>;

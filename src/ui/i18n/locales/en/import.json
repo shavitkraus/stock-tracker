@@ -3,6 +3,7 @@
   "tab": {
     "securities": "Securities file",
     "transactions": "Transactions file",
+    "broker": "Broker file",
     "history": "Past imports"
   },
   "order": "Import the securities file first, then the transactions file: transactions are matched to securities by ticker.",
@@ -12,7 +13,8 @@
     "chosen": "File: {{name}}",
     "readFailed": "The file could not be read: {{message}}",
     "missingColumns": "Columns missing from the file: {{columns}}",
-    "change": "Choose another file"
+    "change": "Choose another file",
+    "chooseAny": "Choose a file"
   },
   "master": {
     "loading": "Reading the securities master list…",
@@ -53,10 +55,26 @@
     "unsupportedType": "This action type cannot be imported from this file (details are missing)",
     "unknownSecurity": "Security not found — import the securities file first",
     "ownerSkipped": "Skipped by you",
+    "ignored": "Marked as ignored on the comparison screen",
     "unticked": "Not ticked",
     "accountNotCreated": "The account will not be created",
     "securitySkipped": "You chose to skip this security's rows",
-    "orderExceedsHolding": "The order quantity is more than the quantity held at that time"
+    "orderExceedsHolding": "The order quantity is more than the quantity held at that time",
+    "noHolding": "Sale without the holding behind it ({{available}} held)",
+    "unknownSecurityBroker": "The security is not in the system",
+    "ambiguousSecurity": "The ticker exists on more than one exchange",
+    "brokerOption": "Option trade",
+    "brokerCurrency": "Unsupported currency",
+    "brokerType": "Unknown transaction type",
+    "reversal": "Reversal or refund of an earlier transaction",
+    "commissionRebate": "Commission rebate",
+    "amountMismatch": "The amount in the file is not quantity × price",
+    "depositCurrency": "Cannot tell whether the deposit was in shekels or dollars",
+    "fxTranslation": "Broker's FX valuation adjustment — not a cash movement",
+    "unknownNumber": "The security number is not in the system",
+    "taxEntry": "Meitav internal tax entry, without money",
+    "notRequested": "Interest entry without an amount",
+    "securityTransfer": "Security transfer without an amount"
   },
   "need": {
     "classification": "Choose what this row is",
@@ -74,7 +92,9 @@
     "nameMissing": "No name — the ticker is used",
     "badTime": "Invalid time — ignored",
     "noAmount": "No amount — commission 0",
-    "probableDuplicate": "Probable duplicate"
+    "probableDuplicate": "Probable duplicate",
+    "shortSale": "Short sale",
+    "depositInIls": "Shekel deposit: the file shows it in dollars; the amount comes from the conversions after it"
   },
   "correction": {
     "ticker": "Ticker {{from}} → {{to}}",
@@ -126,6 +146,7 @@
       "price": "Price",
       "industry": "Industry",
       "referenceNo": "Reference no.",
+      "quoteSymbol": "Price symbol",
       "name": "Name",
       "securityType": "Type"
     },
@@ -145,7 +166,7 @@
     "createAccount": "Create the account \"{{name}}\"",
     "ambiguous": "Tickers on more than one exchange",
     "incomplete": "Incomplete history",
-    "incompleteHint": "These securities are sold before any purchase in the file. Enter the position held before the file starts (stored as an opening position with no cash effect), or skip the security's rows.",
+    "incompleteHint": "These securities are sold before any purchase in the file, so the sale is marked short, to be handled by hand. If the security was bought in the past, clear the mark and enter the purchase (one dated 01/01/2000, 10% below the sale price and with no cash effect is suggested), or skip the security's rows.",
     "shortfall": "Missing quantity: {{qty}}",
     "openingDate": "Date",
     "openingQuantity": "Quantity",
@@ -177,7 +198,8 @@
     "orderReduced": "Will stay active, reduced to {{qty}} (part of the position is sold later)",
     "openingPriceAgorot": "Average price (agorot)",
     "openingPriceAgorotHint": "This security is quoted in agorot: enter the price in agorot (1 ILS = 100 agorot).",
-    "summaryOrders": "Orders changed by the no-orphan-orders rule: {{cancelled}} cancelled, {{reduced}} reduced ({{existing}} of them existed before the import; undo restores them)."
+    "summaryOrders": "Orders changed by the no-orphan-orders rule: {{cancelled}} cancelled, {{reduced}} reduced ({{existing}} of them existed before the import; undo restores them).",
+    "markShort": "Mark as short"
   },
   "recon": {
     "title": "Reconciliation",
@@ -211,12 +233,142 @@
     "counts": "Imported / total",
     "state": "State",
     "undone": "Undone {{when}}",
+    "show": "Show the loaded transactions",
     "active": "Active",
     "kindName": {
       "securities": "Securities",
-      "transactions": "Transactions"
+      "transactions": "Transactions",
+      "broker": "Broker file"
     },
     "confirmUndo": "Undo this import? Its {{count}} transactions are deleted and orders it cancelled or reduced are restored; securities it created are deleted when nothing else uses them. Changes made to existing securities stay.",
     "undoDone": "Undone: {{transactions}} transactions and {{securities}} securities deleted, {{orders}} orders restored."
+  },
+  "compare": {
+    "mode": "What to do with the file",
+    "importMode": "Import transactions",
+    "compareMode": "Compare with the system",
+    "hint": "The comparison changes nothing. It checks the transactions of the file's period:",
+    "result": "Result",
+    "details": "Details",
+    "inFile": "File",
+    "inSystem": "System",
+    "ignored": "Ignored",
+    "status": {
+      "match": "Match",
+      "different": "Different",
+      "onlyFile": "Only in the file",
+      "onlySystem": "Only in the system"
+    },
+    "view": {
+      "attention": "Only what does not match",
+      "all": "Everything",
+      "ignored": "Ignored transactions"
+    },
+    "col": {
+      "date": "Date",
+      "quantity": "Quantity",
+      "price": "Price",
+      "commission": "Commission",
+      "amount": "Amount"
+    },
+    "differs": "Different: {{fields}}",
+    "executions": "{{count}} executions in the file against one transaction",
+    "allMatch": "Everything matches.",
+    "attention_one": "One transaction does not match.",
+    "attention_other": "{{count}} transactions do not match.",
+    "ignoreTypes": "Ignore transaction types",
+    "ignoreNone": "None ignored",
+    "ignore": "Ignore this transaction",
+    "unignore": "Check it again",
+    "open": "Open the transaction in the system"
+  },
+  "broker": {
+    "hint": "A transactions file from Interactive Brokers (Transaction History CSV), Meitav (Excel) or Mizrahi Tefahot (securities movements); the kind is recognised automatically. Load its transactions, or compare the file with what is already in the system. Transactions already there are not loaded again, and those that cannot be loaded are saved to an error file.",
+    "account": "Load into account",
+    "chooseAccount": "Choose account…",
+    "fileAccount": "Account in the file:",
+    "errors": "To handle by hand",
+    "duplicates": "Already there",
+    "noAction": "No action needed",
+    "cashOk": "The amounts match the file: ending cash {{expected}}, from the transactions {{computed}}.",
+    "cashDiff": "The amounts do not match: ending cash in the file {{expected}}, from the transactions {{computed}}. Check before importing.",
+    "cashChange": "Cash change from the transactions to load:",
+    "unloaded": "In transactions to handle by hand:",
+    "shortfallTitle": "Securities without a purchase",
+    "shortfallHint": "No purchase covers the quantity of these securities. Such a sale is marked short by itself, to be handled by hand. If the security was bought in the past, choose an assumed purchase dated 01/01/2000, 10% below the sale price and with no cash effect. A security that was not sold, and the file only shows as held, gets an assumed purchase.",
+    "shortfall": "{{qty}} sold beyond the holding, from {{date}}",
+    "errorFile": "Download error file",
+    "confirm": "Load {{count}} transactions into \"{{account}}\"? {{errors}} transactions are left to handle by hand.",
+    "summary": "Loaded {{imported}} transactions into \"{{account}}\". {{duplicates}} transactions were already there.",
+    "summaryErrors": "{{count}} transactions were not loaded and are in the error file. After handling them you can import the same file again: only what is missing is loaded.",
+    "summaryOrders": "Existing orders changed by the sales: {{cancelled}} cancelled, {{reduced}} reduced. Undoing the import restores them.",
+    "problem": {
+      "notBrokerFile": "This is neither an Interactive Brokers Transaction History file, a Meitav transactions report nor a Mizrahi Tefahot securities report.",
+      "missingColumns": "Missing columns in the file: {{columns}}",
+      "unsupportedBase": "Only accounts with a USD base currency are supported (file: {{currency}}).",
+      "severalAccounts": "The file has more than one account. Export one file per account."
+    },
+    "col": {
+      "date": "Date",
+      "account": "Account",
+      "description": "Description",
+      "type": "Transaction type",
+      "symbol": "Symbol",
+      "quantity": "Quantity",
+      "price": "Price",
+      "currency": "Price currency",
+      "gross": "Gross amount",
+      "commission": "Commission",
+      "net": "Net amount",
+      "reason": "Reason",
+      "todo": "What to do"
+    },
+    "sheetErrors": "To handle by hand",
+    "sheetOther": "No action needed",
+    "todo": {
+      "noHolding": "Import the file again and choose a short sale or an assumed purchase under \"Securities without a purchase\"",
+      "unknownSecurityBroker": "Add the security in Securities, then import again",
+      "brokerOption": "Enter it on the Options screen",
+      "depositCurrency": "Enter the deposit by hand in the currency deposited",
+      "default": "Enter the transaction by hand",
+      "none": "No action needed",
+      "unknownNumber": "Import the file again and choose the security under \"Match securities by number\"",
+      "securityTransfer": "Enter a purchase marked \"Transferred in or held before\", or a sale, by hand"
+    },
+    "handling": "What happened with {{ticker}}",
+    "handle": {
+      "manual": "By hand (error file)",
+      "transfer": "Assumed purchase on 01/01/2000",
+      "short": "Short sale",
+      "manualHeld": "Do not add a purchase"
+    },
+    "transferPrice": "Purchase price",
+    "salePrice": "Average sale price:",
+    "agorot": "agorot",
+    "transferNote": "Assumed purchase: no purchase recorded. Price 10% below the sale price",
+    "transferNoteManual": "Assumed purchase: no purchase recorded. Price entered by hand",
+    "summaryOpenings_one": "One opening balance was recorded too. Undoing the import removes it.",
+    "summaryOpenings_other": "{{count}} opening balances were recorded too. Undoing the import removes them.",
+    "format": {
+      "ibkr": "Interactive Brokers",
+      "meitav": "Meitav",
+      "mizrahi": "Mizrahi Tefahot"
+    },
+    "linkTitle": "Match securities by number",
+    "linkHint": "The file names Israeli securities by number. Choose the security in the system for each number, or add a new one. The number is saved with the security on import, and the next file is matched automatically.",
+    "linkChoose": "Choose security…",
+    "linkNew": "Add as a new security",
+    "linkPrice": "Last price in the file:",
+    "linkCurrent": "Price in the system today:",
+    "excludedCash": "Amounts not loaded:",
+    "openingCash": "Cash before the file ({{date}}):",
+    "openingCashLoad": "Record as an opening deposit",
+    "openingCashRecorded": "already recorded",
+    "openingCashNote": "Cash balance before the file's period",
+    "linkHintMizrahi": "Mizrahi names every security by number. American ones are suggested by name: check each against the prices and correct it if needed. The number is saved with the security on import, and the next file is matched automatically.",
+    "tradesOnly": "Mizrahi's file holds purchases and sales only, without deposits, currency conversions, dividends and taxes. The cash balance will not be right until those are entered too.",
+    "heldBefore": "The file's balance shows {{qty}} held before the file began, not recorded in the system. First transaction in the file: {{date}}",
+    "firstPrice": "Price in the file:",
+    "heldNote": "Assumed purchase: the file's balance shows it was held before. Price 10% below the price in the file"
   }
 }
