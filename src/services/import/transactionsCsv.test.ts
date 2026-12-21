@@ -63,6 +63,13 @@ describe('planTransactions', () => {
     expect(p.newAccounts).toEqual([{ name: 'Main', create: true }]);
   });
 
+  it('reads the log\'s own export, whose amount column is "סכום כולל"', async () => {
+    const exported = FILE.replace(HEADER, HEADER.replace(',סכום,', ',סכום כולל,'));
+    const parsed = await parseTransactionsFile(exported, 'log.csv');
+    expect(parsed.missingColumns).toEqual([]);
+    expect(planTransactions(parsed, { ...(await loadAppData(env)), today: '2026-11-15' }).rows.map((r) => r.tx?.amount ?? r.tx?.commission)).toEqual((await plan()).rows.map((r) => r.tx?.amount ?? r.tx?.commission));
+  });
+
   it('excludes option pseudo-securities and reports unknown securities', async () => {
     const p = await plan();
     expect(row(p, 6)).toMatchObject({ status: 'excluded', reason: 'option' });

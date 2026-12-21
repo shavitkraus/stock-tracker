@@ -23,7 +23,8 @@ export const TX_HEADERS = {
   ticker: ['טיקר', 'Ticker'],
   quantity: ['כמות', 'Quantity'],
   price: ['מחיר', 'Price'],
-  amount: ['סכום', 'Amount'],
+  // "סכום כולל": the transactions log's own Excel/CSV export (same meaning: commission included).
+  amount: ['סכום', 'סכום כולל', 'Amount', 'Total amount'],
   currency: ['מטבע', 'Currency'],
 } as const;
 type Col = keyof typeof TX_HEADERS;
