@@ -16,6 +16,7 @@ import {
   Database,
   Eye,
   FileBarChart,
+  FileUp,
   LayoutDashboard,
   Landmark,
   Layers,
@@ -62,6 +63,7 @@ export const NAV: NavItem[] = [
   { to: '/tasks', key: 'tasks', icon: ListChecks },
   { to: '/reports', key: 'reports', icon: FileBarChart },
   { to: '/securities', key: 'securities', icon: Tags },
+  { to: '/import', key: 'import', icon: FileUp },
   { to: '/accounts', key: 'accounts', icon: Landmark },
   { to: '/data', key: 'data', icon: Database },
   { to: '/settings', key: 'settings', icon: Settings },
@@ -71,7 +73,7 @@ export const NAV: NavItem[] = [
 const NAV_GROUPS: { key: string; items: string[] }[] = [
   { key: 'overview', items: ['dashboard', 'portfolio'] },
   { key: 'trading', items: ['transactions', 'stopLoss', 'options', 'watchlist', 'tasks'] },
-  { key: 'records', items: ['reports', 'securities', 'accounts'] },
+  { key: 'records', items: ['reports', 'securities', 'import', 'accounts'] },
   { key: 'system', items: ['data', 'settings'] },
 ];
 
