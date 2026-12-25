@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T10:29:08.289Z",
+  "generatedAt": "2026-12-25T17:44:25.943Z",
   "fx": {
     "pair": "USD/ILS",
     "rate": 3.309,
@@ -86,7 +86,7 @@
       "price": 157.05,
       "currency": "USD",
       "asOf": "2026-12-24T18:00:01.000Z",
-      "name": "Anthropic, PBC Class A Common Stock",
+      "name": "Anthropic, PBC",
       "exchange": "NMS",
       "instrumentType": "EQUITY"
     },
@@ -200,9 +200,9 @@
     },
     "BSEN.TA": {
       "status": "OK",
-      "price": 86030,
+      "price": 85800,
       "currency": "ILA",
-      "asOf": "2026-12-25T10:09:26.000Z",
+      "asOf": "2026-12-25T11:44:30.000Z",
       "name": "Bet Shemesh Engines Holdings (1997) Ltd",
       "exchange": "TLV",
       "instrumentType": "EQUITY"
@@ -236,9 +236,9 @@
     },
     "CAMT.TA": {
       "status": "OK",
-      "price": 26900,
+      "price": 26750,
       "currency": "ILA",
-      "asOf": "2026-12-25T10:12:24.000Z",
+      "asOf": "2026-12-25T11:44:29.000Z",
       "name": "Camtek Ltd.",
       "exchange": "TLV",
       "instrumentType": "EQUITY"
@@ -335,9 +335,9 @@
     },
     "CYBR.TA": {
       "status": "OK",
-      "price": 169200,
+      "price": 167550,
       "currency": "ILA",
-      "asOf": "2026-12-25T10:14:14.000Z",
+      "asOf": "2026-12-25T11:49:24.000Z",
       "name": "Palo Alto Networks, Inc.",
       "exchange": "TLV",
       "instrumentType": "EQUITY"
@@ -371,18 +371,18 @@
     },
     "DORL.TA": {
       "status": "OK",
-      "price": 7044,
+      "price": 7100,
       "currency": "ILA",
-      "asOf": "2026-12-25T10:13:58.000Z",
+      "asOf": "2026-12-25T11:48:45.000Z",
       "name": "Doral Group Renewable Energy Resources Ltd",
       "exchange": "TLV",
       "instrumentType": "EQUITY"
     },
     "ENLT.TA": {
       "status": "OK",
-      "price": 26250,
+      "price": 26200,
       "currency": "ILA",
-      "asOf": "2026-12-25T10:10:19.000Z",
+      "asOf": "2026-12-25T11:48:53.000Z",
       "name": "Enlight Renewable Energy Ltd",
       "exchange": "TLV",
       "instrumentType": "EQUITY"
@@ -407,9 +407,9 @@
     },
     "ESLT.TA": {
       "status": "OK",
-      "price": 274700,
+      "price": 271300,
       "currency": "ILA",
-      "asOf": "2026-12-25T10:13:36.000Z",
+      "asOf": "2026-12-25T11:49:18.000Z",
       "name": "Elbit Systems Ltd.",
       "exchange": "TLV",
       "instrumentType": "EQUITY"
@@ -452,9 +452,9 @@
     },
     "GILT.TA": {
       "status": "OK",
-      "price": 1690,
+      "price": 1693,
       "currency": "ILA",
-      "asOf": "2026-12-25T10:08:26.000Z",
+      "asOf": "2026-12-25T11:44:30.000Z",
       "name": "Gilat Satellite Networks Ltd.",
       "exchange": "TLV",
       "instrumentType": "EQUITY"
@@ -542,25 +542,25 @@
     },
     "HRL-F238.TA": {
       "status": "OK",
-      "price": 3436,
+      "price": 3439,
       "currency": "ILA",
-      "asOf": "2026-12-25T10:13:40.000Z",
+      "asOf": "2026-12-25T10:53:27.000Z",
       "name": "Harel Mutual Funds Ltd. - ETF Stock Market Fund",
       "exchange": "TLV",
       "instrumentType": "ETF"
     },
     "HRL-F7.TA": {
       "status": "OK",
-      "price": 4175,
+      "price": 4164,
       "currency": "ILA",
-      "asOf": "2026-12-25T09:51:18.000Z",
+      "asOf": "2026-12-25T11:33:20.000Z",
       "name": "Harel Index Funds Ltd. - Harel Sal (4A) TA 35",
       "exchange": "TLV",
       "instrumentType": "ETF"
     },
     "HRL-F96.TA": {
       "status": "OK",
-      "price": 8289,
+      "price": 8228,
       "currency": "ILA",
       "asOf": "2026-12-25T08:46:39.000Z",
       "name": "Harel Index Funds Ltd. - Harel Sal (4D) S&P Energy",
@@ -573,9 +573,9 @@
     },
     "IBI-F181.TA": {
       "status": "OK",
-      "price": 7388,
+      "price": 7386,
       "currency": "ILA",
-      "asOf": "2026-12-25T08:09:37.000Z",
+      "asOf": "2026-12-25T10:42:36.000Z",
       "name": "Psagot Mutual Funds Ltd. - ETF Stock Market",
       "exchange": "TLV",
       "instrumentType": "ETF"
@@ -584,25 +584,25 @@
       "status": "OK",
       "price": 16050,
       "currency": "ILA",
-      "asOf": "2026-12-25T09:53:38.000Z",
+      "asOf": "2026-12-25T11:33:45.000Z",
       "name": "I B I Mutual Funds LTD. - ETF Stock market",
       "exchange": "TLV",
       "instrumentType": "ETF"
     },
     "IBI-F186.TA": {
       "status": "OK",
-      "price": 6912,
+      "price": 6893,
       "currency": "ILA",
-      "asOf": "2026-12-25T09:47:28.000Z",
+      "asOf": "2026-12-25T11:31:11.000Z",
       "name": "I B I Mutual Funds LTD. - ETF Stock market",
       "exchange": "TLV",
       "instrumentType": "ETF"
     },
     "IBI-F35.TA": {
       "status": "OK",
-      "price": 7375,
+      "price": 7371,
       "currency": "ILA",
-      "asOf": "2026-12-25T10:12:43.000Z",
+      "asOf": "2026-12-25T11:26:46.000Z",
       "name": "Psagot Mutual Funds Ltd. - I.B.I. SAL (4A) Index Israel Banks IL",
       "exchange": "TLV",
       "instrumentType": "ETF"
@@ -645,9 +645,9 @@
     },
     "ICL.TA": {
       "status": "OK",
-      "price": 1484,
+      "price": 1481,
       "currency": "ILA",
-      "asOf": "2026-12-25T10:12:40.000Z",
+      "asOf": "2026-12-25T11:44:29.000Z",
       "name": "ICL Group Ltd",
       "exchange": "TLV",
       "instrumentType": "EQUITY"
@@ -656,7 +656,7 @@
       "status": "OK",
       "price": 28330,
       "currency": "ILA",
-      "asOf": "2026-12-25T10:11:44.000Z",
+      "asOf": "2026-12-25T11:46:48.000Z",
       "name": "I.D.I. Insurance Company Ltd.",
       "exchange": "TLV",
       "instrumentType": "EQUITY"
@@ -708,7 +708,7 @@
     },
     "IS-FF502.TA": {
       "status": "OK",
-      "price": 4826,
+      "price": 4829,
       "currency": "ILA",
       "asOf": "2026-12-24T14:37:41.000Z",
       "name": "ISHARES V PLC",
@@ -789,18 +789,18 @@
     },
     "KSM-F195.TA": {
       "status": "OK",
-      "price": 48260,
+      "price": 48270,
       "currency": "ILA",
-      "asOf": "2026-12-25T09:37:17.000Z",
+      "asOf": "2026-12-25T11:31:10.000Z",
       "name": "KSM Mutual Funds LTD - KSM ETF (60) Short TA-RealEstate IL (1676)",
       "exchange": "TLV",
       "instrumentType": "ETF"
     },
     "KSM-F77.TA": {
       "status": "OK",
-      "price": 72450,
+      "price": 72400,
       "currency": "ILA",
-      "asOf": "2026-12-25T10:09:42.000Z",
+      "asOf": "2026-12-25T11:32:01.000Z",
       "name": "KSM Mutual Funds Ltd. - KSM ETF (4A) Banks",
       "exchange": "TLV",
       "instrumentType": "ETF"
@@ -852,9 +852,9 @@
     },
     "LUMI.TA": {
       "status": "OK",
-      "price": 7552,
+      "price": 7600,
       "currency": "ILA",
-      "asOf": "2026-12-25T10:14:41.000Z",
+      "asOf": "2026-12-25T11:46:07.000Z",
       "name": "Bank Leumi le-Israel B.M.",
       "exchange": "TLV",
       "instrumentType": "EQUITY"
@@ -888,9 +888,9 @@
     },
     "MAXO.TA": {
       "status": "OK",
-      "price": 3660,
+      "price": 3665,
       "currency": "ILA",
-      "asOf": "2026-12-25T10:04:12.000Z",
+      "asOf": "2026-12-25T11:44:30.000Z",
       "name": "Max Stock Ltd.",
       "exchange": "TLV",
       "instrumentType": "EQUITY"
@@ -906,9 +906,9 @@
     },
     "MGOR.TA": {
       "status": "OK",
-      "price": 51660,
+      "price": 52600,
       "currency": "ILA",
-      "asOf": "2026-12-25T10:09:33.000Z",
+      "asOf": "2026-12-25T11:46:36.000Z",
       "name": "Mega Or Holdings Ltd",
       "exchange": "TLV",
       "instrumentType": "EQUITY"
@@ -924,9 +924,9 @@
     },
     "MORE-S2.TA": {
       "status": "OK",
-      "price": 11400,
+      "price": 11430,
       "currency": "ILA",
-      "asOf": "2026-12-25T10:12:09.000Z",
+      "asOf": "2026-12-25T11:27:45.000Z",
       "name": "More Mutual Fund Management (2013) Limited - More Sal S&P 500 Fund",
       "exchange": "TLV",
       "instrumentType": "ETF"
@@ -969,36 +969,36 @@
     },
     "MSKE.TA": {
       "status": "OK",
-      "price": 1217,
+      "price": 1181,
       "currency": "ILA",
-      "asOf": "2026-12-25T10:14:37.000Z",
+      "asOf": "2026-12-25T11:46:34.000Z",
       "name": "Meshek Energy - Renewable Energies Ltd.",
       "exchange": "TLV",
       "instrumentType": "EQUITY"
     },
     "MTF-F28.TA": {
       "status": "OK",
-      "price": 6037,
+      "price": 6093,
       "currency": "ILA",
-      "asOf": "2026-12-24T14:39:41.000Z",
+      "asOf": "2026-12-25T10:28:07.000Z",
       "name": "Migdal Mutual Funds Ltd. - MTF SAL (4D) S&P Health Care",
       "exchange": "TLV",
       "instrumentType": "ETF"
     },
     "MTF-F52.TA": {
       "status": "OK",
-      "price": 9284,
+      "price": 9271,
       "currency": "ILA",
-      "asOf": "2026-12-25T09:40:41.000Z",
+      "asOf": "2026-12-25T11:44:30.000Z",
       "name": "Migdal Mutual Funds - MTF SAL S&P 500 Currency Hedged",
       "exchange": "TLV",
       "instrumentType": "ETF"
     },
     "MTF-F71.TA": {
       "status": "OK",
-      "price": 2032,
+      "price": 2021,
       "currency": "ILA",
-      "asOf": "2026-12-25T09:54:04.000Z",
+      "asOf": "2026-12-25T11:29:28.000Z",
       "name": "Migdal Mutual Funds Ltd. - MTF Sal (4A) Index Israeli Renewable Energy Equityl IL",
       "exchange": "TLV",
       "instrumentType": "ETF"
@@ -1050,9 +1050,9 @@
     },
     "NICE.TA": {
       "status": "OK",
-      "price": 29070,
+      "price": 29100,
       "currency": "ILA",
-      "asOf": "2026-12-25T10:13:58.000Z",
+      "asOf": "2026-12-25T11:47:39.000Z",
       "name": "NICE Ltd.",
       "exchange": "TLV",
       "instrumentType": "EQUITY"
@@ -1221,9 +1221,9 @@
     },
     "RPOL.TA": {
       "status": "OK",
-      "price": 4068,
+      "price": 4050,
       "currency": "ILA",
-      "asOf": "2026-12-25T10:13:59.000Z",
+      "asOf": "2026-12-25T11:46:50.000Z",
       "name": "RP Optical Lab Ltd",
       "exchange": "TLV",
       "instrumentType": "EQUITY"
@@ -1356,36 +1356,36 @@
     },
     "TASE.TA": {
       "status": "OK",
-      "price": 13520,
+      "price": 13540,
       "currency": "ILA",
-      "asOf": "2026-12-25T10:15:12.000Z",
+      "asOf": "2026-12-25T11:44:29.000Z",
       "name": "The Tel-Aviv Stock Exchange Ltd.",
       "exchange": "TLV",
       "instrumentType": "EQUITY"
     },
     "TCH-F2.TA": {
       "status": "OK",
-      "price": 4065,
+      "price": 4061,
       "currency": "ILA",
-      "asOf": "2026-12-25T10:14:43.000Z",
+      "asOf": "2026-12-25T11:28:18.000Z",
       "name": "Tachlit Indices Mutual Funds Ltd. - Tachlit SAL (40) TA 125",
       "exchange": "TLV",
       "instrumentType": "ETF"
     },
     "TCH-F3.TA": {
       "status": "OK",
-      "price": 7385,
+      "price": 7379,
       "currency": "ILA",
-      "asOf": "2026-12-25T10:15:06.000Z",
+      "asOf": "2026-12-25T11:33:07.000Z",
       "name": "Tachlit Indices Mutual Fund Management Ltd. - Tachlit SAL (40) TA BANK 5",
       "exchange": "TLV",
       "instrumentType": "ETF"
     },
     "TCH-F4.TA": {
       "status": "OK",
-      "price": 21620,
+      "price": 21540,
       "currency": "ILA",
-      "asOf": "2026-12-25T09:41:46.000Z",
+      "asOf": "2026-12-25T11:31:54.000Z",
       "name": "Tachlit Indices Mutual Fund Management Ltd. - Tachlit SAL (4A) NASDAQ 100 Currency-Hedged",
       "exchange": "TLV",
       "instrumentType": "ETF"
@@ -1401,9 +1401,9 @@
     },
     "TEVA.TA": {
       "status": "OK",
-      "price": 13340,
+      "price": 13300,
       "currency": "ILA",
-      "asOf": "2026-12-25T10:15:14.000Z",
+      "asOf": "2026-12-25T11:49:05.000Z",
       "name": "Teva Pharmaceutical Industries Limited",
       "exchange": "TLV",
       "instrumentType": "EQUITY"
@@ -1419,9 +1419,9 @@
     },
     "TSEM.TA": {
       "status": "OK",
-      "price": 44100,
+      "price": 43500,
       "currency": "ILA",
-      "asOf": "2026-12-25T10:15:13.000Z",
+      "asOf": "2026-12-25T11:47:36.000Z",
       "name": "Tower Semiconductor Ltd.",
       "exchange": "TLV",
       "instrumentType": "EQUITY"
