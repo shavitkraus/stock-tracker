@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T16:23:09.625Z",
+  "generatedAt": "2026-12-26T20:52:44.491Z",
   "fx": {
     "pair": "USD/ILS",
     "rate": 3.309,
@@ -86,7 +86,7 @@
       "price": 157.05,
       "currency": "USD",
       "asOf": "2026-12-24T18:00:01.000Z",
-      "name": "Anthropic, PBC",
+      "name": "Anthropic, PBC Class A Common Stock",
       "exchange": "NMS",
       "instrumentType": "EQUITY"
     },
@@ -1223,7 +1223,7 @@
       "status": "OK",
       "price": 4050,
       "currency": "ILA",
-      "asOf": "2026-12-25T11:46:50.000Z",
+      "asOf": "2026-12-25T11:46:49.000Z",
       "name": "RP Optical Lab Ltd",
       "exchange": "TLV",
       "instrumentType": "EQUITY"
