@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T14:34:32.252Z",
+  "generatedAt": "2026-12-27T19:45:03.731Z",
   "fx": {
     "pair": "USD/ILS",
     "rate": 3.309,
@@ -452,7 +452,7 @@
     },
     "GILT.TA": {
       "status": "OK",
-      "price": 1693,
+      "price": 1695,
       "currency": "ILA",
       "asOf": "2026-12-25T11:44:30.000Z",
       "name": "Gilat Satellite Networks Ltd.",
@@ -542,7 +542,7 @@
     },
     "HRL-F238.TA": {
       "status": "OK",
-      "price": 3439,
+      "price": 3445,
       "currency": "ILA",
       "asOf": "2026-12-25T10:53:27.000Z",
       "name": "Harel Mutual Funds Ltd. - ETF Stock Market Fund",
@@ -551,7 +551,7 @@
     },
     "HRL-F7.TA": {
       "status": "OK",
-      "price": 4164,
+      "price": 4165,
       "currency": "ILA",
       "asOf": "2026-12-25T11:33:20.000Z",
       "name": "Harel Index Funds Ltd. - Harel Sal (4A) TA 35",
@@ -560,7 +560,7 @@
     },
     "HRL-F96.TA": {
       "status": "OK",
-      "price": 8228,
+      "price": 8289,
       "currency": "ILA",
       "asOf": "2026-12-25T08:46:39.000Z",
       "name": "Harel Index Funds Ltd. - Harel Sal (4D) S&P Energy",
@@ -582,7 +582,7 @@
     },
     "IBI-F183.TA": {
       "status": "OK",
-      "price": 16050,
+      "price": 16040,
       "currency": "ILA",
       "asOf": "2026-12-25T11:33:45.000Z",
       "name": "I B I Mutual Funds LTD. - ETF Stock market",
@@ -600,7 +600,7 @@
     },
     "IBI-F35.TA": {
       "status": "OK",
-      "price": 7371,
+      "price": 7369,
       "currency": "ILA",
       "asOf": "2026-12-25T11:26:46.000Z",
       "name": "Psagot Mutual Funds Ltd. - I.B.I. SAL (4A) Index Israel Banks IL",
@@ -708,7 +708,7 @@
     },
     "IS-FF502.TA": {
       "status": "OK",
-      "price": 4829,
+      "price": 4826,
       "currency": "ILA",
       "asOf": "2026-12-24T14:37:41.000Z",
       "name": "ISHARES V PLC",
@@ -789,7 +789,7 @@
     },
     "KSM-F195.TA": {
       "status": "OK",
-      "price": 48270,
+      "price": 48910,
       "currency": "ILA",
       "asOf": "2026-12-25T11:31:10.000Z",
       "name": "KSM Mutual Funds LTD - KSM ETF (60) Short TA-RealEstate IL (1676)",
@@ -798,7 +798,7 @@
     },
     "KSM-F77.TA": {
       "status": "OK",
-      "price": 72400,
+      "price": 72550,
       "currency": "ILA",
       "asOf": "2026-12-25T11:32:01.000Z",
       "name": "KSM Mutual Funds Ltd. - KSM ETF (4A) Banks",
@@ -987,7 +987,7 @@
     },
     "MTF-F52.TA": {
       "status": "OK",
-      "price": 9271,
+      "price": 9268,
       "currency": "ILA",
       "asOf": "2026-12-25T11:44:30.000Z",
       "name": "Migdal Mutual Funds - MTF SAL S&P 500 Currency Hedged",
@@ -996,7 +996,7 @@
     },
     "MTF-F71.TA": {
       "status": "OK",
-      "price": 2021,
+      "price": 2030,
       "currency": "ILA",
       "asOf": "2026-12-25T11:29:28.000Z",
       "name": "Migdal Mutual Funds Ltd. - MTF Sal (4A) Index Israeli Renewable Energy Equityl IL",
@@ -1365,7 +1365,7 @@
     },
     "TCH-F2.TA": {
       "status": "OK",
-      "price": 4061,
+      "price": 4059,
       "currency": "ILA",
       "asOf": "2026-12-25T11:28:18.000Z",
       "name": "Tachlit Indices Mutual Funds Ltd. - Tachlit SAL (40) TA 125",
@@ -1374,7 +1374,7 @@
     },
     "TCH-F3.TA": {
       "status": "OK",
-      "price": 7379,
+      "price": 7383,
       "currency": "ILA",
       "asOf": "2026-12-25T11:33:07.000Z",
       "name": "Tachlit Indices Mutual Fund Management Ltd. - Tachlit SAL (40) TA BANK 5",
@@ -1383,7 +1383,7 @@
     },
     "TCH-F4.TA": {
       "status": "OK",
-      "price": 21540,
+      "price": 21560,
       "currency": "ILA",
       "asOf": "2026-12-25T11:31:54.000Z",
       "name": "Tachlit Indices Mutual Fund Management Ltd. - Tachlit SAL (4A) NASDAQ 100 Currency-Hedged",
