@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T23:51:11.646Z",
+  "generatedAt": "2026-12-28T06:27:46.924Z",
   "fx": {
     "pair": "USD/ILS",
     "rate": 3.309,
@@ -86,7 +86,7 @@
       "price": 157.05,
       "currency": "USD",
       "asOf": "2026-12-24T18:00:01.000Z",
-      "name": "Anthropic, PBC",
+      "name": "Anthropic, PBC Class A Common Stock",
       "exchange": "NMS",
       "instrumentType": "EQUITY"
     },
