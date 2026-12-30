@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-30T10:02:20.445Z",
+  "generatedAt": "2026-12-30T10:08:08.223Z",
   "fx": {
     "pair": "USD/ILS",
     "rate": 3.321,
@@ -9,6 +9,10 @@
     "status": "OK"
   },
   "quotes": {
+    "5137948": {
+      "status": "NOT_FOUND",
+      "error": "No data found, symbol may be delisted"
+    },
     "AAPL": {
       "status": "OK",
       "price": 343.4,
@@ -546,15 +550,6 @@
       "currency": "ILA",
       "asOf": "2026-12-30T09:45:08.000Z",
       "name": "Harel Mutual Funds Ltd. - ETF Stock Market Fund",
-      "exchange": "TLV",
-      "instrumentType": "ETF"
-    },
-    "HRL-F7.TA": {
-      "status": "OK",
-      "price": 4156,
-      "currency": "ILA",
-      "asOf": "2026-12-30T09:41:19.000Z",
-      "name": "Harel Index Funds Ltd. - Harel Sal (4A) TA 35",
       "exchange": "TLV",
       "instrumentType": "ETF"
     },
@@ -1597,5 +1592,8 @@
       "exchange": "NMS",
       "instrumentType": "EQUITY"
     }
-  }
+  },
+  "partial": [
+    "5137948"
+  ]
 }
