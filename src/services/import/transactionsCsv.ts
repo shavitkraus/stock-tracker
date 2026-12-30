@@ -389,7 +389,11 @@ export function planTransactions(parsed: ParsedTxFile, ctx: TxPlanContext, choic
 
     const ticker = f.ticker.trim();
     const tickerKey = ticker.toUpperCase();
-    const candidates = ticker ? byTicker.get(tickerKey) ?? [] : [];
+    const listed = ticker ? byTicker.get(tickerKey) ?? [] : [];
+    // A ticker on several exchanges: the row's currency decides, shekels = Tel Aviv, dollars = US (owner, 2026-12-30).
+    const currency = parseCurrency(f.currency);
+    const sameCurrency = listed.filter((s) => currency !== null && (s.currency === 'USD') === (currency === 'USD'));
+    const candidates = sameCurrency.length ? sameCurrency : listed;
     if (ticker && OPTION_PSEUDO_TICKERS.has(tickerKey) && candidates.length === 0) return fail('excluded', 'option');
 
     const quantity = decCell(f.quantity);

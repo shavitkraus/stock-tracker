@@ -356,3 +356,32 @@ describe('review fixes', () => {
     expect(opening).toMatchObject({ price: 9000, quantity: 10 });
   });
 });
+
+describe('a ticker on more than one exchange', () => {
+  const sec = (exchange: 'TASE' | 'NYSE' | 'NASDAQ', currency: 'ILS' | 'USD') =>
+    createSecurity(env, { name: `TEVA ${exchange}`, ticker: 'TEVA', exchange, currency, securityType: 'STOCK' });
+  const plan = async (lines: string[]) =>
+    planTransactions(await parseTransactionsFile([HEADER, ...lines].join('\n')), await loadAppData(env));
+  const buy = (currency: string) => `01/11/2026,,Main,קניית נייר ערך,Teva,TEVA,1,100,100,${currency}`;
+
+  it('takes the Tel Aviv security for shekels and the US one for dollars, in the same file', async () => {
+    const tase = await sec('TASE', 'ILS');
+    const nyse = await sec('NYSE', 'USD');
+    const p = await plan([buy('USD'), buy('ILS')]);
+    expect(p.ambiguousTickers).toEqual([]);
+    expect(p.rows.map((r) => [r.file.currency, r.securityId, r.status])).toEqual([
+      ['ILS', tase, 'ready'],
+      ['USD', nyse, 'ready'],
+    ]);
+  });
+
+  it('still asks when the currency leaves two, or is missing', async () => {
+    await sec('TASE', 'ILS');
+    await sec('NYSE', 'USD');
+    expect((await plan([buy('')])).rows[0]!.needs).toContain('securityChoice');
+    await sec('NASDAQ', 'USD');
+    const p = await plan([buy('USD')]);
+    expect(p.rows[0]!.needs).toContain('securityChoice');
+    expect(p.ambiguousTickers[0]!.securityIds).toHaveLength(2);
+  });
+});
