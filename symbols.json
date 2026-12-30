@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-22T07:44:12.599Z",
+  "updatedAt": "2026-12-30T09:59:10.554Z",
   "symbols": [
     "AAPL",
     "ACHR",
@@ -135,6 +135,7 @@
     "QUBT",
     "RBLX",
     "RGTI",
+    "RGTIW",
     "RKLB",
     "RKT",
     "RPOL.TA",
