@@ -8,6 +8,8 @@ import {
   optionChangePct,
   optionDailyPl,
   optionDisplayName,
+  optionExtrinsic,
+  optionIntrinsic,
   optionMarketValue,
   optionOpenCash,
   optionRealisedPl,
@@ -52,7 +54,7 @@ export function resolveOptionFilters(saved: Partial<Record<keyof OptionFilters, 
   };
 }
 
-type SecurityLike = Pick<Security, 'id' | 'name' | 'ticker'>;
+type SecurityLike = Pick<Security, 'id' | 'name' | 'ticker'> & Partial<Pick<Security, 'currency' | 'currentPrice'>>;
 
 export interface OptionRow {
   option: OptionPosition;
@@ -78,6 +80,10 @@ export interface OptionRow {
   // Manual prices (SPEC_ADDENDUM §D.7), open options only; null = no price entered (shown "—").
   /** Last price per share, USD. */
   lastPrice: number | null;
+  /** Per share, from the underlying's current price; null for closed options or without a USD price. */
+  intrinsic: Decimal | null;
+  /** Last price − intrinsic, per share (time value). */
+  extrinsic: Decimal | null;
   /** (last − previous) ÷ previous, percent. */
   changePct: Decimal | null;
   /** quantity × last × 100, signed. */
@@ -98,9 +104,13 @@ export function optionRow(
   const pl = optionRealisedPl(o);
   const open = o.closePrice === null;
   const lastPrice = open ? (o.lastPrice ?? null) : null;
+  // Options are always in USD, so only a USD price of the underlying can be compared with the strike.
+  const underlyingPrice = open && underlying?.currency === 'USD' ? underlying.currentPrice : null;
   return {
     brokerName: optionBrokerName(underlying?.ticker ?? '?', o.expiryDate, o.strike, o.optionType),
     lastPrice,
+    intrinsic: optionIntrinsic(o, underlyingPrice),
+    extrinsic: optionExtrinsic(o, underlyingPrice),
     changePct: open ? optionChangePct(o) : null,
     marketValue: open ? optionMarketValue(o) : null,
     dailyPl: optionDailyPl(o),

@@ -110,6 +110,28 @@ export function optionUnrealisedPl(o: Priced): Decimal | null {
   return mv === null ? null : mv.minus(optionCostBasis(o));
 }
 
+/**
+ * Intrinsic price per share: what exercising now is worth, never below 0. Call = underlying − strike,
+ * put = strike − underlying. Null without a price of the underlying.
+ */
+export function optionIntrinsic(o: Pick<OptionPosition, 'optionType' | 'strike'>, underlyingPrice: number | null | undefined): Decimal | null {
+  if (!has(underlyingPrice)) return null;
+  const diff = o.optionType === 'CALL' ? dec(underlyingPrice).minus(o.strike) : dec(o.strike).minus(underlyingPrice);
+  return diff.isNegative() ? dec(0) : diff;
+}
+
+/**
+ * Extrinsic price (time value) per share = last price − intrinsic; null without either. Negative when the
+ * manual last price is older than the underlying's: shown as it is, a sign that the price needs updating.
+ */
+export function optionExtrinsic(
+  o: Pick<OptionPosition, 'optionType' | 'strike' | 'lastPrice'>,
+  underlyingPrice: number | null | undefined,
+): Decimal | null {
+  const intrinsic = optionIntrinsic(o, underlyingPrice);
+  return intrinsic === null || !has(o.lastPrice) ? null : dec(o.lastPrice).minus(intrinsic);
+}
+
 /** Instrument name in the broker's style: `QQQ Jan15'27 600 Put`. */
 export function optionBrokerName(ticker: string, expiryDate: string, strike: number, type: 'CALL' | 'PUT'): string {
   return optionDisplayName(ticker, expiryDate, strike, type).replace(/ [CP]$/, type === 'CALL' ? ' Call' : ' Put');

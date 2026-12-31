@@ -47,6 +47,17 @@ describe('optionRow', () => {
     expect(r.commissions.toNumber()).toBe(2);
   });
 
+  it('takes the intrinsic price from a USD underlying, for open options only', () => {
+    const o = { optionType: 'CALL' as const, strike: 70, lastPrice: 8 };
+    const at = (currency: 'USD' | 'ILA', p: Parameters<typeof mkOption>[0] = {}) =>
+      optionRow(mkOption({ ...o, ...p }), new Map([[1, { id: 1, name: 'x', ticker: 'HPE', currency, currentPrice: 76 }]]), strategies, today);
+    expect(at('USD').intrinsic?.toNumber()).toBe(6);
+    expect(at('USD').extrinsic?.toNumber()).toBe(2);
+    expect(at('ILA').intrinsic).toBeNull();
+    const closed = at('USD', { closePrice: 1, closeDate: '2026-11-10', closeReason: 'CLOSED' });
+    expect([closed.intrinsic, closed.extrinsic]).toEqual([null, null]);
+  });
+
   it('uses ? for a missing underlying', () => {
     expect(optionRow(mkOption({ underlyingSecurityId: 99, expiryDate: '2026-01-16', strike: 5.5, optionType: 'PUT' }), securities, strategies, today).name).toBe(
       "? Jan16'26 5.5 P",

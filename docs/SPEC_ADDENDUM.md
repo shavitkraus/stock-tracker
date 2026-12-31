@@ -129,6 +129,7 @@ The app may be open in several tabs or windows at once. `opfs-sahpool` still all
 
 - **Signs, as on the broker's screen.** Position, cost basis and market value of a sold option are negative; its cash effect is positive (the premium is received). A bought option is the opposite. P/L = market value − cost basis: QQQ −2 sold for 1,058, now −1,836.48, is −778.48.
 - **Columns in the broker's order:** instrument, position, last, change %, cost basis, market value, average price, cash effect, daily P/L, P/L, then account, action, expiry and strategy. Cash effect = what the option moved in the cash so far, commissions included; the P/L of an open option leaves commissions out, as the broker does.
+- **Intrinsic and extrinsic price** (owner, 2026-12-31), per share, after the last price, open options only. Intrinsic = underlying − strike for a call, strike − underlying for a put, never below 0, from the underlying's current USD price. Extrinsic = last price − intrinsic; "—" until a last price is entered. It can be negative when the manual price is older than the underlying's.
 - **Colour** only on position, cash effect and P/L; cost basis and market value are plain, their minus is not a loss.
 - **Time.** The opening time of a new option and the closing time default to now.
 

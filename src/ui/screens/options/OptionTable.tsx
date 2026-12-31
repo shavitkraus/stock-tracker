@@ -141,10 +141,32 @@ export function OptionTable({
         exportFormat: PRICE_FMT,
         align: 'end',
       },
+      // The last price split in two, per share (owner, 2026-12-31).
+      {
+        id: 'intrinsic',
+        header: t('col.intrinsic'),
+        hideBelow: 1100,
+        defaultHidden: !anyOpen,
+        cell: (r) => (r.intrinsic === null ? DASH : <PriceDisplay price={r.intrinsic} unit="USD" />),
+        sortValue: (r) => num(r.intrinsic),
+        exportFormat: PRICE_FMT,
+        align: 'end',
+      },
+      {
+        id: 'extrinsic',
+        header: t('col.extrinsic'),
+        hideBelow: 1100,
+        defaultHidden: !anyOpen,
+        cell: (r) => (r.extrinsic === null ? DASH : <PriceDisplay price={r.extrinsic} unit="USD" />),
+        sortValue: (r) => num(r.extrinsic),
+        exportFormat: PRICE_FMT,
+        align: 'end',
+      },
       {
         id: 'changePct',
         header: t('col.changePct'),
-        hideBelow: 900,
+        // This and the daily P/L give their place to the intrinsic and extrinsic prices when there is no room.
+        hideBelow: 1300,
         defaultHidden: !anyOpen,
         cell: (r) => (r.changePct === null ? DASH : <Pct value={r.changePct} change />),
         sortValue: (r) => num(r.changePct),
@@ -200,7 +222,7 @@ export function OptionTable({
       {
         id: 'dailyPl',
         header: t('col.dailyPl'),
-        hideBelow: 900,
+        hideBelow: 1300,
         defaultHidden: !anyOpen,
         cell: (r) => (r.dailyPl === null ? DASH : <PlMoney value={r.dailyPl} />),
         sortValue: (r) => num(r.dailyPl),
@@ -263,7 +285,7 @@ export function OptionTable({
         id: 'action',
         header: t('col.action'),
         // The position's sign and the name (Call / Put) say the same when there is no room.
-        hideBelow: 1200,
+        hideBelow: 1400,
         cell: actionText,
         sortValue: actionText,
       },
