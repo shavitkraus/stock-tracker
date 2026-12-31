@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T11:31:40.543Z",
+  "generatedAt": "2026-12-31T11:52:10.289Z",
   "fx": {
     "pair": "USD/ILS",
     "rate": 3.319,
@@ -1561,6 +1561,15 @@
       "exchange": "PCX",
       "instrumentType": "ETF"
     },
+    "YELN-F6.TA": {
+      "status": "OK",
+      "price": 6100,
+      "currency": "ILA",
+      "asOf": "2026-12-31T10:59:50.000Z",
+      "name": "YELIN LAPIDOT - MU",
+      "exchange": "TLV",
+      "instrumentType": "ETF"
+    },
     "YLETF.TA35": {
       "status": "NOT_FOUND",
       "error": "No data found, symbol may be delisted"
@@ -1594,6 +1603,6 @@
     }
   },
   "partial": [
-    "YLETF.TA35"
+    "YELN-F6.TA"
   ]
 }
