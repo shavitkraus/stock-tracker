@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-31T11:59:13.172Z",
+  "updatedAt": "2026-12-31T12:00:56.775Z",
   "symbols": [
     "AAPL",
     "ACHR",
@@ -106,6 +106,7 @@
     "MGOR.TA",
     "MMM",
     "MORE-S2.TA",
+    "MORE-S4.TA",
     "MP",
     "MRK",
     "MRNA",
