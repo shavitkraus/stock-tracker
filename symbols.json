@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-31T11:44:35.977Z",
+  "updatedAt": "2026-12-31T11:51:51.071Z",
   "symbols": [
     "AAPL",
     "ACHR",
@@ -176,6 +176,7 @@
     "XLF",
     "XLV",
     "XTN",
+    "YELN-F6.TA",
     "YL-SNP.TA",
     "YLETF.TA35",
     "ZETA",
