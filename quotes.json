@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T11:58:15.726Z",
+  "generatedAt": "2026-12-31T11:59:42.350Z",
   "fx": {
     "pair": "USD/ILS",
     "rate": 3.319,
@@ -673,6 +673,10 @@
       "name": "Illumina, Inc.",
       "exchange": "NMS",
       "instrumentType": "EQUITY"
+    },
+    "IN-FF12.AT": {
+      "status": "NOT_FOUND",
+      "error": "No data found, symbol may be delisted"
     },
     "INCY": {
       "status": "OK",
@@ -1607,6 +1611,6 @@
     }
   },
   "partial": [
-    "ANLT-FF12.TA"
+    "IN-FF12.AT"
   ]
 }
