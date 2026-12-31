@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T12:02:06.167Z",
+  "generatedAt": "2026-12-31T12:03:48.113Z",
   "fx": {
     "pair": "USD/ILS",
     "rate": 3.319,
@@ -544,10 +544,6 @@
       "exchange": "NYQ",
       "instrumentType": "EQUITY"
     },
-    "HRL-F233.AT": {
-      "status": "NOT_FOUND",
-      "error": "No data found, symbol may be delisted"
-    },
     "HRL-F238.TA": {
       "status": "OK",
       "price": 3329,
@@ -565,6 +561,10 @@
       "name": "Harel Index Funds Ltd. - Harel Sal (4D) S&P Energy",
       "exchange": "TLV",
       "instrumentType": "ETF"
+    },
+    "HRL.F233": {
+      "status": "NOT_FOUND",
+      "error": "No data found, symbol may be delisted"
     },
     "IBI-F181.TA": {
       "status": "OK",
@@ -1611,6 +1611,6 @@
     }
   },
   "partial": [
-    "HRL-F233.AT"
+    "HRL.F233"
   ]
 }
