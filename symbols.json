@@ -1,8 +1,7 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-30T10:07:47.902Z",
+  "updatedAt": "2026-12-31T11:31:23.599Z",
   "symbols": [
-    "5137948",
     "AAPL",
     "ACHR",
     "ADM",
@@ -148,6 +147,7 @@
     "SOFI",
     "SOUN",
     "SOXL",
+    "SOXS",
     "SPCX",
     "SPOT",
     "SPY",
@@ -176,6 +176,7 @@
     "XLF",
     "XLV",
     "XTN",
+    "YLETF.TA35",
     "ZETA",
     "ZIM",
     "ZS"
